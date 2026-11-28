@@ -275,3 +275,9 @@
 .bug-report-button mat-icon { color: inherit; }
 .bug-report-button:hover { background: #912018; text-decoration: underline; }
 .bug-report-button:focus-visible { outline: 2px solid var(--acrho-accent-dark); outline-offset: 2px; }
+
+@media (max-width: 640px) {
+  .bug-report-button { min-width: 44px; min-height: 44px; justify-content: center; padding: 0; }
+  .bug-report-label,
+  .bug-report-chevron { display: none; }
+}

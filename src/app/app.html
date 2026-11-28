@@ -70,19 +70,20 @@
         <div class="page-heading"><div><div class="eyebrow">{{ "VOTRE CALENDRIER DE RUNNING" | t }}</div><h1>{{ "La saison," | t }} <em>{{ "en mouvement." | t }}</em></h1><p>{{ "Retrouvez les courses et résultats du challenge ACRHO." | t }}</p>
           <div class="calendar-actions">
             <app-ko-fi-button />
-            <button class="bug-report-button" type="button" [matMenuTriggerFor]="reportMenu">
+            <button class="bug-report-button" type="button" [matMenuTriggerFor]="reportMenu"
+                    [attr.aria-label]="'Signaler un problème' | t">
               <mat-icon aria-hidden="true">bug_report</mat-icon>
-              {{ 'Signaler un problème' | t }}
-              <mat-icon aria-hidden="true">expand_more</mat-icon>
+              <span class="bug-report-label">{{ 'Signaler un problème' | t }}</span>
+              <mat-icon class="bug-report-chevron" aria-hidden="true">expand_more</mat-icon>
             </button>
             <mat-menu #reportMenu="matMenu" class="report-menu">
-              <a mat-menu-item href="https://github.com/nDija/acrho-bugs/issues/new?template=bug_report.yml" target="_blank" rel="noopener">
+              <a mat-menu-item href="https://github.com/Acrho-Run/acrho-bugs/issues/new?template=bug_report.yml" target="_blank" rel="noopener">
                 {{ 'Signaler un bug' | t }}
               </a>
-              <a mat-menu-item href="https://github.com/nDija/acrho-bugs/issues/new?template=classement_points.yml" target="_blank" rel="noopener">
+              <a mat-menu-item href="https://github.com/Acrho-Run/acrho-bugs/issues/new?template=classement_points.yml" target="_blank" rel="noopener">
                 {{ 'Classement et points' | t }}
               </a>
-              <a mat-menu-item href="https://github.com/nDija/acrho-bugs/issues/new?template=identite_coureur.yml" target="_blank" rel="noopener">
+              <a mat-menu-item href="https://github.com/Acrho-Run/acrho-bugs/issues/new?template=identite_coureur.yml" target="_blank" rel="noopener">
                 {{ 'Identité du coureur' | t }}
               </a>
             </mat-menu>
