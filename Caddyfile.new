@@ -1,4 +1,4 @@
-acrho-challenge.ddns.net {
+acrho.run {
     encode zstd gzip
 
     header {

@@ -14,7 +14,7 @@ Le serveur de développement redirige `/api` vers `http://192.168.0.100:8080` vi
 
 > **Obsolète.** Depuis la suppression de la configuration CORS de l'API, ce front ne peut plus fonctionner sur
 > GitHub Pages (autre origine que l'API, cookie de session et jeton XSRF inutilisables). Le front est désormais servi
-> par Caddy, avec l'API, sur `https://acrho-challenge.ddns.net` (voir `Caddyfile.new`). Cette section n'est gardée
+> par Caddy, avec l'API, sur `https://acrho.run` (voir `Caddyfile.new`). Cette section n'est gardée
 > que pour mémoire ; `deploy:pages` peut être retiré de `package.json`.
 
 Le dépôt `nDija/acrho-challenge-angular` publie le frontend à l'adresse
@@ -74,7 +74,7 @@ qu'ils restent sous les seuils d'erreur.
 
 GitHub Pages héberge uniquement les fichiers statiques : il ne relaie pas les requêtes `/api` vers Spring.
 La configuration locale utilise des chemins `/api/...` et le proxy défini dans `proxy.conf.json`. La configuration
-`production` remplace l'URL de base par `https://acrho-challenge.ddns.net`. Depuis la mise en place de Caddy (même origine pour le front et l'API), il n'y a plus de CORS : l'ancienne
+`production` remplace l'URL de base par `https://acrho.run`. Depuis la mise en place de Caddy (même origine pour le front et l'API), il n'y a plus de CORS : l'ancienne
 autorisation de l'origine
 `https://ndija.github.io` a été supprimée côté API. Caddy ajoute aussi les en-têtes de sécurité (HSTS,
 `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`).

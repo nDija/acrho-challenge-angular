@@ -1,3 +1,3 @@
 export const environment = {
-  apiBaseUrl: 'https://acrho-challenge.ddns.net'
+  apiBaseUrl: 'https://acrho.run'
 };

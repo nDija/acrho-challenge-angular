@@ -131,7 +131,7 @@ export class AdminRaceMail {
     return template.replace(/\{\{(\w+)\}\}/g, (token, key: string) => values[key] ?? token);
   }
 
-  private readonly html = computed(() => this.renderHtml('https://acrho-challenge.ddns.net/assets/acrho-logo-mail.png'));
+  private readonly html = computed(() => this.renderHtml('https://acrho.run/assets/acrho-logo-mail.png'));
 
   readonly preview = computed(() => {
     const logoUrl = new URL('assets/acrho-logo-mail.png', this.document.baseURI).href;
@@ -385,5 +385,5 @@ function formatAnnouncement(message: string, raceName: string, raceDate: string)
 }
 
 function raceResultsUrl(raceId: number): string {
-  return `https://acrho-challenge.ddns.net/?course=${raceId}`;
+  return `https://acrho.run/?course=${raceId}`;
 }
