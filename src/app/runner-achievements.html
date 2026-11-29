@@ -19,7 +19,7 @@
             <dd>{{ ranks.before == null ? '—' : '#' + ranks.before }} → {{ ranks.after == null ? '—' : '#' + ranks.after }}</dd>
           </div>
         }
-        @if (ranks.current !== undefined && ranks.current !== ranks.after) {
+        @if (ranks.current != null || (ranks.current === null && ranks.after != null)) {
           <div>
             <dt>{{ 'Classement général actuel' | t }}</dt>
             <dd>{{ ranks.current == null ? '—' : '#' + ranks.current }}</dd>
