@@ -21,8 +21,13 @@
         }
         @if (ranks.current != null || (ranks.current === null && ranks.after != null)) {
           <div>
-            <dt>{{ 'Classement général actuel' | t }}</dt>
-            <dd>{{ ranks.current == null ? '—' : '#' + ranks.current }}</dd>
+            @if (ranks.current !== ranks.after) {
+              <dt>{{ 'Évolution du classement depuis cette course' | t }}</dt>
+              <dd>{{ ranks.after == null ? '—' : '#' + ranks.after }} → {{ ranks.current == null ? '—' : '#' + ranks.current }}</dd>
+            } @else {
+              <dt>{{ 'Classement général actuel' | t }}</dt>
+              <dd>#{{ ranks.current }}</dd>
+            }
           </div>
         }
       }

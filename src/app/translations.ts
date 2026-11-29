@@ -134,6 +134,7 @@ export const translations: readonly (readonly [string, string, string, string, s
   ['Tests et développement', 'Testing and development', 'Testen en ontwikkeling', 'Tests und Entwicklung', 'Pruebas y desarrollo'],
   ['Depuis ta dernière course', 'Since your last race', 'Sinds je laatste wedstrijd', 'Seit deinem letzten Lauf', 'Desde tu última carrera'],
   ['Résultat', 'Result', 'Resultaat', 'Ergebnis', 'Resultado'],
+  ['Évolution du classement depuis cette course', 'Ranking change since this race', 'Verandering in het klassement sinds deze wedstrijd', 'Platzierungsänderung seit diesem Lauf', 'Evolución de la clasificación desde esta carrera'],
   ['Classement général actuel', 'Current overall ranking', 'Huidig algemeen klassement', 'Aktuelle Gesamtwertung', 'Clasificación general actual'],
   ['Classement général avant et après la journée', 'Overall ranking before and after race day', 'Algemeen klassement voor en na de wedstrijddag', 'Gesamtwertung vor und nach dem Renntag', 'Clasificación general antes y después de la jornada'],
   ['Succès débloqués grâce à cette course', 'Achievements unlocked by this race', 'Prestaties ontgrendeld door deze wedstrijd', 'Durch diesen Lauf freigeschaltete Erfolge', 'Logros desbloqueados con esta carrera'],
