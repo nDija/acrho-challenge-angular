@@ -76,8 +76,10 @@ export class LanguageService {
 
   constructor() {
     effect(() => {
-      const language = this.language();
+      const { code: language, dictionary } = this.activeLanguage();
       const root = this.document.documentElement;
+      const slogan = dictionary.get('Courir ensemble') ?? dictionary.get('COURIR ENSEMBLE') ?? 'Courir ensemble';
+      this.document.title = `ACRHO — ${slogan}`;
       root.lang = language === 'en-x-tengwar' ? 'en' : language;
       root.dataset['acrhoLanguage'] = language;
       const preference = this.theme();

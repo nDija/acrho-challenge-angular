@@ -145,6 +145,7 @@ export const translations: readonly (readonly [string, string, string, string, s
   ['Photos des lieux de course. L’auteur et la licence figurent sur chaque photo.', 'Photos of race locations, with the author and licence shown for each photo.', 'Foto’s van wedstrijdlocaties, met per foto de auteur en licentie.', 'Fotos der Veranstaltungsorte mit Angaben zu Urheber und Lizenz.', "Fotos de los lugares de las carreras con el autor y la licencia de cada imagen."],
   ['Photos d’illustration des courses. Le photographe est crédité sur chaque photo.', 'Illustrative race photos. Each photo credits the photographer.', 'Illustratieve wedstrijdfoto’s, met vermelding van de fotograaf bij elke foto.', 'Illustrationsfotos zu den Läufen. Bei jedem Foto wird der Fotograf genannt.', 'Fotos ilustrativas de las carreras, con el crédito del fotógrafo en cada imagen.'],
   ['Ressources graphiques.', 'Graphic resources.', 'Grafisch materiaal.', 'Grafikressourcen.', "Recursos gráficos."],
+  ['Courir ensemble', 'Run together', 'Samen lopen', 'Gemeinsam laufen', 'Correr juntos'],
   ['COURIR ENSEMBLE', 'RUN TOGETHER', 'SAMEN LOPEN', 'GEMEINSAM LAUFEN', "CORRER JUNTOS"],
   ['ESPACE PERSONNEL', 'PERSONAL SPACE', 'PERSOONLIJKE RUIMTE', 'PERSÖNLICHER BEREICH', "ESPACIO PERSONAL"],
   ['Courses', 'Races', 'Wedstrijden', 'Läufe', "Carreras"],
