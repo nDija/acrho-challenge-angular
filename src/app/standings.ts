@@ -155,6 +155,18 @@ import { RankedRunnerAvatar } from './ranked-runner-avatar';
       .runner-link strong { font-size: clamp(.8rem, 3.5cqi, 1rem); }
       .card-heading .category-pill { text-align: center; padding-inline: 3px; }
     }
+    @media (max-width: 640px) {
+      .standing-cards { grid-template-columns: 36px minmax(0, 1fr); }
+      .standing-card { grid-template-rows: auto 1rem 2.5rem; }
+      .card-heading {
+        grid-column: 1 / -1;
+        grid-template-columns: 36px minmax(5.5rem, 1fr) max-content;
+        column-gap: 6px;
+        min-height: 50px;
+        overflow-x: auto;
+      }
+      .card-heading .category-pill { width: auto; overflow: visible; }
+    }
     @container (min-width: 680px) {
       .standing-cards {
         grid-template-columns: 42px minmax(0, 1fr) 4.5rem 5.5rem repeat(3, clamp(3rem, 6cqi, 5rem)) minmax(5rem, max-content);
