@@ -24,12 +24,20 @@ import { TranslatePipe } from './translate.pipe';
     }
   `,
   template: `
-    @if (publicKey() && subscribed() !== null) {
+    @let ready = publicKey() && subscribed() !== null;
+    @if (!adminTest() || ready) {
       <section aria-labelledby="result-notifications-heading">
         <h2 id="result-notifications-heading">{{ 'Notifications' | t }}</h2>
-        <button mat-stroked-button type="button" [disabled]="busy()" (click)="toggle()">
-          {{ (subscribed() ? 'Désactiver les notifications de résultats' : 'Activer les notifications de résultats') | t }}
-        </button>
+        @if (ready) {
+          <button mat-stroked-button type="button" [disabled]="busy()" (click)="toggle()">
+            {{ (subscribed() ? 'Désactiver les notifications de résultats' : 'Activer les notifications de résultats') | t }}
+          </button>
+        }
+        @if (!adminTest()) {
+          <p>{{ 'Active les notifications sur chaque appareil où tu veux être averti de la publication de nouveaux résultats, puis choisis « Autoriser » quand le navigateur te le demande.' | t }}</p>
+          <p>{{ 'Sur Brave, si l’activation échoue, active « Utiliser les services Google pour la messagerie push » dans les paramètres de confidentialité, puis relance le navigateur.' | t }}</p>
+          <p>{{ 'Sur iPhone ou iPad (version 16.4 ou ultérieure), ajoute acrho.run à l’écran d’accueil, puis ouvre ACRHO depuis son icône pour activer les notifications.' | t }}</p>
+        }
         @if (adminTest()) {
           <button mat-stroked-button type="button" [disabled]="busy() || !subscribed()" (click)="sendTest()">
             {{ 'Envoyer une notification de test' | t }}
