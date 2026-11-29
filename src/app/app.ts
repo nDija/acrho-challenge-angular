@@ -24,9 +24,10 @@ import { Standings } from './standings';
 import { TranslatePipe } from './translate.pipe';
 import { ClubNamePipe } from './club-name.pipe';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
-import { CommonModule, ViewportScroller } from '@angular/common';
+import { CommonModule, DOCUMENT, ViewportScroller } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Observable, catchError, forkJoin, from, mergeMap, of, switchMap, timer, timeout, toArray } from 'rxjs';
+import { Observable, catchError, exhaustMap, filter, forkJoin, from, merge, mergeMap, of, switchMap, take, timer, timeout, toArray } from 'rxjs';
+import { SwUpdate } from '@angular/service-worker';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AcrhoApi, Category, Me, Page, Race, RaceDetail, RacePhoto, Result, RouteInfo, Runner, RunnerResult, Season } from './acrho-api.service';
 import { MatButtonModule } from '@angular/material/button';
@@ -130,6 +131,25 @@ export class App implements OnInit {
   publishedDistanceKm = 0;
   participantCount?: number;
   distanceLoading = false;
+  constructor() {
+    const updates = inject(SwUpdate, { optional: true });
+    if (!updates?.isEnabled) {
+      return;
+    }
+
+    const document = inject(DOCUMENT);
+    const versionReady = updates.versionUpdates.pipe(filter(event => event.type === 'VERSION_READY'));
+    const updateFound = timer(60_000, 300_000).pipe(
+      exhaustMap(() => from(updates.checkForUpdate()).pipe(catchError(() => of(false)))),
+      filter(Boolean),
+    );
+
+    merge(versionReady, updateFound).pipe(
+      take(1),
+      takeUntilDestroyed(),
+    ).subscribe(() => document.location.reload());
+  }
+
   ngOnInit() {
     const course = new URLSearchParams(window.location.search).get('course');
     const raceId = Number(course);
