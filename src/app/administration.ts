@@ -6,11 +6,12 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { AdminRaceMail } from './admin-race-mail';
 import { AdminRaceStatuses } from './admin-race-statuses';
 import { ImportAdministration } from './import-administration';
+import { ResultNotifications } from './result-notifications';
 import { TranslatePipe } from './translate.pipe';
 
 @Component({
   selector: 'app-administration',
-  imports: [MatTabsModule, AdminRaceMail, AdminRaceStatuses, ImportAdministration, TranslatePipe],
+  imports: [MatTabsModule, AdminRaceMail, AdminRaceStatuses, ImportAdministration, ResultNotifications, TranslatePipe],
   template: `
     <p class="deployed-version">
       Version déployée du backend
@@ -41,12 +42,17 @@ import { TranslatePipe } from './translate.pipe';
           <app-admin-race-mail />
         </ng-template>
       </mat-tab>
+      <mat-tab [label]="'Notifications' | t">
+        <ng-template matTabContent>
+          <app-result-notifications [adminTest]="true" />
+        </ng-template>
+      </mat-tab>
     </mat-tab-group>
   `,
   styles: [`
     .deployed-version { margin: 0 0 16px; color: var(--acrho-muted); }
     .deployed-version strong, .deployed-version code { margin-left: 6px; color: var(--acrho-heading); }
-    app-import-administration, app-admin-race-statuses { display: block; padding-top: 20px; }
+    app-import-administration, app-admin-race-statuses, app-result-notifications { display: block; padding-top: 20px; }
     app-import-administration, app-admin-race-statuses, app-admin-race-mail { padding-inline: 4px; }
   `],
 })

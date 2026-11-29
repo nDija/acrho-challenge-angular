@@ -1,5 +1,5 @@
-import { HttpClient } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Component, inject, input, signal } from '@angular/core';
 import { SwPush } from '@angular/service-worker';
 import { firstValueFrom } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
@@ -30,8 +30,16 @@ import { TranslatePipe } from './translate.pipe';
         <button mat-stroked-button type="button" [disabled]="busy()" (click)="toggle()">
           {{ (subscribed() ? 'Désactiver les notifications de résultats' : 'Activer les notifications de résultats') | t }}
         </button>
-        @if (error()) { <p role="alert">{{ 'Impossible de modifier les notifications. Vérifie les autorisations du navigateur.' | t }}</p> }
+        @if (adminTest()) {
+          <button mat-stroked-button type="button" [disabled]="busy() || !subscribed()" (click)="sendTest()">
+            {{ 'Envoyer une notification de test' | t }}
+          </button>
+        }
+        @if (testMessage()) { <p role="status">{{ testMessage() | t }}</p> }
+        @if (error()) { <p role="alert">{{ error() | t }}</p> }
       </section>
+    } @else if (adminTest()) {
+      <p>{{ 'Les notifications push ne sont pas disponibles ici.' | t }}</p>
     }
   `,
 })
@@ -40,10 +48,12 @@ export class ResultNotifications {
   private readonly push = inject(SwPush);
   private readonly url = '/api/v1/me/result-notifications';
 
+  readonly adminTest = input(false);
+  protected readonly testMessage = signal('');
   protected readonly publicKey = signal('');
   protected readonly subscribed = signal<boolean | null>(null);
   protected readonly busy = signal(false);
-  protected readonly error = signal(false);
+  protected readonly error = signal('');
 
   constructor() {
     if (this.push.isEnabled) {
@@ -57,9 +67,31 @@ export class ResultNotifications {
     }
   }
 
-  protected async toggle(): Promise<void> {
+  protected async sendTest(): Promise<void> {
     this.busy.set(true);
-    this.error.set(false);
+    this.error.set('');
+    this.testMessage.set('');
+    try {
+      const subscription = await firstValueFrom(this.push.subscription);
+      if (!subscription) {
+        this.subscribed.set(false);
+        return;
+      }
+      await firstValueFrom(this.http.post('/api/v1/admin/result-notifications/test', subscription.toJSON()));
+      this.testMessage.set('Notification de test acceptée par le service push.');
+    } catch (error) {
+      this.testMessage.set(error instanceof HttpErrorResponse && error.status === 410
+        ? 'Réactive les notifications sur cet appareil, puis relance le test.'
+        : 'Impossible d’envoyer la notification de test.');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async toggle(): Promise<void> {
+    this.testMessage.set('');
+    this.busy.set(true);
+    this.error.set('');
     try {
       if (this.subscribed()) {
         const subscription = await firstValueFrom(this.push.subscription);
@@ -74,12 +106,18 @@ export class ResultNotifications {
           await firstValueFrom(this.http.put(this.url, subscription.toJSON()));
           this.subscribed.set(true);
         } catch (error) {
-          await subscription.unsubscribe();
+          await subscription.unsubscribe().catch(() => {});
           throw error;
         }
       }
-    } catch {
-      this.error.set(true);
+    } catch (error) {
+      if (error instanceof HttpErrorResponse) {
+        this.error.set('Le serveur n’a pas enregistré la modification des notifications.');
+      } else if (error instanceof DOMException && error.name === 'NotAllowedError') {
+        this.error.set('Autorise les notifications pour ce site dans les paramètres du navigateur.');
+      } else {
+        this.error.set('Le navigateur n’a pas pu modifier l’abonnement aux notifications push.');
+      }
     } finally {
       this.busy.set(false);
     }
