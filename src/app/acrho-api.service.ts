@@ -276,7 +276,7 @@ export class AcrhoApi {
   }
   runnerSeasons(id: number) { return this.http.get<number[]>(this.apiUrl(`/api/v1/runners/${id}/seasons`)); }
   runnerRaceRankChange(id: number, raceId: number, year: number) {
-    return this.http.get<{ before: number | null; after: number | null; current?: number | null }>(
+    return this.http.get<{ before: number | null; after: number | null; current?: number | null; latestRaceDay?: boolean }>(
       this.apiUrl(`/api/v1/runners/${id}/races/${raceId}/rank-change`), { params: { year } });
   }
 

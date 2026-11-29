@@ -13,21 +13,19 @@
         </dd>
       </div>
       @if (rankChange(); as ranks) {
-        @if (ranks.before != null || ranks.after != null) {
+        @let raceRank = ranks.latestRaceDay ? ranks.before : ranks.after;
+        @let currentRank = ranks.current;
+        @if (currentRank !== undefined && (raceRank != null || currentRank != null)) {
           <div>
-            <dt>{{ 'Classement général avant et après la journée' | t }}</dt>
-            <dd>{{ ranks.before == null ? '—' : '#' + ranks.before }} → {{ ranks.after == null ? '—' : '#' + ranks.after }}</dd>
-          </div>
-        }
-        @if (ranks.current != null || (ranks.current === null && ranks.after != null)) {
-          <div>
-            @if (ranks.current !== ranks.after) {
-              <dt>{{ 'Évolution du classement depuis cette course' | t }}</dt>
-              <dd>{{ ranks.after == null ? '—' : '#' + ranks.after }} → {{ ranks.current == null ? '—' : '#' + ranks.current }}</dd>
-            } @else {
-              <dt>{{ 'Classement général actuel' | t }}</dt>
-              <dd>#{{ ranks.current }}</dd>
-            }
+            <dt>{{ 'Evolution au classement' | t }}</dt>
+            <dd>
+              <span class="rank-change-badge"
+                    [class.rank-improved]="raceRank != null && currentRank != null && currentRank < raceRank"
+                    [class.rank-dropped]="raceRank != null && currentRank != null && currentRank > raceRank"
+                    [class.rank-unchanged]="raceRank != null && raceRank === currentRank">
+                {{ raceRank == null ? '—' : '#' + raceRank }} → {{ currentRank == null ? '—' : '#' + currentRank }}
+              </span>
+            </dd>
           </div>
         }
       }
@@ -35,11 +33,7 @@
     </dl>
     @if (recentBadges().length) {
       <h3>{{ 'Succès débloqués grâce à cette course' | t }}</h3>
-      <ul class="recap-badges">
-        @for (badge of recentBadges(); track badge.code) {
-          <li><img [src]="'assets/achievements/thumbnails/' + badge.image" alt="" width="32" height="32" loading="lazy">{{ badge.title }}</li>
-        }
-      </ul>
+      <ng-container *ngTemplateOutlet="badgeList; context: { $implicit: recentBadges(), list: 'race' }" />
     }
   </details>
 }
@@ -64,14 +58,20 @@
       }
       @case ('ready') {
         @if (unlocked().length) {
-          <ng-container *ngTemplateOutlet="badgeList; context: { $implicit: unlocked() }" />
+          @if (regularUnlocked().length) {
+            <ng-container *ngTemplateOutlet="badgeList; context: { $implicit: regularUnlocked(), list: 'season' }" />
+          }
+          @if (specialUnlocked().length) {
+            <h3 class="special-achievements-heading">{{ 'Succès spéciaux' | t }}</h3>
+            <ng-container *ngTemplateOutlet="badgeList; context: { $implicit: specialUnlocked(), list: 'special' }" />
+          }
         } @else {
           <p>{{ 'Aucun succès débloqué pour cette saison.' | t }}</p>
         }
         @if (nextBadges().length) {
           <details>
             <summary>{{ 'Prochains succès' | t }}</summary>
-            <ng-container *ngTemplateOutlet="badgeList; context: { $implicit: nextBadges() }" />
+            <ng-container *ngTemplateOutlet="badgeList; context: { $implicit: nextBadges(), list: 'next' }" />
           </details>
         }
       }
@@ -79,17 +79,18 @@
   }
 </details>
 
-<ng-template #badgeList let-badges>
+<ng-template #badgeList let-badges let-list="list">
   <ul class="badges">
     @for (badge of badges; track badge.code) {
       <li>
-        @let open = activeBadge() === badge.code;
+        @let previewId = 'achievement-' + list + '-' + badge.code;
+        @let open = activeBadge() === previewId;
         <button type="button" class="badge-trigger" cdkOverlayOrigin #badgeOrigin="cdkOverlayOrigin"
                 [attr.aria-label]="badge.title" [attr.aria-expanded]="open"
-                [attr.aria-describedby]="open ? 'achievement-' + badge.code : null"
-                (pointerenter)="previewBadge($event, badge.code)" (pointerleave)="leaveBadge($event, badge.code)"
-                (focus)="showBadge(badge.code)" (blur)="scheduleClose(badge.code)"
-                (click)="showBadge(badge.code)" (keydown.escape)="closeBadge()">
+                [attr.aria-describedby]="open ? previewId : null"
+                (pointerenter)="previewBadge($event, previewId)" (pointerleave)="leaveBadge($event, previewId)"
+                (focus)="showBadge(previewId)" (blur)="scheduleClose(previewId)"
+                (click)="showBadge(previewId)" (keydown.escape)="closeBadge()">
           <img [src]="'assets/achievements/thumbnails/' + badge.image" alt="" width="64" height="64" loading="lazy">
         </button>
 
@@ -98,10 +99,10 @@
                      [cdkConnectedOverlayOpen]="open"
                      [cdkConnectedOverlayPush]="true"
                      [cdkConnectedOverlayViewportMargin]="12"
-                     (overlayOutsideClick)="closeBadge(badge.code)"
-                     (detach)="closeBadge(badge.code)">
-          <div class="badge-preview" [id]="'achievement-' + badge.code"
-               (pointerenter)="previewBadge($event, badge.code)" (pointerleave)="leaveBadge($event, badge.code)">
+                     (overlayOutsideClick)="closeBadge(previewId)"
+                     (detach)="closeBadge(previewId)">
+          <div class="badge-preview" [id]="previewId"
+               (pointerenter)="previewBadge($event, previewId)" (pointerleave)="leaveBadge($event, previewId)">
             <img [src]="'assets/achievements/' + badge.image" alt="" width="112" height="112">
             <strong>{{ badge.title }}</strong>
             <p>{{ badge.description }}</p>

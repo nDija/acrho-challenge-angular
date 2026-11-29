@@ -83,6 +83,9 @@ export class RunnerAchievements {
     const state = this.state();
     return state.status === 'ready' ? state.items.filter(item => item.unlocked) : [];
   });
+  readonly regularUnlocked = computed(() => this.unlocked().filter(badge => badge.group !== 'HIDDEN'));
+  readonly specialUnlocked = computed(() => this.unlocked().filter(badge => badge.group === 'HIDDEN'));
+
   readonly recentBadges = computed(() => {
     const latest = this.latestResult();
     if (!latest) return [];

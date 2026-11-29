@@ -11,9 +11,18 @@
 .race-recap dl { display: flex; flex-wrap: wrap; gap: 10px 24px; margin: 12px 0 0; }
 .race-recap dt { color: var(--acrho-muted); font-size: .85rem; }
 .race-recap dd { margin: 2px 0 0; font-weight: 700; }
+.rank-change-badge {
+  display: inline-block;
+  padding: .2rem .55rem;
+  border-radius: 999px;
+  background: var(--acrho-soft);
+  color: var(--acrho-heading);
+}
+.rank-change-badge.rank-improved { background: #dcfce7; color: #14532d; }
+.rank-change-badge.rank-dropped { background: #fee2e2; color: #7f1d1d; }
+.rank-change-badge.rank-unchanged { background: #ffedd5; color: #7c2d12; }
 .race-recap h3 { margin: 16px 0 0; font-size: 1rem; }
-.recap-badges { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 8px 0 0; padding: 0; list-style: none; }
-.recap-badges li { display: flex; align-items: center; gap: 6px; }
+.special-achievements-heading { margin: 20px 0 0; font-size: 1rem; }
 .earned-count { margin-inline-start: .5rem; font-size: .875rem; }
 .earned-count, p, small { color: var(--acrho-muted); }
 .badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
