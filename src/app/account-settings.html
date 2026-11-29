@@ -1,6 +1,7 @@
 @let account = context();
 <div class="page-heading"><div><h1>{{ "Paramètres" | t }}</h1></div></div>
 @if (account.me; as user) {
+  <app-result-notifications />
   <section class="account-panel" [class.runner-profile-banner]="!!account.linkedRunner" [attr.data-banner-color]="account.linkedRunner?.bannerColor || 'blue'" aria-labelledby="account-runner-heading">
     <h2 id="account-runner-heading">{{ "Mon coureur" | t }}</h2>
     @if (user.runnerId) {

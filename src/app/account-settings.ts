@@ -8,6 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import type { App } from './app';
 import { ClubNamePipe } from './club-name.pipe';
+import { ResultNotifications } from './result-notifications';
 import { TranslatePipe } from './translate.pipe';
 
 type AccountSettingsContext = Pick<App,
@@ -22,7 +23,7 @@ type AccountSettingsContext = Pick<App,
   selector: 'app-account-settings',
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [DatePipe, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule,
-    MatProgressSpinnerModule, ClubNamePipe, TranslatePipe],
+    MatProgressSpinnerModule, ClubNamePipe, TranslatePipe, ResultNotifications],
   templateUrl: './account-settings.html',
   styleUrl: './account-settings.scss',
 })
