@@ -1,9 +1,11 @@
 @let account = context();
 <div class="page-heading"><div><h1>{{ "Paramètres" | t }}</h1></div></div>
 @if (account.me; as user) {
-  <app-result-notifications />
-  <section class="account-panel" [class.runner-profile-banner]="!!account.linkedRunner" [attr.data-banner-color]="account.linkedRunner?.bannerColor || 'blue'" aria-labelledby="account-runner-heading">
-    <h2 id="account-runner-heading">{{ "Mon coureur" | t }}</h2>
+  <section class="account-panel account-runner-panel" aria-labelledby="account-runner-heading">
+    <header class="account-runner-heading runner-profile-banner" [attr.data-banner-color]="account.linkedRunner?.bannerColor || 'blue'">
+      <h2 id="account-runner-heading">{{ "Mon coureur" | t }}</h2>
+    </header>
+    <div class="account-runner-body">
     @if (user.runnerId) {
       <p><strong>{{account.linkedRunner ? account.linkedRunner.firstName + ' ' + account.linkedRunner.lastName : ("Coureur lié au compte" | t)}}</strong>@if (account.linkedRunner?.club | clubName; as club) { · {{club}} }</p>
       <div class="account-actions">@if (account.linkedRunner; as runner) { <button mat-stroked-button class="account-runner-results" type="button" (click)="account.openRunner(runner)">{{ "Voir mes résultats" | t }}</button> }<button mat-icon-button class="delete-account-button" type="button" [title]="&quot;Retirer la liaison&quot; | t" [attr.aria-label]="&quot;Retirer la liaison avec le coureur&quot; | t" [disabled]="account.runnerLinkSaving || account.deletingAccount" (click)="account.saveRunnerLink()"><mat-icon>delete</mat-icon></button></div>
@@ -54,8 +56,16 @@
         <div class="account-runner-option"><div><strong>{{runner.firstName}} {{runner.lastName}}</strong><p>{{(runner.club | clubName) || ("Indépendant" | t)}}@if (runner.category) { · {{account.categoryLabel(runner.category)}} ({{runner.categoryYear}}) }</p></div><button mat-stroked-button type="button" [disabled]="account.runnerLinkSaving || account.deletingAccount || user.runnerId === runner.id" aria-describedby="runner-link-warning" (click)="account.saveRunnerLink(runner)">{{user.runnerId === runner.id ? ("Lié" | t) : ("Lier mon compte" | t)}}</button></div>
       } @empty { <p>{{ 'Aucun coureur trouvé. Essaie une recherche avec ton nom ou ton prénom.' | t }}</p> }
     }
+    </div>
   </section>
+  <app-result-notifications />
 }
+<details class="account-panel app-install-panel">
+  <summary>{{ 'Ajouter en tant qu’application' | t }}</summary>
+  <p><strong>Android</strong><br>{{ 'Dans Chrome, ouvre le menu ⋮, choisis « Installer et créer un raccourci », puis « Installer ».' | t }}</p>
+  <p><strong>iPhone / iPad</strong><br>{{ 'Dans Safari, ouvre le menu de partage et choisis « Sur l’écran d’accueil ». Si l’option « Ouvrir comme app web » apparaît, active-la, puis touche « Ajouter ».' | t }}</p>
+  <p><strong>{{ 'Sur ordinateur' | t }}</strong><br>{{ 'Dans Chrome ou Edge, clique sur l’icône d’installation dans la barre d’adresse si elle apparaît. Tu peux aussi chercher l’option d’installation dans le menu ⋮. Sur Mac, dans Safari, choisis « Fichier → Ajouter au Dock ».' | t }}</p>
+</details>
 <section class="account-panel" aria-labelledby="settings-language-heading">
   <h2 id="settings-language-heading">{{ 'Langue' | t }}</h2>
   <div class="language-cards" role="radiogroup" aria-labelledby="settings-language-heading">

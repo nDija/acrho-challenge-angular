@@ -16,6 +16,7 @@ import { TranslatePipe } from './translate.pipe';
       margin-bottom: 22px;
       border: 1px solid var(--acrho-border);
       border-radius: 14px;
+      background: #fff;
     }
 
     .notification-actions {
@@ -23,6 +24,10 @@ import { TranslatePipe } from './translate.pipe';
       align-items: center;
       flex-wrap: wrap;
       gap: 8px;
+    }
+
+    button.notification-info {
+      color: var(--acrho-heading);
     }
 
     .notification-help {
@@ -59,7 +64,7 @@ import { TranslatePipe } from './translate.pipe';
   `,
   template: `
     @let ready = publicKey() && subscribed() !== null;
-      <section [attr.aria-label]="'Notifications' | t">
+      <section class="account-panel" [attr.aria-label]="'Notifications' | t">
         <div class="notification-actions">
           <label class="notification-toggle">
             <input #notificationCheckbox type="checkbox"
@@ -69,7 +74,7 @@ import { TranslatePipe } from './translate.pipe';
             <span>{{ 'Notifications' | t }}</span>
           </label>
           @if (!adminTest()) {
-            <button mat-icon-button type="button"
+            <button mat-icon-button class="notification-info" type="button"
                     [attr.aria-label]="'Informations sur les notifications' | t"
                     [title]="'Informations sur les notifications' | t"
                     [attr.aria-expanded]="helpOpen()"

@@ -7,6 +7,27 @@
 .account-panel { max-width:850px; padding:24px; margin-bottom:22px; border:1px solid var(--acrho-border); border-radius:14px; background:#fff; }
 .account-panel h2 { margin:0 0 20px; color:var(--acrho-heading); font-size:19px; }
 .account-panel p { color:var(--acrho-text); font-size:14px; line-height:1.7; }
+.account-panel.account-runner-panel { padding: 0; }
+.account-runner-panel .runner-profile-banner.account-runner-heading {
+  padding: 16px 24px;
+  border-radius: 13px 13px 0 0;
+  box-shadow: none;
+  background-color: var(--acrho-sidebar);
+}
+.account-runner-panel .account-runner-heading h2 { margin: 0; color: #fff; }
+.account-runner-panel .account-runner-heading:is([data-banner-color='yellow'], [data-banner-color='orange'], [data-banner-color='sky'], [data-banner-color='gold'], [data-banner-color='silver']) h2 {
+  color: #172d31;
+}
+.account-runner-body { padding: 24px; }
+.account-runner-body > :first-child { margin-top: 0; }
+.account-runner-body > :last-child { margin-bottom: 0; }
+.app-install-panel summary {
+  cursor: pointer;
+  color: var(--acrho-heading);
+  font-size: 19px;
+  font-weight: 700;
+}
+.app-install-panel p:last-child { margin-bottom: 0; }
 .account-panel a { color:var(--acrho-accent-dark); }
 .account-details { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:20px; }
 .account-details dt { color:var(--acrho-muted); font-size:12px; }
@@ -118,6 +139,6 @@
   margin: 0.75rem 0 0;
   cursor: pointer;
 
-  span { color: #fff; }
+  span { color: var(--acrho-text); }
   input { width: 1.1rem; height: 1.1rem; accent-color: currentColor; }
 }
