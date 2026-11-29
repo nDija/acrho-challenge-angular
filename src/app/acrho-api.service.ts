@@ -83,6 +83,7 @@ export interface RunnerAchievement {
   image: string;
   unlocked: boolean;
   unlockedAt?: string | null;
+  earnedAtRaceId?: number | null;
   progress: number;
   target: number;
 }

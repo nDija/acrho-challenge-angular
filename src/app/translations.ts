@@ -135,7 +135,7 @@ export const translations: readonly (readonly [string, string, string, string, s
   ['Depuis ta dernière course', 'Since your last race', 'Sinds je laatste wedstrijd', 'Seit deinem letzten Lauf', 'Desde tu última carrera'],
   ['Résultat', 'Result', 'Resultaat', 'Ergebnis', 'Resultado'],
   ['Classement général avant et après la journée', 'Overall ranking before and after race day', 'Algemeen klassement voor en na de wedstrijddag', 'Gesamtwertung vor und nach dem Renntag', 'Clasificación general antes y después de la jornada'],
-  ['Succès enregistrés depuis la course', 'Achievements recorded since the race', 'Prestaties geregistreerd sinds de wedstrijd', 'Seit dem Lauf erfasste Erfolge', 'Logros registrados desde la carrera'],
+  ['Succès débloqués grâce à cette course', 'Achievements unlocked by this race', 'Prestaties ontgrendeld door deze wedstrijd', 'Durch diesen Lauf freigeschaltete Erfolge', 'Logros desbloqueados con esta carrera'],
   ['Services et crédits', 'Services and credits', 'Diensten en bronvermelding', 'Dienste und Quellen', "Servicios y créditos"],
   ['Application web', 'Web app', 'Webapp', 'Web-App', "Aplicación web"],
   ['Application mobile Android et iOS (projet)', 'Android and iOS app (project)', 'Android- en iOS-app (project)', 'Android- und iOS-App (Projekt)', "Aplicación Android e iOS (proyecto)"],

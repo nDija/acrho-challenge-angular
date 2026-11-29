@@ -86,10 +86,7 @@ export class RunnerAchievements {
   readonly recentBadges = computed(() => {
     const latest = this.latestResult();
     if (!latest) return [];
-    const dateFormat = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Brussels' });
-    return this.unlocked().filter(badge =>
-      badge.unlockedAt && dateFormat.format(new Date(badge.unlockedAt)) >= latest.raceDate
-    );
+    return this.unlocked().filter(badge => badge.earnedAtRaceId === latest.raceId);
   });
 
   readonly nextBadges = computed(() => {

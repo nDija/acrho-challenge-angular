@@ -23,7 +23,7 @@
       <div><dt>{{ 'Boosts reçus' | t }}</dt><dd>{{ (latest.boostsReceived ?? 0) | number:'1.0-0':i18n.locale() }}</dd></div>
     </dl>
     @if (recentBadges().length) {
-      <h3>{{ 'Succès enregistrés depuis la course' | t }}</h3>
+      <h3>{{ 'Succès débloqués grâce à cette course' | t }}</h3>
       <ul class="recap-badges">
         @for (badge of recentBadges(); track badge.code) {
           <li><img [src]="'assets/achievements/thumbnails/' + badge.image" alt="" width="32" height="32" loading="lazy">{{ badge.title }}</li>
