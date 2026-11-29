@@ -223,7 +223,9 @@
               </article>
             }
             @defer (on immediate) {
-              <app-runner-standing-card class="stat-card" [runnerId]="runner.id" aria-labelledby="runner-standing-title">
+              <app-runner-standing-card class="stat-card" [runnerId]="runner.id" [year]="runnerYear"
+                [expanded]="showRunnerRankHistory" (historyToggled)="showRunnerRankHistory = !showRunnerRankHistory"
+                aria-labelledby="runner-standing-title">
                 <span class="stat-icon blue"><mat-icon aria-hidden="true">leaderboard</mat-icon></span>
               </app-runner-standing-card>
             }
@@ -234,6 +236,15 @@
               <strong>VDOT</strong>
               <mat-icon class="card-action-icon" aria-hidden="true">{{showRunnerVdot ? 'expand_less' : 'expand_more'}}</mat-icon>
             </button>
+          </div>
+          <div id="runner-rank-history-panel" [hidden]="!showRunnerRankHistory">
+            @if (showRunnerRankHistory && runnerYear != null) {
+              @defer (when showRunnerRankHistory) {
+                <app-runner-rank-history [runnerId]="runner.id" [year]="runnerYear" />
+              } @loading {
+                <p role="status">{{ 'Chargement du classement…' | t }}</p>
+              }
+            }
           </div>
           <div id="runner-vdot-panel" [hidden]="!showRunnerVdot">
             @if (showRunnerVdot && vdotSeasonId != null) {

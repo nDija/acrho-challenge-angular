@@ -1,16 +1,22 @@
 import { DecimalPipe, TitleCasePipe } from '@angular/common';
-import { Component, inject, input } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, of, startWith, switchMap } from 'rxjs';
+import { MatIconModule } from '@angular/material/icon';
 import { AcrhoApi } from './acrho-api.service';
 import { LanguageService } from './language.service';
 import { TranslatePipe } from './translate.pipe';
 
 @Component({
   selector: 'app-runner-standing-card',
-  imports: [DecimalPipe, TitleCasePipe, TranslatePipe],
+  imports: [DecimalPipe, TitleCasePipe, MatIconModule, TranslatePipe],
   host: { role: 'region' },
   template: `
+    <button class="rank-history-toggle" type="button" [disabled]="year() == null"
+            aria-controls="runner-rank-history-panel" [attr.aria-expanded]="expanded()"
+            [attr.aria-label]="'Évolution au classement général' | t" (click)="historyToggled.emit()">
+      <mat-icon aria-hidden="true">{{ expanded() ? 'expand_less' : 'expand_more' }}</mat-icon>
+    </button>
     <ng-content />
     <div>
       <div class="heading">
@@ -47,6 +53,11 @@ import { TranslatePipe } from './translate.pipe';
     </div>
   `,
   styles: `
+    :host { position: relative; }
+    .rank-history-toggle { position: absolute; inset: 0; width: 100%; border: 0; border-radius: inherit; background: transparent; cursor: pointer; }
+    .rank-history-toggle mat-icon { position: absolute; inset-block-start: 6px; inset-inline-end: 6px; color: var(--acrho-heading); font-size: 18px; }
+    .rank-history-toggle:focus-visible { outline: 2px solid var(--acrho-accent); outline-offset: 2px; }
+    .rank-history-toggle:disabled { cursor: default; }
     .heading { display: flex; align-items: baseline; gap: 6px; }
     h2 { margin: 0; color: var(--acrho-heading); font: 800 1rem Manrope, sans-serif; }
     .heading span, dt, p { color: var(--acrho-muted); font-size: 11px; }
@@ -67,10 +78,14 @@ import { TranslatePipe } from './translate.pipe';
 })
 export class RunnerStandingCard {
   readonly runnerId = input.required<number>();
+  readonly year = input<number>();
+  readonly expanded = input(false);
+  readonly historyToggled = output<void>();
+  private readonly request = computed(() => ({ id: this.runnerId(), year: this.year() }));
   protected readonly i18n = inject(LanguageService);
   private readonly api = inject(AcrhoApi);
-  protected readonly standing = toSignal(toObservable(this.runnerId).pipe(
-    switchMap(id => this.api.runnerStanding(id).pipe(
+  protected readonly standing = toSignal(toObservable(this.request).pipe(
+    switchMap(({ id, year }) => this.api.runnerStanding(id, year).pipe(
       catchError(() => of(null)),
       startWith(undefined),
     )),

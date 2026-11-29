@@ -16,6 +16,7 @@ import { RaceTips } from './race-tips';
 import { RaceRegistration } from './race-registration';
 import { RaceWeather } from './race-weather';
 import { LanguageService } from './language.service';
+import { RunnerRankHistory } from './runner-rank-history';
 import { RunnerStandingCard } from './runner-standing-card';
 import { RankedRunnerAvatar } from './ranked-runner-avatar';
 import { RunnerVdotChart } from './runner-vdot-chart';
@@ -38,7 +39,7 @@ import type { PageEvent } from '@angular/material/paginator';
 
 @Component({
   selector: 'app-root', standalone: true,
-  imports: [PlannedRaceDetails, Administration, Paginator, RacePhotoCredit, RunnerSeason, RunnerSearch, ResultFilters, RaceBoosts, AccountSettings, Regulation, Photos, Sponsors, ProjectCredits, KoFiButton, RaceTips, RaceRegistration, RaceWeather, RankedRunnerAvatar, RunnerStandingCard, RunnerVdotChart, RunnerAchievements, Standings, TranslatePipe, ClubNamePipe, CommonModule, MatButtonModule, MatIconModule, MatMenuModule, MatProgressSpinnerModule],
+  imports: [PlannedRaceDetails, Administration, Paginator, RacePhotoCredit, RunnerSeason, RunnerSearch, ResultFilters, RaceBoosts, AccountSettings, Regulation, Photos, Sponsors, ProjectCredits, KoFiButton, RaceTips, RaceRegistration, RaceWeather, RankedRunnerAvatar, RunnerStandingCard, RunnerRankHistory, RunnerVdotChart, RunnerAchievements, Standings, TranslatePipe, ClubNamePipe, CommonModule, MatButtonModule, MatIconModule, MatMenuModule, MatProgressSpinnerModule],
   templateUrl: './app.html', styleUrl: './app.scss'
 })
 export class App implements OnInit {
@@ -110,6 +111,7 @@ export class App implements OnInit {
   selectedRunner?: Runner;
   runnerYear?: number;
   showRunnerVdot = false;
+  showRunnerRankHistory = false;
 
   get runnerVdotSeasonId(): number | undefined {
     return this.seasons.find(season => season.year === this.runnerYear)?.id;
@@ -505,6 +507,7 @@ export class App implements OnInit {
     this.error = '';
     this.selectedRunner = runner;
     this.showRunnerVdot = false;
+    this.showRunnerRankHistory = false;
     this.bannerError = '';
     this.runnerYear = year;
     this.runnerSeasons = [];

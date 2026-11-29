@@ -29,22 +29,27 @@ import { RankedRunnerAvatar } from './ranked-runner-avatar';
           }
         </mat-select>
       </mat-form-field>
+      <label class="include-provisional">
+        <input #provisional type="checkbox" [checked]="includeProvisional()" (change)="setIncludeProvisional(provisional.checked)">
+        {{ 'Inclure les provisoires' | t }}
+      </label>
+      @if (includeProvisional()) { <p>{{ 'Classement indicatif' | t }}</p> }
       @if (rows().length) {
         <ul class="standing-cards" aria-labelledby="standings-title">
           @for (row of visibleRows(); track row.entry.runnerId) {
-            <li class="standing-card" [class.provisional]="row.rank === null">
+            <li class="standing-card" [class.provisional]="row.provisional">
               <div class="card-heading">
                 <span class="result-rank" [attr.aria-label]="row.rank === null ? null : ('Rang' | t) + ' ' + row.rank">
                   {{ (row.rank | number:'1.0-0':i18n.locale()) ?? '—' }}
                 </span>
                 <button class="runner-link result-person" type="button" (click)="openRunner(row.entry, data.year)"
                         [attr.aria-label]="('Voir les résultats de ' | t) + row.entry.firstName + ' ' + row.entry.lastName">
-                  <app-ranked-runner-avatar [runner]="row.entry" [rank]="row.rank" [failedPictures]="failedPictures" />
+                  <app-ranked-runner-avatar [runner]="row.entry" [rank]="includeProvisional() ? null : row.rank" [failedPictures]="failedPictures" />
                   <div class="result-person-copy"><strong [title]="row.entry.firstName + ' ' + row.entry.lastName">{{ row.entry.firstName }} {{ row.entry.lastName }}</strong></div>
                 </button>
                 <span class="category-pill" [title]="row.categoryLabel | t">{{ row.categoryLabel | t }}</span>
               </div>
-              @if (row.rank === null) { <div class="provisional-label">{{ 'Provisoire' | t }}</div> }
+              @if (row.provisional) { <div class="provisional-label">{{ 'Provisoire' | t }}</div> }
               <dl>
                 <div><dt>{{ 'Courses' | t }}</dt><dd>{{ row.entry.score.participations | number:'1.0-0':i18n.locale() }}</dd></div>
                 <div><dt><abbr [title]="'Points' | t">pts</abbr></dt><dd>{{ row.entry.score.resultPoints | number:'1.0-0':i18n.locale() }}</dd></div>
@@ -189,6 +194,12 @@ export class Standings {
   protected readonly i18n = inject(LanguageService);
   protected readonly failedPictures = new Set<string>();
   protected readonly category = signal('');
+  protected readonly includeProvisional = signal(false);
+
+  protected setIncludeProvisional(include: boolean) {
+    this.includeProvisional.set(include);
+    this.page.update(page => ({ ...page, pageIndex: 0 }));
+  }
   protected readonly page = signal({ pageIndex: 0, pageSize: 20 });
 
   protected selectCategory(category: string) {
@@ -215,19 +226,23 @@ export class Standings {
     if (!data) return [];
 
     const labels = new Map(data.categories.map(item => [item.code, item.label]));
-    let qualified = 0;
+    const includeProvisional = this.includeProvisional();
+    const entries = data.entries.filter(entry => !category || entry.category === category)
+      .map(entry => ({
+        entry,
+        total: entry.score.resultPoints + entry.score.bonusPoints,
+        provisional: entry.score.participations < data.minimumParticipations,
+      }))
+      .filter(row => includeProvisional || !row.provisional);
+
+    if (includeProvisional) entries.sort((a, b) => b.total - a.total);
     let rank = 0;
     let previousTotal: number | undefined;
-    return data.entries.filter(entry => !category || entry.category === category).map(entry => {
-      const total = entry.score.resultPoints + entry.score.bonusPoints;
-      const provisional = entry.score.participations < data.minimumParticipations;
-      if (!provisional) {
-        qualified++;
-        if (total !== previousTotal) rank = qualified;
-        previousTotal = total;
-      }
-      const categoryLabel = entry.category ? labels.get(entry.category) ?? entry.category : '—';
-      return { entry, categoryLabel, total, rank: provisional ? null : rank };
+    return entries.map((row, index) => {
+      if (row.total !== previousTotal) rank = index + 1;
+      previousTotal = row.total;
+      const { category } = row.entry;
+      return { ...row, categoryLabel: category ? labels.get(category) ?? category : '—', rank };
     });
   });
 

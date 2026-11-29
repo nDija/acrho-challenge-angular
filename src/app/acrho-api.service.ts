@@ -74,6 +74,20 @@ export interface VdotPerformance {
   warnings: string[];
 }
 
+export interface RunnerRankPoint {
+  date: string;
+  races: string;
+  rank: number;
+  points: number;
+  provisional: boolean;
+  participated: boolean;
+}
+
+export interface RunnerRankHistory {
+  closed: boolean;
+  points: RunnerRankPoint[];
+}
+
 export interface RunnerAchievement {
   code: string;
   group: 'PARTICIPATION' | 'SPEED' | 'CATEGORY' | 'RACE' | 'SEASON' | 'DISTANCE' | 'CLUB' | 'BOOST' | 'HIDDEN';
@@ -271,8 +285,11 @@ export class AcrhoApi {
     return this.http.get<Page<Result>>(this.apiUrl(`/api/v1/routes/${routeId}/results`), { params });
   }
   runner(id: number) { return this.http.get<Runner>(this.apiUrl(`/api/v1/runners/${id}`)); }
-  runnerStanding(id: number) {
-    return this.http.get<RunnerStanding>(this.apiUrl(`/api/v1/runners/${id}/standing`));
+  runnerStanding(id: number, year?: number) {
+    return this.http.get<RunnerStanding>(this.apiUrl(`/api/v1/runners/${id}/standing`), { params: year == null ? {} : { year } });
+  }
+  runnerRankHistory(id: number, year: number) {
+    return this.http.get<RunnerRankHistory>(this.apiUrl(`/api/v1/runners/${id}/standing/history`), { params: { year } });
   }
   runnerSeasons(id: number) { return this.http.get<number[]>(this.apiUrl(`/api/v1/runners/${id}/seasons`)); }
   runnerRaceRankChange(id: number, raceId: number, year: number) {
