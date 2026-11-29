@@ -78,7 +78,7 @@ import { TranslatePipe } from './translate.pipe';
         }
         @if (adminTest()) {
           <button mat-stroked-button type="button" [disabled]="busy()" (click)="sendTest()">
-            {{ 'Envoyer un test à tous les appareils abonnés' | t }}
+            {{ 'Envoyer un test aux appareils abonnés des administrateurs' | t }}
           </button>
         }
         @if (testMessage()) { <p role="status">{{ testMessage() | t }}</p> }
@@ -101,13 +101,26 @@ export class ResultNotifications {
 
   constructor() {
     if (this.push.isEnabled) {
-      this.http.get<{ publicKey: string }>(this.url).subscribe({
-        next: config => this.publicKey.set(config.publicKey),
-        error: () => {},
-      });
-      void firstValueFrom(this.push.subscription).then(subscription => {
+      void this.loadSubscription();
+    }
+  }
+
+  private async loadSubscription(): Promise<void> {
+    try {
+      const config = await firstValueFrom(this.http.get<{ publicKey: string }>(this.url));
+      const subscription = await firstValueFrom(this.push.subscription);
+      this.publicKey.set(config.publicKey);
+      try {
+        if (subscription) {
+          await firstValueFrom(this.http.put(this.url, subscription.toJSON()));
+        }
+      } finally {
         this.subscribed.set(subscription !== null);
-      }).catch(() => {});
+      }
+    } catch (error) {
+      if (this.subscribed()) {
+        this.error.set('Le serveur n’a pas enregistré la modification des notifications.');
+      }
     }
   }
 
@@ -117,7 +130,7 @@ export class ResultNotifications {
     this.testMessage.set('');
     try {
       await firstValueFrom(this.http.post('/api/v1/admin/result-notifications/test', null));
-      this.testMessage.set('Envoi du test programmé pour tous les appareils abonnés.');
+      this.testMessage.set('Envoi du test programmé pour les appareils abonnés des administrateurs.');
     } catch (error) {
       this.testMessage.set(error instanceof HttpErrorResponse && error.status === 409
         ? 'Un envoi de test est déjà en cours.'
