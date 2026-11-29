@@ -19,6 +19,12 @@
             <dd>{{ ranks.before == null ? '—' : '#' + ranks.before }} → {{ ranks.after == null ? '—' : '#' + ranks.after }}</dd>
           </div>
         }
+        @if (ranks.current !== undefined && ranks.current !== ranks.after) {
+          <div>
+            <dt>{{ 'Classement général actuel' | t }}</dt>
+            <dd>{{ ranks.current == null ? '—' : '#' + ranks.current }}</dd>
+          </div>
+        }
       }
       <div><dt>{{ 'Boosts reçus' | t }}</dt><dd>{{ (latest.boostsReceived ?? 0) | number:'1.0-0':i18n.locale() }}</dd></div>
     </dl>
