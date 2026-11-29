@@ -2,13 +2,21 @@
 
 Interface web Angular autonome pour consulter les saisons ACRHO, leur calendrier, les parcours et les résultats publiés, ainsi que rechercher des coureurs.
 
-## Démarrage local
+## Démarrage en développement
 
-1. Vérifier que l'API ACRHO est accessible sur le réseau, par défaut `http://192.168.0.100:8080`.
-2. Depuis ce dossier, lancer `npm install` si nécessaire.
-3. Lancer `npm start`, puis ouvrir `http://localhost:4200`.
+1. Démarrer PostgreSQL et le back Spring Boot sur le port 8080 en suivant le [guide de démarrage du back](https://github.com/nDija/acrho-challenge#run-locally).
+2. Dans un second terminal, depuis le dossier du front, lancer les commandes suivantes. `npm ci` installe les dépendances lors du premier démarrage ou après une mise à jour du fichier de verrouillage.
 
-Le serveur de développement redirige `/api` vers `http://192.168.0.100:8080` via `proxy.conf.json`. Pour utiliser une API locale, modifier cette cible en `http://localhost:8080`.
+   ```powershell
+   npm ci
+   npm run start:dev
+   ```
+
+3. Ouvrir [localhost:4200](http://localhost:4200).
+
+La commande `npm run start:dev` charge automatiquement `proxy.local.conf.json` et transmet les appels API et les routes de connexion au back sur `http://localhost:8080`. Pour tester la connexion Google, suivre la [configuration OAuth locale du back](https://github.com/nDija/acrho-challenge#optional-google-sign-in).
+
+Pour utiliser l’API du Pi sur `http://192.168.0.100:8080`, lancer `npm start`, qui charge `proxy.conf.json`.
 
 ## Publication sur GitHub Pages (obsolète)
 
