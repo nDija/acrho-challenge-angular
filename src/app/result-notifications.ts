@@ -42,22 +42,32 @@ import { TranslatePipe } from './translate.pipe';
       margin-top: 8px;
     }
 
-    h2 {
-      margin: 0 0 20px;
+    .notification-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
       color: var(--acrho-heading);
-      font-size: 19px;
+      font-weight: 600;
+    }
+
+    .notification-toggle input {
+      width: 18px;
+      height: 18px;
+      margin: 0;
     }
   `,
   template: `
     @let ready = publicKey() && subscribed() !== null;
-      <section aria-labelledby="result-notifications-heading">
-        <h2 id="result-notifications-heading">{{ 'Notifications' | t }}</h2>
+      <section [attr.aria-label]="'Notifications' | t">
         <div class="notification-actions">
-          @if (ready) {
-            <button mat-stroked-button type="button" [disabled]="busy()" (click)="toggle()">
-              {{ (subscribed() ? 'Désactiver les notifications de résultats' : 'Activer les notifications de résultats') | t }}
-            </button>
-          }
+          <label class="notification-toggle">
+            <input #notificationCheckbox type="checkbox"
+                   [checked]="subscribed() === true"
+                   [disabled]="!ready || busy()"
+                   (change)="notificationCheckbox.checked = subscribed() === true; toggle()">
+            <span>{{ 'Notifications' | t }}</span>
+          </label>
           @if (!adminTest()) {
             <button mat-icon-button type="button"
                     [attr.aria-label]="'Informations sur les notifications' | t"
