@@ -3,11 +3,12 @@ import { Component, inject, input, signal } from '@angular/core';
 import { SwPush } from '@angular/service-worker';
 import { firstValueFrom } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from './translate.pipe';
 
 @Component({
   selector: 'app-result-notifications',
-  imports: [MatButtonModule, TranslatePipe],
+  imports: [MatButtonModule, MatIconModule, TranslatePipe],
   styles: `
     section {
       max-width: 850px;
@@ -15,6 +16,30 @@ import { TranslatePipe } from './translate.pipe';
       margin-bottom: 22px;
       border: 1px solid var(--acrho-border);
       border-radius: 14px;
+    }
+
+    .notification-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .notification-help {
+      margin-top: 12px;
+      padding: 14px 16px;
+      border: 1px solid #f59e42;
+      border-radius: 10px;
+      background: #fff0dc;
+      color: #663500;
+    }
+
+    .notification-help p {
+      margin: 0;
+    }
+
+    .notification-help p + p {
+      margin-top: 8px;
     }
 
     h2 {
@@ -25,30 +50,40 @@ import { TranslatePipe } from './translate.pipe';
   `,
   template: `
     @let ready = publicKey() && subscribed() !== null;
-    @if (!adminTest() || ready) {
       <section aria-labelledby="result-notifications-heading">
         <h2 id="result-notifications-heading">{{ 'Notifications' | t }}</h2>
-        @if (ready) {
-          <button mat-stroked-button type="button" [disabled]="busy()" (click)="toggle()">
-            {{ (subscribed() ? 'Désactiver les notifications de résultats' : 'Activer les notifications de résultats') | t }}
-          </button>
-        }
+        <div class="notification-actions">
+          @if (ready) {
+            <button mat-stroked-button type="button" [disabled]="busy()" (click)="toggle()">
+              {{ (subscribed() ? 'Désactiver les notifications de résultats' : 'Activer les notifications de résultats') | t }}
+            </button>
+          }
+          @if (!adminTest()) {
+            <button mat-icon-button type="button"
+                    [attr.aria-label]="'Informations sur les notifications' | t"
+                    [title]="'Informations sur les notifications' | t"
+                    [attr.aria-expanded]="helpOpen()"
+                    aria-controls="result-notifications-help"
+                    (click)="helpOpen.set(!helpOpen())">
+              <mat-icon aria-hidden="true">info</mat-icon>
+            </button>
+          }
+        </div>
         @if (!adminTest()) {
-          <p>{{ 'Active les notifications sur chaque appareil où tu veux être averti de la publication de nouveaux résultats, puis choisis « Autoriser » quand le navigateur te le demande.' | t }}</p>
-          <p>{{ 'Sur Brave, si l’activation échoue, active « Utiliser les services Google pour la messagerie push » dans les paramètres de confidentialité, puis relance le navigateur.' | t }}</p>
-          <p>{{ 'Sur iPhone ou iPad (version 16.4 ou ultérieure), ajoute acrho.run à l’écran d’accueil, puis ouvre ACRHO depuis son icône pour activer les notifications.' | t }}</p>
+          <div id="result-notifications-help" class="notification-help" [hidden]="!helpOpen()">
+            <p>{{ 'Active les notifications sur chaque appareil où tu veux être averti de la publication de nouveaux résultats, puis choisis « Autoriser » quand le navigateur te le demande.' | t }}</p>
+            <p>{{ 'Sur Brave, si l’activation échoue, active « Utiliser les services Google pour la messagerie push » dans les paramètres de confidentialité, puis relance le navigateur.' | t }}</p>
+            <p>{{ 'Sur iPhone ou iPad (version 16.4 ou ultérieure), ajoute acrho.run à l’écran d’accueil, puis ouvre ACRHO depuis son icône pour activer les notifications.' | t }}</p>
+          </div>
         }
         @if (adminTest()) {
-          <button mat-stroked-button type="button" [disabled]="busy() || !subscribed()" (click)="sendTest()">
-            {{ 'Envoyer une notification de test' | t }}
+          <button mat-stroked-button type="button" [disabled]="busy()" (click)="sendTest()">
+            {{ 'Envoyer un test à tous les appareils abonnés' | t }}
           </button>
         }
         @if (testMessage()) { <p role="status">{{ testMessage() | t }}</p> }
         @if (error()) { <p role="alert">{{ error() | t }}</p> }
       </section>
-    } @else if (adminTest()) {
-      <p>{{ 'Les notifications push ne sont pas disponibles ici.' | t }}</p>
-    }
   `,
 })
 export class ResultNotifications {
@@ -57,6 +92,7 @@ export class ResultNotifications {
   private readonly url = '/api/v1/me/result-notifications';
 
   readonly adminTest = input(false);
+  protected readonly helpOpen = signal(false);
   protected readonly testMessage = signal('');
   protected readonly publicKey = signal('');
   protected readonly subscribed = signal<boolean | null>(null);
@@ -80,17 +116,14 @@ export class ResultNotifications {
     this.error.set('');
     this.testMessage.set('');
     try {
-      const subscription = await firstValueFrom(this.push.subscription);
-      if (!subscription) {
-        this.subscribed.set(false);
-        return;
-      }
-      await firstValueFrom(this.http.post('/api/v1/admin/result-notifications/test', subscription.toJSON()));
-      this.testMessage.set('Notification de test acceptée par le service push.');
+      await firstValueFrom(this.http.post('/api/v1/admin/result-notifications/test', null));
+      this.testMessage.set('Envoi du test programmé pour tous les appareils abonnés.');
     } catch (error) {
-      this.testMessage.set(error instanceof HttpErrorResponse && error.status === 410
-        ? 'Réactive les notifications sur cet appareil, puis relance le test.'
-        : 'Impossible d’envoyer la notification de test.');
+      this.testMessage.set(error instanceof HttpErrorResponse && error.status === 409
+        ? 'Un envoi de test est déjà en cours.'
+        : error instanceof HttpErrorResponse && error.status === 404
+          ? 'Les notifications push ne sont pas disponibles ici.'
+          : 'Impossible d’envoyer la notification de test.');
     } finally {
       this.busy.set(false);
     }
