@@ -191,6 +191,12 @@ export class ProjectCredits {
 
   protected readonly credits = [
     {
+      name: 'OVHcloud',
+      url: 'https://www.ovhcloud.com/fr/domains/',
+      image: 'ovhcloud.ico',
+      description: 'Enregistrement du nom de domaine acrho.run.',
+    },
+    {
       name: 'Open-Meteo',
       url: 'https://open-meteo.com/',
       image: 'open-meteo.ico',
