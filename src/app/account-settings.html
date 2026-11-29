@@ -114,5 +114,5 @@
     }
   </section>
 } @else {
-  <div class="empty">{{ "Connecte-toi pour accéder aux paramètres de ton compte." | t }}<br><button class="auth-btn auth-btn-primary auth-icon-btn" type="button" (click)="account.login()" [title]="&quot;Se connecter avec Google&quot; | t" [attr.aria-label]="&quot;Se connecter avec Google&quot; | t"><mat-icon>login</mat-icon></button></div>
+  <div class="empty">{{ "Connecte-toi pour accéder aux paramètres de ton compte." | t }}<br><button class="auth-btn auth-login-btn" type="button" (click)="account.login()" [title]="&quot;Se connecter avec Google&quot; | t">{{ 'Connexion' | t }}</button></div>
 }

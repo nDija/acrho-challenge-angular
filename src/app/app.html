@@ -16,7 +16,7 @@
           [title]="'À propos de ce site' | t" [attr.aria-label]="'À propos de ce site' | t">
     <mat-icon aria-hidden="true">info</mat-icon>
   </button>
-  @if (me) { <button class="auth-btn auth-icon-btn" type="button" (click)="logout()" [disabled]="deletingAccount || runnerLinkSaving" [title]="&quot;Se déconnecter&quot; | t" [attr.aria-label]="&quot;Se déconnecter&quot; | t"><mat-icon>logout</mat-icon></button> } @else if (authChecked) { <button class="auth-btn auth-icon-btn" type="button" (click)="login()" [title]="&quot;Se connecter avec Google&quot; | t" [attr.aria-label]="&quot;Se connecter avec Google&quot; | t"><mat-icon>login</mat-icon></button> }
+  @if (me) { <button class="auth-btn auth-icon-btn" type="button" (click)="logout()" [disabled]="deletingAccount || runnerLinkSaving" [title]="&quot;Se déconnecter&quot; | t" [attr.aria-label]="&quot;Se déconnecter&quot; | t"><mat-icon>logout</mat-icon></button> } @else if (authChecked) { <button class="auth-btn auth-login-btn" type="button" (click)="login()" [title]="&quot;Se connecter avec Google&quot; | t">{{ 'Connexion' | t }}</button> }
 </ng-template>
 
 <div class="shell">
@@ -287,7 +287,7 @@
         @if (!loading && !runners.length && runnerQuery.length >= 2 && !error) { <div class="empty">{{ "Aucun coureur trouvé pour «" | t }} {{runnerQuery}} ».</div> }
         }
         } @else if (authChecked) {
-          <div class="empty">{{ "L’annuaire des coureurs est réservé aux membres connectés." | t }}<br><button class="auth-btn auth-btn-primary auth-icon-btn" type="button" (click)="login()" [title]="&quot;Se connecter avec Google&quot; | t" [attr.aria-label]="&quot;Se connecter avec Google&quot; | t"><mat-icon>login</mat-icon></button></div>
+          <div class="empty">{{ "L’annuaire des coureurs est réservé aux membres connectés." | t }}<br><button class="auth-btn auth-login-btn" type="button" (click)="login()" [title]="&quot;Se connecter avec Google&quot; | t">{{ 'Connexion' | t }}</button></div>
         }
       }
       @if (activeView === 'standings') {
