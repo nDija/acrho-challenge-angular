@@ -8,7 +8,8 @@
     "build": "ng build",
     "deploy:pages": "ng deploy --base-href=/acrho-challenge-angular/",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "test:coverage": "ng test --watch=false --coverage"
   },
   "private": true,
   "dependencies": {
@@ -30,9 +31,12 @@
     "@angular/build": "^22.3.0",
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
+    "@vitest/coverage-v8": "^4.1.12",
     "angular-cli-ghpages": "^3.1.2",
+    "jsdom": "^31.0.1",
     "prettier": "^3.8.1",
-    "typescript": "~6.0.2"
+    "typescript": "~6.0.2",
+    "vitest": "^4.1.12"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,
