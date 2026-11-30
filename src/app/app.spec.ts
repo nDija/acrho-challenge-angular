@@ -1,4 +1,4 @@
-import { ViewportScroller } from '@angular/common';
+﻿import { ViewportScroller } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -21,7 +21,14 @@ describe('App', () => {
     routeId: 12, routeLabel: '10 km', distanceM: 10_000, result,
   };
   const scrollToPosition = vi.fn();
+  const i18n = {
+    t: (value: string) => value,
+    language: vi.fn(),
+    locale: vi.fn(),
+    setLanguage: vi.fn(),
+  };
   const api = {
+    toggleRaceBoost: vi.fn(), regulation: vi.fn(), favoriteSuggestions: vi.fn(),
     health: vi.fn(), me: vi.fn(), seasons: vi.fn(), categories: vi.fn(),
     races: vi.fn(), participantCount: vi.fn(), race: vi.fn(), racePhoto: vi.fn(), results: vi.fn(),
     runners: vi.fn(), runner: vi.fn(), runnerSeasons: vi.fn(), runnerResults: vi.fn(),
@@ -35,6 +42,8 @@ describe('App', () => {
     originalLocation = location.pathname + location.search + location.hash;
     history.replaceState(null, '', '/');
     vi.resetAllMocks();
+    i18n.language.mockReturnValue('fr');
+    i18n.locale.mockReturnValue('fr');
     api.health.mockReturnValue(of({ status: 'UP' }));
     api.me.mockReturnValue(of(member));
     api.seasons.mockReturnValue(of([{ id: 3, year: 2025 }]));
@@ -51,7 +60,7 @@ describe('App', () => {
         { provide: AcrhoApi, useValue: api },
         { provide: ViewportScroller, useValue: { scrollToPosition } },
         { provide: ChangeDetectorRef, useValue: { markForCheck: vi.fn() } },
-        { provide: LanguageService, useValue: { t: (value: string) => value } },
+        { provide: LanguageService, useValue: i18n },
       ],
     });
   });
@@ -394,4 +403,131 @@ describe('App', () => {
     expect(app.activeView).toBe('calendar');
   });
 
+  it('updates boosts for every route of the same race and ignores duplicate clicks', () => {
+    const pending = new Subject<{ sentTo: number[]; participants: { runnerId: number; received: number }[] }>();
+    const boosted = { ...entry, boostedByViewer: false, boostsReceived: 2 };
+    const otherRace = { ...boosted, raceId: 43 };
+    api.runner.mockReturnValue(of(runner));
+    api.runnerSeasons.mockReturnValue(of([2025]));
+    api.runnerResults.mockReturnValue(of([boosted, { ...boosted, routeId: 13 }, otherRace]));
+    api.toggleRaceBoost.mockReturnValueOnce(pending).mockReturnValueOnce(of({ sentTo: [], participants: [] }));
+    const app = start();
+    app.openRunner(runner, 2025);
+
+    app.toggleRunnerBoost(entry, runner.id);
+    app.toggleRunnerBoost(boosted, member.runnerId!);
+    expect(api.toggleRaceBoost).not.toHaveBeenCalled();
+
+    app.toggleRunnerBoost(boosted, runner.id);
+    app.toggleRunnerBoost(boosted, runner.id);
+    expect(api.toggleRaceBoost).toHaveBeenCalledExactlyOnceWith(42, runner.id, true);
+    pending.next({ sentTo: [runner.id], participants: [{ runnerId: runner.id, received: 3 }] });
+    pending.complete();
+
+    expect(app.runnerResults.map(row => [row.boostsReceived, row.boostedByViewer]))
+      .toEqual([[3, true], [3, true], [2, false]]);
+    app.toggleRunnerBoost(app.runnerResults[0], runner.id);
+    expect(api.toggleRaceBoost).toHaveBeenLastCalledWith(42, runner.id, false);
+    expect(app.runnerResults[0]).toMatchObject({ boostsReceived: 0, boostedByViewer: false });
+  });
+
+  it('allows retrying a failed boost and ignores a response after closing the runner profile', () => {
+    const boosted = { ...entry, boostedByViewer: false };
+    const pending = new Subject<{ sentTo: number[]; participants: [] }>();
+    api.toggleRaceBoost.mockReturnValueOnce(throwError(() => new Error('Boost unavailable')));
+    api.toggleRaceBoost.mockReturnValueOnce(pending);
+    const app = start();
+    app.toggleRunnerBoost(boosted, runner.id);
+    expect(app.failedRunnerBoosts.has('8:42')).toBe(true);
+
+    app.toggleRunnerBoost(boosted, runner.id);
+    expect(app.failedRunnerBoosts.has('8:42')).toBe(false);
+    app.closeRunner();
+    pending.next({ sentTo: [runner.id], participants: [] });
+    pending.complete();
+    expect(app.pendingRunnerBoosts.size).toBe(0);
+    expect(app.runnerResults).toEqual([]);
+  });
+
+  it('reloads the last available suggestions page and refreshes after adding a favorite', () => {
+    const page = { content: [runner], page: 0, size: 20, total: 1 };
+    api.favoriteSuggestions.mockReturnValue(of(page));
+    api.favoriteSuggestions.mockImplementationOnce(() => of({ ...page, page: 3, content: [] }));
+    api.addFavorite.mockReturnValue(of(undefined));
+    const app = start();
+    app.loadFavoriteSuggestions(3);
+
+    expect(api.favoriteSuggestions.mock.calls).toEqual([[3], [0]]);
+    expect(app.favoriteSuggestions).toEqual(page);
+    app.showFavorites();
+    app.toggleFavorite(runner);
+
+    expect(app.isFavorite(runner.id)).toBe(true);
+    expect(api.favoriteSuggestions.mock.calls).toEqual([[3], [0], [0], [0]]);
+  });
+
+  it('keeps recent favorite suggestions when an older request fails and permits retrying a current failure', () => {
+    const pending = new Subject<Page<Runner>>();
+    const page = { content: [runner], page: 0, size: 20, total: 1 };
+    api.favoriteSuggestions.mockReturnValueOnce(pending);
+    api.favoriteSuggestions.mockReturnValueOnce(of(page));
+    api.favoriteSuggestions.mockReturnValueOnce(throwError(() => new Error('Suggestions unavailable')));
+    api.favoriteSuggestions.mockReturnValueOnce(of(page));
+    const app = start();
+    app.showFavorites();
+    app.loadFavoriteSuggestions(0);
+    pending.error(new Error('Obsolete request'));
+    expect(app.favoriteSuggestionsError).toBe(false);
+    expect(app.favoriteSuggestions).toEqual(page);
+
+    app.loadFavoriteSuggestions(0);
+    expect(app.favoriteSuggestionsError).toBe(true);
+    app.loadFavoriteSuggestions(0);
+    expect(app.favoriteSuggestionsError).toBe(false);
+    expect(app.favoriteSuggestions).toEqual(page);
+  });
+
+  it('loads the regulation once per language and ignores a response in the previous language', async () => {
+    const french = new Subject<string>();
+    const english = new Subject<string>();
+    api.regulation.mockReturnValueOnce(french).mockReturnValueOnce(english);
+    i18n.setLanguage.mockImplementation(async () => {
+      i18n.language.mockReturnValue('en');
+      i18n.locale.mockReturnValue('en');
+      return true;
+    });
+    const app = start();
+    app.showRegulation();
+    app.showRegulation();
+    expect(api.regulation.mock.calls).toEqual([['fr']]);
+
+    await app.changeLanguage('en');
+    french.next('# Old regulation');
+    french.complete();
+    expect(app.regulationLoading).toBe(true);
+    expect(app.regulationMarkdown).toBe('');
+
+    english.next('# Current regulation');
+    english.complete();
+    app.showRegulation();
+    expect(app.regulationLoading).toBe(false);
+    expect(app.regulationMarkdown).toBe('# Current regulation');
+    expect(api.regulation.mock.calls).toEqual([['fr'], ['en']]);
+  });
+
+  it('retries the regulation after a failure and keeps it when a language selection is rejected', async () => {
+    api.regulation.mockReturnValueOnce(throwError(() => new Error('Regulation unavailable')));
+    api.regulation.mockReturnValueOnce(of('# Regulation'));
+    i18n.setLanguage.mockResolvedValue(false);
+    const app = start();
+    app.showRegulation();
+    expect(app.regulationLoading).toBe(false);
+    expect(app.regulationError).not.toBe('');
+
+    app.showRegulation();
+    await app.changeLanguage('unsupported');
+    expect(app.regulationError).toBe('');
+    expect(app.regulationMarkdown).toBe('# Regulation');
+    expect(api.regulation).toHaveBeenCalledTimes(2);
+  });
 });
