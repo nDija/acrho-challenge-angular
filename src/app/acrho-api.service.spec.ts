@@ -163,4 +163,73 @@ describe('AcrhoApi', () => {
     expect(req.request.body).toEqual(body ?? null);
     req.flush(null);
   });
+
+  it('returns the status from the public health endpoint', async () => {
+    const response = firstValueFrom(api.health());
+    http.expectOne({ method: 'GET', url: 'https://acrho.run/actuator/health' }).flush({ status: 'UP' });
+    await expect(response).resolves.toEqual({ status: 'UP' });
+  });
+
+  interface ReadCase {
+    name: string;
+    call: (service: AcrhoApi) => Observable<unknown>;
+    path: string;
+    params?: Record<string, string>;
+    response: object | number;
+  }
+
+  const reads: ReadCase[] = [
+    { name: 'seasons', call: api => api.seasons(),
+      path: '/api/v1/seasons', response: [] },
+    { name: 'admin version', call: api => api.adminVersion(),
+      path: '/api/v1/admin/version', response: { version: '1.0.0', commit: null } },
+    { name: 'admin races', call: api => api.adminRaces(2025),
+      path: '/api/v1/admin/races', params: { year: '2025' }, response: [] },
+    { name: 'photo candidates', call: api => api.adminRacePhotoCandidates(42),
+      path: '/api/v1/admin/races/42/photo/candidates', response: [] },
+    { name: 'Google Places photo previews', call: api => api.adminGooglePlacesPhotoPreviews(42),
+      path: '/api/v1/admin/races/42/photo/google-places/previews', response: [] },
+    { name: 'import report seasons', call: api => api.importReportSeasons(),
+      path: '/api/v1/legacy/import-reports/seasons', response: [2025] },
+    { name: 'club suggestions', call: api => api.importClubSuggestions(9),
+      path: '/api/v1/legacy/import-reports/issues/9/club-suggestions', response: ['AC Tournai'] },
+    { name: 'current standings', call: api => api.currentStandings(),
+      path: '/api/v1/standings/current', response: { year: 2025, minimumParticipations: 3, categories: [], entries: [] } },
+    { name: 'favorite runners', call: api => api.favorites(),
+      path: '/api/v1/me/favorites', response: [] },
+    { name: 'runner suggestions', call: api => api.runnerSuggestions(),
+      path: '/api/v1/me/runner-suggestions', response: [] },
+    { name: 'season races', call: api => api.races(2025),
+      path: '/api/v1/seasons/year/2025/races', response: [] },
+    { name: 'participant count', call: api => api.participantCount(2025),
+      path: '/api/v1/seasons/year/2025/participants/count', response: 0 },
+    { name: 'race details', call: api => api.race(42),
+      path: '/api/v1/races/42', response: { id: 42, seasonId: 7, name: 'Spring race', raceDate: '2025-05-11', routes: [] } },
+    { name: 'race boosts', call: api => api.raceBoosts(42),
+      path: '/api/v1/me/race-boosts/42', response: { sentTo: [], participants: [] } },
+    { name: 'categories', call: api => api.categories(),
+      path: '/api/v1/categories', response: [] },
+    { name: 'runner details', call: api => api.runner(12),
+      path: '/api/v1/runners/12', response: { id: 12, firstName: 'Jane', lastName: 'Runner' } },
+    { name: 'runner rank history', call: api => api.runnerRankHistory(12, 2025),
+      path: '/api/v1/runners/12/standing/history', params: { year: '2025' }, response: { closed: false, points: [] } },
+    { name: 'runner seasons', call: api => api.runnerSeasons(12),
+      path: '/api/v1/runners/12/seasons', response: [2025] },
+    { name: 'runner VDOT', call: api => api.runnerVdot(12, 7),
+      path: '/api/v1/runners/12/seasons/7/vdot', response: {
+        runnerId: 12, seasonId: 7, performances: [],
+        statistics: {
+          bestVdot: null, averageVdot: null, firstVdot: null, lastVdot: null,
+          evolution: null, raceCount: 0, validRaceCount: 0,
+        },
+      } },
+    { name: 'runner results', call: api => api.runnerResults(12, 2025),
+      path: '/api/v1/runners/12/results', params: { year: '2025' }, response: [] },
+  ];
+
+  it.each(reads)('fetches $name', async ({ call, path, params, response }) => {
+    const result = firstValueFrom(call(api));
+    expectRequest('GET', path, params).flush(response);
+    await expect(result).resolves.toEqual(response);
+  });
 });
