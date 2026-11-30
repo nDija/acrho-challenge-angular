@@ -50,7 +50,7 @@ export class RaceBoosts {
   readonly state = computed(() => {
     const target = this.target();
     const updated = this.updated();
-    if (updated && updated.target === target) return updated.state;
+    if (updated?.target === target) return updated.state;
     const loaded = this.loaded();
     return loaded?.target === target ? loaded.state : null;
   });

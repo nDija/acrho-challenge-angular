@@ -5,18 +5,18 @@
   @let reportState = reports();
   @if (seasonState.status === 'ready' && seasonState.data.length) {
     <div class="import-filters">
-      <label>
+      <label for="import-season">
         <span>{{ 'Saison' | t }}</span>
-        <select [ngModel]="season()" (ngModelChange)="selectSeason($event)">
+        <select id="import-season" [ngModel]="season()" (ngModelChange)="selectSeason($event)">
           @for (year of seasonState.data; track year) {
             <option [ngValue]="year">{{ year }}</option>
           }
         </select>
       </label>
 
-      <label>
+      <label for="import-race">
         <span>{{ 'Course' | t }}</span>
-        <select [ngModel]="selectedRace()" (ngModelChange)="selectedRace.set($event)"
+        <select id="import-race" [ngModel]="selectedRace()" (ngModelChange)="selectedRace.set($event)"
                 [disabled]="reportState.status !== 'ready' || !races().length">
           <option [ngValue]="null">{{ 'Toutes les courses' | t }}</option>
           @for (race of races(); track race.legacyRunId) {
@@ -26,15 +26,15 @@
           }
         </select>
       </label>
-      <label class="reviewed-filter">
-        <input type="checkbox" [ngModel]="showReviewed()" (ngModelChange)="showReviewed.set($event)">
+      <label for="import-show-reviewed" class="reviewed-filter">
+        <input id="import-show-reviewed" type="checkbox" [ngModel]="showReviewed()" (ngModelChange)="showReviewed.set($event)">
         {{ 'Afficher les erreurs traitées' | t }}
       </label>
     </div>
   }
 
   @if (reviewFeedback() === 'success') {
-    <p role="status">{{ 'Anomalie marquée comme traitée.' | t }}</p>
+    <p><output>{{ 'Anomalie marquée comme traitée.' | t }}</output></p>
   } @else if (reviewFeedback() === 'error') {
     <div class="error-banner" role="alert">{{ 'Impossible de traiter cette anomalie. Actualisez les rapports et réessayez.' | t }}</div>
   }
@@ -44,9 +44,9 @@
   } @else if (seasonState.status === 'ready' && !seasonState.data.length) {
     <div class="empty">{{ 'Aucun import enregistré.' | t }}</div>
   } @else if (seasonState.status === 'loading' || reportState.status === 'loading') {
-    <div class="loading" role="status">{{ 'Chargement des imports…' | t }}</div>
+    <div class="loading"><output>{{ 'Chargement des imports…' | t }}</output></div>
   } @else if (!raceCards().length) {
-    <div class="empty" role="status">{{ 'Aucune erreur pour cette sélection.' | t }}</div>
+    <div class="empty"><output>{{ 'Aucune erreur pour cette sélection.' | t }}</output></div>
   } @else {
     <ul class="races">
       @for (group of raceCards(); track group.race.legacyRunId) {
@@ -74,9 +74,9 @@
                       @if (clubIssue() === issue.id) {
                         @let suggestions = clubSuggestions();
                         <form class="club-correction" (ngSubmit)="saveClubCorrection(issue.id)">
-                          <label>
+                          <label for="import-suggested-club">
                             {{ 'Clubs proches' | t }}
-                            <select name="suggestedClub" [ngModel]="clubChoice()" (ngModelChange)="clubChoice.set($event)"
+                            <select id="import-suggested-club" name="suggestedClub" [ngModel]="clubChoice()" (ngModelChange)="clubChoice.set($event)"
                                     [disabled]="reviewing() || suggestions?.status !== 'ready'">
                               <option value="">{{ 'Aucun choix' | t }}</option>
                               @if (suggestions?.status === 'ready') {
@@ -86,9 +86,9 @@
                               }
                             </select>
                           </label>
-                          <label>
+                          <label for="import-club-name">
                             {{ 'Nom du club' | t }}
-                            <input name="clubName" maxlength="150" [ngModel]="clubName()"
+                            <input id="import-club-name" name="clubName" maxlength="150" [ngModel]="clubName()"
                                    (ngModelChange)="clubName.set($event)" [disabled]="reviewing()">
                           </label>
                           <button mat-flat-button type="submit"
@@ -99,7 +99,7 @@
                             {{ 'Annuler' | t }}
                           </button>
                           @if (suggestions?.status === 'error') {
-                            <small role="status">{{ 'Suggestions indisponibles. Saisissez le nom du club.' | t }}</small>
+                            <small><output>{{ 'Suggestions indisponibles. Saisissez le nom du club.' | t }}</output></small>
                           }
                         </form>
                       } @else {

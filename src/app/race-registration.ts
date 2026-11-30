@@ -112,6 +112,6 @@ export class RaceRegistration {
 
   protected print(event: Event): void {
     event.preventDefault();
-    window.print();
+    globalThis.print();
   }
 }

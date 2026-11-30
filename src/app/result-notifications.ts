@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, inject, input, OnInit, signal } from '@angular/core';
 import { SwPush } from '@angular/service-worker';
 import { firstValueFrom } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
@@ -101,7 +101,7 @@ import { TranslatePipe } from './translate.pipe';
       </section>
   `,
 })
-export class ResultNotifications {
+export class ResultNotifications implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly push = inject(SwPush);
   private readonly url = '/api/v1/me/result-notifications';
@@ -114,7 +114,7 @@ export class ResultNotifications {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
 
-  constructor() {
+  ngOnInit(): void {
     if (this.push.isEnabled) {
       void this.loadSubscription();
     }
@@ -132,7 +132,7 @@ export class ResultNotifications {
       } finally {
         this.subscribed.set(subscription !== null);
       }
-    } catch (error) {
+    } catch {
       if (this.subscribed()) {
         this.error.set('Le serveur n’a pas enregistré la modification des notifications.');
       }
@@ -147,11 +147,14 @@ export class ResultNotifications {
       await firstValueFrom(this.http.post('/api/v1/admin/result-notifications/test', null));
       this.testMessage.set('Envoi du test programmé pour les appareils abonnés des administrateurs.');
     } catch (error) {
-      this.testMessage.set(error instanceof HttpErrorResponse && error.status === 409
-        ? 'Un envoi de test est déjà en cours.'
-        : error instanceof HttpErrorResponse && error.status === 404
-          ? 'Les notifications push ne sont pas disponibles ici.'
-          : 'Impossible d’envoyer la notification de test.');
+      const status = error instanceof HttpErrorResponse ? error.status : undefined;
+      if (status === 409) {
+        this.testMessage.set('Un envoi de test est déjà en cours.');
+      } else if (status === 404) {
+        this.testMessage.set('Les notifications push ne sont pas disponibles ici.');
+      } else {
+        this.testMessage.set('Impossible d’envoyer la notification de test.');
+      }
     } finally {
       this.busy.set(false);
     }

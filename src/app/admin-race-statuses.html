@@ -15,7 +15,7 @@
   @if (years === null || races === null) {
     <div class="error-banner" role="alert">{{ 'Impossible de charger les courses.' | t }}</div>
   } @else if (years === undefined || races === undefined) {
-    <div class="loading" role="status">{{ 'Chargement…' | t }}</div>
+    <div class="loading"><output>{{ 'Chargement…' | t }}</output></div>
   } @else if (!races.length) {
     <div class="empty">{{ 'Aucune course pour cette saison.' | t }}</div>
   } @else {

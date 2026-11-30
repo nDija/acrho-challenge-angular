@@ -44,7 +44,7 @@
         </span>
       </div>
     }
-    @if (account.runnerLinkMessage) { <p role="status">{{account.runnerLinkMessage | t}}</p> }
+    @if (account.runnerLinkMessage) { <p><output>{{account.runnerLinkMessage | t}}</output></p> }
     @if (!user.runnerId && !account.runnerLinkLoading && !account.runnerLinkError) {
       @if (account.suggestedRunners.length) {
         <div id="runner-link-warning" class="error-banner">
@@ -101,10 +101,10 @@
 </section>
 <section class="account-panel" aria-labelledby="settings-connection-heading">
   <h2 id="settings-connection-heading">{{ 'Connexion' | t }}</h2>
-  <div class="api-status" [class.online]="account.apiOnline" role="status">
+  <output class="api-status" [class.online]="account.apiOnline">
     <i aria-hidden="true"></i>
     {{ (account.apiOnline ? 'API connectée' : 'API indisponible') | t }}
-  </div>
+  </output>
 </section>
 @if (account.me; as user) {
   <section class="account-panel" aria-labelledby="account-profile-heading">

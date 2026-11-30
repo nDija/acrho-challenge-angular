@@ -29,7 +29,7 @@ label { display: grid; gap: 6px; min-width: 0; margin-bottom: 14px; color: var(-
 select, textarea, input { width: 100%; min-width: 0; box-sizing: border-box; }
 textarea { resize: vertical; }
 a { color: var(--acrho-accent); }
-[role="status"] { color: var(--acrho-muted); }
+[role="status"], output { color: var(--acrho-muted); }
 [role="alert"] { color: light-dark(#842929, #ffadad); }
 
 .mail-actions, .upload-file { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

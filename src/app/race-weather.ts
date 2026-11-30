@@ -73,7 +73,7 @@ export class RaceWeatherService {
       switchMap(({ routes }) => {
         const departures = [...new Set(routes.flatMap(({ startTime }) =>
           startTime ? [startTime.slice(0, 5)] : [],
-        ))].sort();
+        ))].sort((first, second) => first.localeCompare(second));
         if (!departures.length) return of([]);
 
         return this.http.get<{ results?: Coordinates[] }>('https://geocoding-api.open-meteo.com/v1/search', {
@@ -115,7 +115,11 @@ export class RaceWeatherService {
       const code = hourly.weather_code?.[index];
       const condition = code == null ? undefined : weatherConditions.find(group => group.codes.includes(code));
       const cloudCover = condition ? undefined : hourly.cloud_cover?.[index] ?? undefined;
-      const skyCode = cloudCover == null ? undefined : cloudCover <= 20 ? 0 : cloudCover < 80 ? 2 : 3;
+      let skyCode: number | undefined;
+    if (cloudCover != null) {
+      if (cloudCover <= 20) skyCode = 0;
+      else skyCode = cloudCover < 80 ? 2 : 3;
+    }
       const sky = skyCode == null ? undefined : weatherConditions.find(group => group.codes.includes(skyCode));
       return [{ departure, temperature, rain: hourly.precipitation_probability[index], condition: condition ?? sky, cloudCover }];
     })));

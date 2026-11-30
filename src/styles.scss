@@ -342,9 +342,7 @@ html[data-acrho-theme] .account-panel.runner-profile-banner .banner-swatch[aria-
 html[data-acrho-theme] .account-panel.runner-profile-banner .banner-swatch:focus-visible { outline-color:#fff; }
 
 html[data-acrho-theme] .account-panel.runner-profile-banner>p,
-html[data-acrho-theme] .account-panel.runner-profile-banner>p strong,
-html[data-acrho-theme] .account-panel.runner-profile-banner .account-runner-results:not(:disabled) { color:#fff; }
-html[data-acrho-theme] .account-panel.runner-profile-banner .account-runner-results:not(:disabled) { border-color:#fff; }
+html[data-acrho-theme] .account-panel.runner-profile-banner>p strong { color:#fff; }
 
 html[data-acrho-theme] .account-panel.runner-profile-banner .account-runner-results:not(:disabled) { background:#fff; color:var(--acrho-sidebar); border-color:#fff; }
 html[data-acrho-theme] .account-panel.runner-profile-banner .account-runner-results:not(:disabled):hover { background:#e8f0fa; color:var(--acrho-sidebar); border-color:#e8f0fa; }

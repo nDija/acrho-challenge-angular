@@ -75,7 +75,7 @@ export class AdminRaceMail {
 
   readonly photoResult = computed(() => {
     const saved = this.savedPhoto();
-    if (saved && saved.raceId === this.race()?.id) return saved;
+    if (saved?.raceId === this.race()?.id) return saved;
     const result = this.racePhoto();
     return result?.raceId === this.race()?.id ? result : null;
   });
@@ -106,29 +106,15 @@ export class AdminRaceMail {
     const template = this.template();
     const race = this.race();
     if (!template || !race) return '';
-    const photo = this.photoResult()?.photo;
-    const photoUrl = photo?.uploaded
-      ? (previewImage === undefined ? httpsUrl(photo.url + '&mail=1') : previewImage)
-      : httpsUrl(photo?.url ?? '');
-    const sourceUrl = httpsUrl(photo?.sourceUrl ?? '');
-    const authorUrl = httpsUrl(photo?.authorUrl ?? '');
-    const licenseUrl = httpsUrl(photo?.licenseUrl ?? '');
-    const photoHtml = photo && photoUrl && (sourceUrl || photo.uploaded) ? `
-      <tr><td><img src="${escapeHtml(photoUrl)}" alt="Photo d’illustration de ${escapeHtml(race.city || race.name)}" width="600" height="300" style="display:block;width:100%;max-width:600px;height:auto;aspect-ratio:2 / 1;object-fit:cover;object-position:center"></td></tr>
-      <tr><td style="padding:8px 20px;text-align:center;font-size:12px;color:#304B68">
-        ${photo.uploaded ? `Photo importée · ${escapeHtml(photo.author)}${sourceUrl ? ` · <a href="${escapeHtml(sourceUrl)}">Source de l’image affichée</a>` : ''}` : `
-        Photo d’illustration · ${authorUrl ? `<a href="${escapeHtml(authorUrl)}">${escapeHtml(photo.author)}</a>` : escapeHtml(photo.author)} · <a href="${escapeHtml(sourceUrl ?? '')}">${authorUrl ? 'Unsplash' : 'Wikimedia Commons'}</a> ·
-        ${licenseUrl ? `<a href="${escapeHtml(licenseUrl)}">${escapeHtml(photo.license)}</a>` : escapeHtml(photo.license)}`}
-      </td></tr>` : '';
     const values: Record<string, string> = {
       raceName: escapeHtml(race.name),
       message: formatAnnouncement(this.message(), race.name, formatRaceDate(race.raceDate)),
       logoUrl: escapeHtml(logoUrl),
       resultsUrl: escapeHtml(httpsUrl(this.resultsUrl()) ?? raceResultsUrl(race.id)),
       unsubscribeUrl: escapeHtml(httpsUrl(this.unsubscribeUrl()) ?? '#'),
-      photo: photoHtml,
+      photo: renderMailPhoto(this.photoResult()?.photo, race.city || race.name, previewImage),
     };
-    return template.replace(/\{\{(\w+)\}\}/g, (token, key: string) => values[key] ?? token);
+    return template.replaceAll(/\{\{(\w+)\}\}/g, (token, key: string) => values[key] ?? token);
   }
 
   private readonly html = computed(() => this.renderHtml('https://acrho.run/assets/acrho-logo-mail.png'));
@@ -368,6 +354,44 @@ function httpsUrl(value: string): string | null {
   }
 }
 
+function renderMailPhoto(photo: RacePhoto | null | undefined, location: string, previewImage?: string | null): string {
+  if (!photo) return '';
+  const photoUrl = photo.uploaded ? uploadedMailImage(photo, previewImage) : httpsUrl(photo.url);
+  const sourceUrl = httpsUrl(photo.sourceUrl ?? '');
+  if (!photoUrl || (!sourceUrl && !photo.uploaded)) return '';
+
+  const credit = photo.uploaded ? uploadedPhotoCredit(photo, sourceUrl) : illustrationCredit(photo, sourceUrl);
+  return `
+      <tr><td><img src="${escapeHtml(photoUrl)}" alt="Photo d’illustration de ${escapeHtml(location)}" width="600" height="300" style="display:block;width:100%;max-width:600px;height:auto;aspect-ratio:2 / 1;object-fit:cover;object-position:center"></td></tr>
+      <tr><td style="padding:8px 20px;text-align:center;font-size:12px;color:#304B68">
+        ${credit}
+      </td></tr>`;
+}
+
+function uploadedMailImage(photo: RacePhoto, previewImage?: string | null): string | null {
+  if (previewImage === null) return null;
+  return previewImage ?? httpsUrl(photo.url + '&mail=1');
+}
+
+function uploadedPhotoCredit(photo: RacePhoto, sourceUrl: string | null): string {
+  const credit = 'Photo importée · ' + escapeHtml(photo.author);
+  if (!sourceUrl) return credit;
+  return credit + ' · ' + mailLink(sourceUrl, 'Source de l’image affichée');
+}
+
+function illustrationCredit(photo: RacePhoto, sourceUrl: string | null): string {
+  const authorUrl = httpsUrl(photo.authorUrl ?? '');
+  const licenseUrl = httpsUrl(photo.licenseUrl ?? '');
+  const author = authorUrl ? mailLink(authorUrl, photo.author) : escapeHtml(photo.author);
+  const provider = mailLink(sourceUrl ?? '', authorUrl ? 'Unsplash' : 'Wikimedia Commons');
+  const license = licenseUrl ? mailLink(licenseUrl, photo.license) : escapeHtml(photo.license);
+  return `Photo d’illustration · ${author} · ${provider} · ${license}`;
+}
+
+function mailLink(url: string, label: string): string {
+  return `<a href="${escapeHtml(url)}">${escapeHtml(label)}</a>`;
+}
+
 function escapeHtml(value: string): string {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 }
@@ -378,9 +402,12 @@ function formatRaceDate(date: string): string {
 
 function formatAnnouncement(message: string, raceName: string, raceDate: string): string {
   const emphasized = [raceName, raceDate].sort((a, b) => b.length - a.length);
-  const pattern = emphasized.map(value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  const regexSpecialCharacters = String.raw`\^$.*+?()[]{}|`;
+  const pattern = emphasized.map(value => Array.from(value, character =>
+    regexSpecialCharacters.includes(character) ? '\\' + character : character,
+  ).join('')).join('|');
   return message.split(new RegExp(`(${pattern})`, 'g')).map((part, index) =>
-    index % 2 === 1 ? `<strong>${escapeHtml(part)}</strong>` : escapeHtml(part).replace(/\r?\n/g, '<br>'),
+    index % 2 === 1 ? `<strong>${escapeHtml(part)}</strong>` : escapeHtml(part).replaceAll(/\r?\n/g, '<br>'),
   ).join('');
 }
 

@@ -1,3 +1,4 @@
+import sponsors from './sponsors.json';
 import { Component } from '@angular/core';
 import { TranslatePipe } from './translate.pipe';
 
@@ -81,85 +82,5 @@ import { TranslatePipe } from './translate.pipe';
   `,
 })
 export class Sponsors {
-  protected readonly officialSponsors: readonly { name: string; image: string; url?: string; description: string; darkBackground?: boolean }[] = [
-    {
-      name: "Thiebaut",
-      image: "thiebaut.png",
-      url: "http://www.thiebaut.be/",
-      description: "Matériaux – location de matériel – terrassement – transport",
-    },
-    {
-      name: "L’Avenir",
-      image: "lavenir.jpg",
-      url: "http://www.lavenir.net/",
-      description: "Presse quotidienne",
-    },
-    {
-      name: "Horta",
-      image: "horta.jpg",
-      url: "https://www.horta.org/fr",
-      description: "Jardinerie – animalerie – décoration",
-    },
-    {
-      name: "Fabrice Hannecard",
-      image: "fabrice-hennecard.gif",
-      url: "https://www.facebook.com/p/Fabrice-Hannecard-100046919846508/",
-      description: "Arboriste grimpeur",
-    },
-    {
-      name: "Luc Sports",
-      image: "luc-sports.jpg",
-      url: "https://www.facebook.com/Luc.sports.magasindesport/?locale=fr_FR",
-      description: "Vente de matériel sportif",
-    },
-    {
-      name: "Maes - Airco",
-      image: "maes-airco.png",
-      url: "http://www.maesairco.be/",
-      description: "Climatisation – pompe à chaleur – cave à vin – réfrigération",
-    },
-    {
-      name: "Garage Dejonckheere",
-      image: "garage-dejonckheere.jpg",
-      url: "http://www.mini.be/",
-      description: "Concessionnaire MINI",
-    },
-    {
-      name: "Anti-Chute",
-      image: "anti-chute.png",
-      url: "http://anti-chute.be/fr/",
-      description: "Textile personnalisé et équipement de protection individuelle",
-    },
-    {
-      name: "PRImmo",
-      image: "primmo.png",
-      darkBackground: true,
-      url: "https://primmo.be/",
-      description: "Agence immobilière",
-    },
-    {
-      name: "Rudi Kilowatts",
-      image: "rudi-kilowatts.png",
-      url: "https://rudikilowatts.be/",
-      description: "Électricité, nouvelle installation, rénovation et remise en conformité",
-    },
-    {
-      name: "Optimum Training",
-      image: "optimum-training.jpg",
-      url: "https://www.optimumtraining.be/",
-      description: "Laboratoire de physiologie de l’effort et du métabolisme au repos et à l’effort. Eric Navez, Sophie Houdou et Christophe Dauge vous accompagnent.",
-    },
-    {
-      name: "Brasserie Caulier",
-      image: "brasserie-caulier.png",
-      url: "https://www.brasseriecaulier.beer/",
-      description: "Brasserie de Péruwelz qui produit notamment la Paix Dieu, la Bonsecours et la Stuut.",
-    },
-    {
-      name: "Ethias",
-      image: "ethias.jpg",
-      url: "https://www.ethias.be/part/fr.html",
-      description: "Assurances, gestion des risques et investissement durable.",
-    },
-  ];
+  protected readonly officialSponsors: readonly { name: string; image: string; url?: string; description: string; darkBackground?: boolean }[] = sponsors;
 }

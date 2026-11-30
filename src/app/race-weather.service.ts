@@ -23,7 +23,7 @@ export interface RaceWeather {
 }
 
 function normalizeCity(city: string): string {
-  return city.trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+  return city.trim().toLowerCase().normalize('NFD').replaceAll(/\p{Diacritic}/gu, '');
 }
 
 @Injectable({ providedIn: 'root' })

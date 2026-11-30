@@ -119,7 +119,8 @@ export class RunnerRankHistory {
   protected readonly trend = computed(() => {
     const before = this.previous();
     const after = this.current();
-    return before && after && before.provisional === after.provisional ? before.rank - after.rank : null;
+    if (!before) return null;
+    return after?.provisional === before.provisional ? before.rank - after.rank : null;
   });
 
   protected readonly chartData = computed<ChartData<'line', { x: number; y: number }[]>>(() => ({
@@ -166,7 +167,7 @@ export class RunnerRankHistory {
             return [
               '#' + number.format(point.rank) + (point.provisional ? ' · ' + this.i18n.t('Provisoire') : ''),
               number.format(point.points) + ' ' + this.i18n.t('Points'),
-              ...(!point.participated ? [this.i18n.t('Absent')] : []),
+              ...(point.participated ? [] : [this.i18n.t('Absent')]),
             ];
           },
         } },

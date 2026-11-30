@@ -18,7 +18,7 @@ export class Regulation {
 
   private renderRegulationMarkdown(markdown: string): string {
     const categoryLine = /^(ED|DA|A[1-4]|EH|SE|V[1-5])\s/;
-    return markdown.replace(/\r/g, '').trim().split(/\n\s*\n/).map(block => {
+    return markdown.replaceAll('\r', '').trim().split(/\n\s*\n/).map(block => {
       const lines = block.split('\n').map(line => line.trim()).filter(Boolean);
       if (!lines.length) return '';
       const heading = lines.length === 1 ? /^(#{1,3})\s+(.+)$/.exec(lines[0]) : null;
@@ -27,7 +27,11 @@ export class Regulation {
         return `<h${level}>${this.regulationInline(heading[2])}</h${level}>`;
       }
       if (lines.every(line => categoryLine.test(line))) {
-        return `<ul class="regulation-categories">${lines.map(line => `<li>${this.regulationInline(line.replace(/^[A-Z][A-Z0-9]*\s+\(([^)]+)\)/, '$1'))}</li>`).join('')}</ul>`;
+      const categories = lines.map(line => {
+        const name = line.replace(/^[A-Z][A-Z0-9]*\s+\(([^)]+)\)/, '$1');
+        return '<li>' + this.regulationInline(name) + '</li>';
+      });
+      return `<ul class="regulation-categories">${categories.join('')}</ul>`;
       }
       if (lines[0].startsWith('**Conditions d’âge:**') || lines[0].startsWith("**Conditions d'âge:**")) {
         return `<h2>Conditions d’âge</h2><p>${lines.slice(1).map(line => this.regulationInline(line)).join('<br>')}</p>`;
@@ -42,7 +46,7 @@ export class Regulation {
     }).join('');
   }
   private regulationInline(text: string): string {
-    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+      .replaceAll(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
   }
 }
