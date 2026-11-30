@@ -49,4 +49,10 @@ describe('Regulation', () => {
     expect(render('Deux lignes\nà lire').querySelector('.regulation-sheet p br')).not.toBeNull();
     expect(render('  ').querySelector('.regulation-sheet')).toBeNull();
   });
+
+  it('renders a heading with extra spacing and leaves bare heading markers as text', () => {
+    const page = render('##   Eligibility\n\n###   ');
+    expect(page.querySelector('.regulation-sheet h2')?.textContent).toBe('Eligibility');
+    expect(page.querySelector('.regulation-sheet p')?.textContent).toBe('###');
+  });
 });

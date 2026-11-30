@@ -21,7 +21,7 @@ export class Regulation {
     return markdown.replaceAll('\r', '').trim().split(/\n\s*\n/).map(block => {
       const lines = block.split('\n').map(line => line.trim()).filter(Boolean);
       if (!lines.length) return '';
-      const heading = lines.length === 1 ? /^(#{1,3})\s+(.+)$/.exec(lines[0]) : null;
+      const heading = lines.length === 1 ? /^(#{1,3})\s+(\S.*)$/.exec(lines[0]) : null;
       if (heading) {
         const level = heading[1].length;
         return `<h${level}>${this.regulationInline(heading[2])}</h${level}>`;

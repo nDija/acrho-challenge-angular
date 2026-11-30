@@ -114,8 +114,8 @@ export class Photos {
       logo: true,
       paragraphs: ['Le plus fidèle des mitrailleurs, Jean-Luc Debaisieux, président de l’ACRHO, vous propose ses meilleures photos sur le site de L’Avenir.'],
       links: [
-        { label: 'Galeries de jogging', url: 'http://jogging.lavenir.net/category/galeries-photos/' },
-        { label: 'WapiSport', url: 'http://www.facebook.com/lavenirwapisport' },
+        { label: 'Galeries de jogging', url: 'https://www.lavenir.net/sports/running/' },
+        { label: 'WapiSport', url: 'https://www.facebook.com/lavenirwapisport' },
       ],
     },
     {
