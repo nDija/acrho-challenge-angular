@@ -25,7 +25,9 @@ describe('App', () => {
     health: vi.fn(), me: vi.fn(), seasons: vi.fn(), categories: vi.fn(),
     races: vi.fn(), participantCount: vi.fn(), race: vi.fn(), racePhoto: vi.fn(), results: vi.fn(),
     runners: vi.fn(), runner: vi.fn(), runnerSeasons: vi.fn(), runnerResults: vi.fn(),
-    favorites: vi.fn(), addFavorite: vi.fn(), removeFavorite: vi.fn(), logout: vi.fn(),
+    favorites: vi.fn(), addFavorite: vi.fn(), removeFavorite: vi.fn(),
+    runnerSuggestions: vi.fn(), linkRunner: vi.fn(), unlinkRunner: vi.fn(),
+    changeBanner: vi.fn(), changePictureVisibility: vi.fn(), deleteAccount: vi.fn(), logout: vi.fn(),
   };
   let originalLocation: string;
 
@@ -242,4 +244,154 @@ describe('App', () => {
     expect(app.me).toBeUndefined();
     expect(app.favorites).toEqual([]);
   });
+
+  it('renders the practical details of the next race and closes them on request', () => {
+    const planned: RaceDetail = {
+      ...race, raceDate: '2099-06-01', status: 'PLANNED',
+      practicalInfo: { details: {
+        parking: { introduction: 'Près du départ', items: ['Place centrale'], description: 'Accès libre' },
+        contact: { title: 'Organisation', content: 'Club local', phoneNumber: 123 },
+        refreshments: ['Eau', 'Fruits'],
+        route: { description: 'Un seul tour', openrunnerEmbedUrl: 'https://example.test/map' },
+        empty: null,
+      } },
+    };
+    api.races.mockReturnValue(of([planned]));
+    api.race.mockReturnValue(of(planned));
+    const app = start();
+
+    app.showNextRaceDetails();
+
+    expect(app.displayedRaces).toEqual([planned]);
+    expect(app.practicalInfoLoading).toBe(false);
+    expect(app.practicalSections(planned)).toEqual([
+      { key: 'parking', label: 'Parking', value: 'Près du départ\n• Place centrale\nAccès libre' },
+      { key: 'contact', label: 'Contact', value: 'Organisation : Club local\nPhone Number : 123' },
+      { key: 'refreshments', label: 'Ravitaillements', value: 'Eau\nFruits' },
+    ]);
+    expect(app.practicalRouteDescription).toBe('Un seul tour');
+    expect(app.openRunnerUrl).toBe('https://example.test/map');
+
+    app.togglePlannedDetails(planned);
+    expect(app.expandedRaceDetails).toBeUndefined();
+  });
+
+  it('does not reopen practical details when a closed race responds late', () => {
+    const pending = new Subject<RaceDetail>();
+    api.race.mockReturnValue(pending);
+    const app = start();
+
+    app.togglePlannedDetails(race);
+    expect(app.practicalInfoLoading).toBe(true);
+    app.togglePlannedDetails(race);
+    pending.next(race);
+    pending.complete();
+
+    expect(app.expandedRaceId).toBeUndefined();
+    expect(app.expandedRaceDetails).toBeUndefined();
+    expect(app.practicalInfoLoading).toBe(false);
+  });
+
+  it('suggests runners for an unlinked account, then links and unlinks the selected runner', () => {
+    api.me.mockReturnValue(of({ ...member, runnerId: null }));
+    api.runnerSuggestions.mockReturnValue(of([runner]));
+    api.linkRunner.mockReturnValue(of(undefined));
+    api.unlinkRunner.mockReturnValue(of(undefined));
+    const app = start();
+
+    expect(app.activeView).toBe('settings');
+    expect(app.suggestedRunners).toEqual([runner]);
+    api.runners.mockReturnValue(of({ content: [runner], page: 0, size: 5, total: 1 }));
+    app.accountRunnerQuery = '  Martin ';
+    app.loadAccountRunners();
+    expect(api.runners).toHaveBeenCalledWith('Martin', 0, 5);
+
+    app.saveRunnerLink(runner);
+    expect(api.linkRunner).toHaveBeenCalledWith(runner.id);
+    expect(app.me?.runnerId).toBe(runner.id);
+    expect(app.linkedRunner).toEqual(runner);
+
+    app.saveRunnerLink();
+    expect(api.unlinkRunner).toHaveBeenCalledOnce();
+    expect(app.me?.runnerId).toBeNull();
+    expect(app.linkedRunner).toBeUndefined();
+    expect(app.accountRunnerQuery).toBe('');
+    expect(app.suggestedRunners).toEqual([runner]);
+    expect(app.runnerLinkMessage).toBe('La liaison a été retirée.');
+  });
+
+  it('preserves the existing runner link on an account-link conflict', () => {
+    api.linkRunner.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
+    const app = start();
+
+    app.saveRunnerLink(runner);
+
+    expect(app.me?.runnerId).toBe(member.runnerId);
+    expect(app.runnerLinkSaving).toBe(false);
+    expect(app.runnerLinkError).toBe('Ce coureur est déjà lié à un autre compte Google.');
+  });
+
+  it('updates the banner and picture on already loaded copies of the linked runner', () => {
+    const photo = 'https://example.test/profile.png';
+    const linked = { ...runner, id: 7, pictureUrl: photo };
+    api.me.mockReturnValue(of({ ...member, pictureUrl: photo }));
+    api.runner.mockReturnValue(of(linked));
+    api.changeBanner.mockReturnValue(of(undefined));
+    api.changePictureVisibility.mockReturnValue(of(undefined));
+    const app = start();
+    app.showSettings();
+    app.selectedRunner = linked;
+    app.runners = [linked, runner];
+    app.favorites = [linked];
+
+    app.changeBanner('teal');
+    app.changePictureVisibility(false);
+
+    expect(api.changeBanner).toHaveBeenCalledWith('teal');
+    expect(api.changePictureVisibility).toHaveBeenCalledWith(false);
+    expect(app.me?.showPicture).toBe(false);
+    const updated = { ...linked, bannerColor: 'teal', pictureUrl: null };
+    expect(app.linkedRunner).toEqual(updated);
+    expect(app.selectedRunner).toEqual(updated);
+    expect(app.runners).toEqual([updated, runner]);
+    expect(app.favorites).toEqual([updated]);
+  });
+
+  it('keeps favorites on a failed save and allows a reload before retrying', () => {
+    api.favorites.mockReturnValue(of([runner]));
+    api.removeFavorite.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500 })));
+    api.removeFavorite.mockReturnValueOnce(of(undefined));
+    const app = start();
+
+    app.toggleFavorite(runner);
+    expect(app.favorites).toEqual([runner]);
+    expect(app.favoritesError).toBe('Impossible de modifier les favoris.');
+    expect(app.savingFavorites.has(runner.id)).toBe(false);
+    app.toggleFavorite(runner);
+    expect(api.removeFavorite).toHaveBeenCalledOnce();
+
+    app.loadFavorites();
+    app.toggleFavorite(runner);
+    expect(api.removeFavorite).toHaveBeenCalledTimes(2);
+    expect(app.favorites).toEqual([]);
+  });
+
+  it('requires deletion confirmation and clears account state after a successful deletion', () => {
+    api.deleteAccount.mockReturnValue(of(undefined));
+    api.favorites.mockReturnValue(of([runner]));
+    const app = start();
+
+    app.deleteAccount();
+    expect(api.deleteAccount).not.toHaveBeenCalled();
+    app.confirmAccountDeletion = true;
+    app.activeView = 'settings';
+    app.deleteAccount();
+
+    expect(api.deleteAccount).toHaveBeenCalledOnce();
+    expect(app.me).toBeUndefined();
+    expect(app.favorites).toEqual([]);
+    expect(app.confirmAccountDeletion).toBe(false);
+    expect(app.activeView).toBe('calendar');
+  });
+
 });
