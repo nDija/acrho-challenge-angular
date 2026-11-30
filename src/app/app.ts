@@ -17,6 +17,7 @@ import { RaceRegistration } from './race-registration';
 import { RaceWeather } from './race-weather';
 import { LanguageService } from './language.service';
 import { RunnerRankHistory } from './runner-rank-history';
+import { ScrollableResults } from './scrollable-results';
 import { RunnerStandingCard } from './runner-standing-card';
 import { RankedRunnerAvatar } from './ranked-runner-avatar';
 import { RunnerVdotChart } from './runner-vdot-chart';
@@ -39,16 +40,16 @@ import type { PageEvent } from '@angular/material/paginator';
 
 @Component({
   selector: 'app-root', standalone: true,
-  imports: [PlannedRaceDetails, Administration, Paginator, RacePhotoCredit, RunnerSeason, RunnerSearch, ResultFilters, RaceBoosts, AccountSettings, Regulation, Photos, Sponsors, ProjectCredits, KoFiButton, RaceTips, RaceRegistration, RaceWeather, RankedRunnerAvatar, RunnerStandingCard, RunnerRankHistory, RunnerVdotChart, RunnerAchievements, Standings, TranslatePipe, ClubNamePipe, CommonModule, MatButtonModule, MatIconModule, MatMenuModule, MatProgressSpinnerModule],
+  imports: [PlannedRaceDetails, Administration, Paginator, RacePhotoCredit, RunnerSeason, RunnerSearch, ResultFilters, RaceBoosts, AccountSettings, Regulation, Photos, Sponsors, ProjectCredits, KoFiButton, RaceTips, RaceRegistration, RaceWeather, RankedRunnerAvatar, RunnerStandingCard, RunnerRankHistory, ScrollableResults, RunnerVdotChart, RunnerAchievements, Standings, TranslatePipe, ClubNamePipe, CommonModule, MatButtonModule, MatIconModule, MatMenuModule, MatProgressSpinnerModule],
   templateUrl: './app.html', styleUrl: './app.scss'
 })
 export class App implements OnInit {
   readonly i18n = inject(LanguageService);
-  private api = inject(AcrhoApi);
-  private cdr = inject(ChangeDetectorRef);
+  private readonly api = inject(AcrhoApi);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly viewport = inject(ViewportScroller);
   apiOnline = false;
-  private healthCheck = timer(0, 30000).pipe(
+  private readonly healthCheck = timer(0, 30000).pipe(
     switchMap(() => this.api.health().pipe(timeout(10000), catchError(() => of(null)))),
     takeUntilDestroyed(),
   ).subscribe(health => {
@@ -153,10 +154,19 @@ export class App implements OnInit {
   }
 
   ngOnInit() {
-    const course = new URLSearchParams(window.location.search).get('course');
+    const course = new URLSearchParams(globalThis.location.search).get('course');
     const raceId = Number(course);
     this.loadMe();
-    this.api.seasons().subscribe({ next: xs => { this.seasons = xs; if (xs.length && !xs.some(s => s.year === this.selectedYear)) this.selectedYear = xs[0].year; this.loadRaces(); if (Number.isSafeInteger(raceId) && raceId > 0) this.openRaceById(raceId); this.cdr.markForCheck(); }, error: e => this.fail(e) });
+    this.api.seasons().subscribe({
+      next: (xs) => {
+        this.seasons = xs;
+        if (xs.length && !xs.some((s) => s.year === this.selectedYear)) this.selectedYear = xs[0].year;
+        this.loadRaces();
+        if (Number.isSafeInteger(raceId) && raceId > 0) this.openRaceById(raceId);
+        this.cdr.markForCheck();
+      },
+      error: (e) => this.fail(e),
+    });
     this.api.categories().subscribe({ next: xs => { this.categories = xs; this.cdr.markForCheck(); }, error: () => {} });
   }
   closeMobileMenu(): void {
@@ -224,8 +234,50 @@ export class App implements OnInit {
 
   openRace(r: Race) { this.openRaceById(r.id); }
 
-  private openRaceById(id: number) { this.loading = true; this.error = ''; this.api.race(id).subscribe({ next: x => { this.selectedRace = x; this.viewport.scrollToPosition([0, 0]); this.racePhotoLoaded = undefined; this.racePhoto = this.api.racePhoto(x.id).pipe(catchError(() => of(null))); this.loading = false; this.results = []; this.resultPage = 0; this.selectedRouteId = undefined; if (x.routes?.length) this.loadResults(x.routes[0].id); this.cdr.markForCheck(); }, error: e => { this.loading = false; this.fail(e); this.cdr.markForCheck(); } }); }
-  loadResults(routeId: number, page = 0) { this.selectedRouteId = routeId; this.loading = true; this.api.results(routeId, page, this.resultSize, this.resultQuery, this.category, this.gender).subscribe({ next: x => { this.results = x.content; this.resultTotal = x.total; this.resultPage = x.page; this.loading = false; this.cdr.markForCheck(); }, error: e => { this.loading = false; this.results = []; this.resultTotal = 0; if (e.status === 404) this.error = 'Les résultats ne sont pas publiés pour cette course.'; else this.fail(e); this.cdr.markForCheck(); } }); }
+  private openRaceById(id: number) {
+    this.loading = true;
+    this.error = '';
+    this.api.race(id).subscribe({
+      next: (x) => {
+        this.selectedRace = x;
+        this.viewport.scrollToPosition([0, 0]);
+        this.racePhotoLoaded = undefined;
+        this.racePhoto = this.api.racePhoto(x.id).pipe(catchError(() => of(null)));
+        this.loading = false;
+        this.results = [];
+        this.resultPage = 0;
+        this.selectedRouteId = undefined;
+        if (x.routes?.length) this.loadResults(x.routes[0].id);
+        this.cdr.markForCheck();
+      },
+      error: (e) => {
+        this.loading = false;
+        this.fail(e);
+        this.cdr.markForCheck();
+      },
+    });
+  }
+  loadResults(routeId: number, page = 0) {
+    this.selectedRouteId = routeId;
+    this.loading = true;
+    this.api.results(routeId, page, this.resultSize, this.resultQuery, this.category, this.gender).subscribe({
+      next: (x) => {
+        this.results = x.content;
+        this.resultTotal = x.total;
+        this.resultPage = x.page;
+        this.loading = false;
+        this.cdr.markForCheck();
+      },
+      error: (e) => {
+        this.loading = false;
+        this.results = [];
+        this.resultTotal = 0;
+        if (e.status === 404) this.error = 'Les résultats ne sont pas publiés pour cette course.';
+        else this.fail(e);
+        this.cdr.markForCheck();
+      },
+    });
+  }
   setRunnerSearchMode(mode: 'name' | 'club') {
     if (this.runnerSearchMode === mode) return;
     this.runnerSearchMode = mode;
@@ -249,7 +301,35 @@ export class App implements OnInit {
     if (!this.me) return;
     this.runnerSearchTimer = setTimeout(() => this.findRunners(), 300);
   }
-  findRunners(page = 0) { if (this.runnerSearchTimer) clearTimeout(this.runnerSearchTimer); if (!this.me) return; const q = this.runnerQuery.trim(); if (q.length < 2) { this.runners = []; this.runnerTotal = 0; return; } this.activeView = 'runners'; this.loading = true; const requestId = ++this.runnerRequestId; this.api.runners(q, page, 20, this.runnerSearchMode === 'club').subscribe({ next: x => { if (requestId !== this.runnerRequestId) return; this.runners = x.content; this.runnerTotal = x.total; this.runnerPage = x.page; this.loading = false; this.cdr.markForCheck(); }, error: e => { if (requestId !== this.runnerRequestId) return; this.loading = false; this.fail(e); this.cdr.markForCheck(); } }); }
+  findRunners(page = 0) {
+    if (this.runnerSearchTimer) clearTimeout(this.runnerSearchTimer);
+    if (!this.me) return;
+    const q = this.runnerQuery.trim();
+    if (q.length < 2) {
+      this.runners = [];
+      this.runnerTotal = 0;
+      return;
+    }
+    this.activeView = 'runners';
+    this.loading = true;
+    const requestId = ++this.runnerRequestId;
+    this.api.runners(q, page, 20, this.runnerSearchMode === 'club').subscribe({
+      next: (x) => {
+        if (requestId !== this.runnerRequestId) return;
+        this.runners = x.content;
+        this.runnerTotal = x.total;
+        this.runnerPage = x.page;
+        this.loading = false;
+        this.cdr.markForCheck();
+      },
+      error: (e) => {
+        if (requestId !== this.runnerRequestId) return;
+        this.loading = false;
+        this.fail(e);
+        this.cdr.markForCheck();
+      },
+    });
+  }
   get firstRace() { return this.races[0]; }
   displayTime(time?: string | null): string {
     if (!time) return '—';
@@ -282,7 +362,10 @@ export class App implements OnInit {
       error: () => { /* Keep the card usable if this optional detail is unavailable. */ }
     });
   }
-  get displayedRaces() { return this.showPlannedRaces ? this.plannedRaces : this.showCancelledRaces ? this.cancelledRaces : this.races; }
+  get displayedRaces() {
+    if (this.showPlannedRaces) return this.plannedRaces;
+    return this.showCancelledRaces ? this.cancelledRaces : this.races;
+  }
   showPublishedRaces() { this.showPlannedRaces = false; this.showCancelledRaces = false; this.expandedRaceId = undefined; this.expandedRaceDetails = undefined; this.practicalInfoLoading = false; }
   togglePlannedRaces() { const show = !this.showPlannedRaces; this.showPlannedRaces = show; this.showCancelledRaces = false; this.expandedRaceId = undefined; this.expandedRaceDetails = undefined; }
   toggleCancelledRaces() { const show = !this.showCancelledRaces; this.showCancelledRaces = show; this.showPlannedRaces = false; this.expandedRaceId = undefined; this.expandedRaceDetails = undefined; }
@@ -307,8 +390,18 @@ export class App implements OnInit {
     this.expandedRaceDetails = undefined;
     this.practicalInfoLoading = true;
     this.api.race(race.id).subscribe({
-      next: detail => { if (this.expandedRaceId !== race.id) return; this.expandedRaceDetails = detail; this.practicalInfoLoading = false; this.cdr.markForCheck(); },
-      error: e => { if (this.expandedRaceId !== race.id) return; this.practicalInfoLoading = false; this.fail(e); this.cdr.markForCheck(); }
+      next: (detail) => {
+        if (this.expandedRaceId !== race.id) return;
+        this.expandedRaceDetails = detail;
+        this.practicalInfoLoading = false;
+        this.cdr.markForCheck();
+      },
+      error: (e) => {
+        if (this.expandedRaceId !== race.id) return;
+        this.practicalInfoLoading = false;
+        this.fail(e);
+        this.cdr.markForCheck();
+      }
     });
   }
   practicalSections(detail: RaceDetail) {
@@ -326,42 +419,46 @@ export class App implements OnInit {
   private formatPracticalValue(value: unknown): string {
     if (typeof value === 'string' || typeof value === 'number') return String(value);
     if (Array.isArray(value)) return value.map(item => this.formatPracticalValue(item)).filter(Boolean).join('\n');
-    if (value && typeof value === 'object') {
-      const data = value as Record<string, unknown>;
-      const lines: string[] = [];
-      const consumed = new Set<string>();
-      if (data['introduction'] !== undefined) {
-        lines.push(this.formatPracticalValue(data['introduction']));
-        consumed.add('introduction');
-      }
-      if (Array.isArray(data['items'])) {
-        lines.push(...data['items'].map(item => `• ${this.formatPracticalValue(item)}`));
-        consumed.add('items');
-      }
-      if (data['description'] !== undefined) {
-        lines.push(this.formatPracticalValue(data['description']));
-        consumed.add('description');
-      }
-      if (data['title'] !== undefined || data['content'] !== undefined) {
-        lines.push([data['title'], data['content']].filter(Boolean).map(item => this.formatPracticalValue(item)).join(' : '));
-        consumed.add('title');
-        consumed.add('content');
-      }
-      for (const [key, item] of Object.entries(data)) {
-        if (!consumed.has(key)) lines.push(`${this.humanizePracticalKey(key)} : ${this.formatPracticalValue(item)}`);
-      }
-      return lines.join('\n');
-    }
+    if (value && typeof value === 'object') return this.formatPracticalObject(value as Record<string, unknown>);
     return '';
   }
-  private humanizePracticalKey(key: string) { return key.replace(/([A-Z])/g, ' $1').replace(/^./, first => first.toUpperCase()); }
+  private formatPracticalObject(data: Record<string, unknown>): string {
+    const lines: string[] = [];
+    const consumed = new Set<string>();
+    if (data['introduction'] !== undefined) {
+      lines.push(this.formatPracticalValue(data['introduction']));
+      consumed.add('introduction');
+    }
+    if (Array.isArray(data['items'])) {
+      lines.push(...data['items'].map(item => `• ${this.formatPracticalValue(item)}`));
+      consumed.add('items');
+    }
+    if (data['description'] !== undefined) {
+      lines.push(this.formatPracticalValue(data['description']));
+      consumed.add('description');
+    }
+    if (data['title'] !== undefined || data['content'] !== undefined) {
+      lines.push([data['title'], data['content']].filter(Boolean).map(item => this.formatPracticalValue(item)).join(' : '));
+      consumed.add('title');
+      consumed.add('content');
+    }
+    for (const [key, item] of Object.entries(data)) {
+      if (!consumed.has(key)) lines.push(`${this.humanizePracticalKey(key)} : ${this.formatPracticalValue(item)}`);
+    }
+    return lines.join('\n');
+  }
+  private humanizePracticalKey(key: string) { return key.replaceAll(/([A-Z])/g, ' $1').replace(/^./, first => first.toUpperCase()); }
   get practicalRoute() {
     const route = this.expandedRaceDetails?.practicalInfo?.details?.['route'];
     return route && typeof route === 'object' ? route as Record<string, unknown> : undefined;
   }
   get practicalRouteDescription() { return this.formatPracticalValue(this.practicalRoute?.['description']); }
   get openRunnerUrl() { const url = this.practicalRoute?.['openrunnerEmbedUrl']; return typeof url === 'string' ? url : undefined; }
-  applyResultFilters() { if (!this.selectedRouteId) return; this.resultPage = 0; this.loadResults(this.selectedRouteId, 0); }
+  applyResultFilters() {
+    if (!this.selectedRouteId) return;
+    this.resultPage = 0;
+    this.loadResults(this.selectedRouteId, 0);
+  }
   clearResultFilters() { this.resultQuery = ''; this.category = ''; this.gender = ''; if (this.selectedRouteId) { this.resultPage = 0; this.loadResults(this.selectedRouteId, 0); } }
   onResultsPage(e: PageEvent) { this.resultSize = e.pageSize; if (this.selectedRouteId) this.loadResults(this.selectedRouteId, e.pageIndex); }
   onRunnerPage(e: PageEvent) { this.findRunners(e.pageIndex); }
@@ -401,8 +498,8 @@ export class App implements OnInit {
     return this.i18n.t(this.categories.find(category => category.code === code)?.label ?? code);
   }
   changeBanner(color: string) {
-    if (!this.me || !this.linkedRunner || this.me.runnerId !== this.linkedRunner.id || this.bannerSaving || this.runnerLinkSaving || this.deletingAccount) return;
-    const runnerId = this.linkedRunner.id;
+    const runnerId = this.linkedRunner?.id;
+    if (runnerId == null || this.me?.runnerId !== runnerId || this.bannerSaving || this.runnerLinkSaving || this.deletingAccount) return;
     const userId = this.me.id;
     this.bannerSaving = true;
     this.bannerError = '';
@@ -591,8 +688,18 @@ export class App implements OnInit {
     this.regulationError = '';
     const language = this.i18n.language();
     this.api.regulation(this.i18n.locale()).subscribe({
-      next: markdown => { if (this.i18n.language() !== language) return; this.regulationMarkdown = markdown; this.regulationLoading = false; this.cdr.markForCheck(); },
-      error: () => { if (this.i18n.language() !== language) return; this.regulationError = 'Impossible de charger le règlement.'; this.regulationLoading = false; this.cdr.markForCheck(); }
+      next: (markdown) => {
+        if (this.i18n.language() !== language) return;
+        this.regulationMarkdown = markdown;
+        this.regulationLoading = false;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        if (this.i18n.language() !== language) return;
+        this.regulationError = 'Impossible de charger le règlement.';
+        this.regulationLoading = false;
+        this.cdr.markForCheck();
+      }
     });
   }
   backToCalendar() { this.activeView = 'calendar'; this.selectedRace = undefined; this.error = ''; }
@@ -730,6 +837,10 @@ export class App implements OnInit {
     this.accountError = '';
     this.error = '';
   }
+  private findAccountCandidates(query: string) {
+    if (query.length < 2) return this.api.runnerSuggestions();
+    return this.api.runners(query, 0, 5).pipe(switchMap(page => of(page.content)));
+  }
   loadAccountRunners() {
     if (!this.me) return;
     const userId = this.me.id;
@@ -739,9 +850,7 @@ export class App implements OnInit {
     this.suggestedRunners = [];
     this.linkedRunner = undefined;
     const query = this.accountRunnerQuery.trim();
-    const candidates = this.me.runnerId ? of([])
-      : query.length >= 2 ? this.api.runners(query, 0, 5).pipe(switchMap(page => of(page.content)))
-      : this.api.runnerSuggestions();
+    const candidates = this.me.runnerId ? of([]) : this.findAccountCandidates(query);
     forkJoin({
       candidates,
       linked: this.me.runnerId ? this.api.runner(this.me.runnerId).pipe(catchError(() => of(null))) : of(null),
@@ -817,10 +926,26 @@ export class App implements OnInit {
       },
     });
   }
-  login() { window.location.href = this.api.loginUrl(); }
+  login() { globalThis.location.href = this.api.loginUrl(); }
   logout() {
     this.api.logout().subscribe({
-      next: () => { this.closeRunner(); this.me = undefined; this.favorites = []; this.favoritesRequestId++; this.runners = []; this.runnerTotal = 0; this.runnerQuery = ''; this.error = ''; if (this.activeView === 'settings' || this.activeView === 'favorites' || this.activeView === 'administration') this.backToCalendar(); this.cdr.markForCheck(); },
+      next: () => {
+        this.closeRunner();
+        this.me = undefined;
+        this.favorites = [];
+        this.favoritesRequestId++;
+        this.runners = [];
+        this.runnerTotal = 0;
+        this.runnerQuery = '';
+        this.error = '';
+        if (
+          this.activeView === 'settings' ||
+          this.activeView === 'favorites' ||
+          this.activeView === 'administration'
+        )
+          this.backToCalendar();
+        this.cdr.markForCheck();
+      },
       error: e => { this.fail(e); this.cdr.markForCheck(); }
     });
   }

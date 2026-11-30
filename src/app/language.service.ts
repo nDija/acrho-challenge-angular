@@ -47,6 +47,12 @@ const themes = [
 ] as const;
 
 type ThemePreference = typeof themes[number]['value'];
+
+const languageThemes: Partial<Record<Language, Exclude<ThemePreference, 'auto'>>> = {
+  'art-x-hvy': 'valyrian-red',
+  'en-x-tengwar': 'elvish-emerald',
+  tlh: 'klingon-red',
+};
 const materialThemes: ReadonlySet<string> = new Set(['azure-blue', 'rose-red', 'cyan-orange', 'magenta-violet', 'indigo-pink']);
 
 @Injectable({ providedIn: 'root' })
@@ -83,15 +89,10 @@ export class LanguageService {
       root.lang = language === 'en-x-tengwar' ? 'en' : language;
       root.dataset['acrhoLanguage'] = language;
       const preference = this.theme();
-      const activeTheme = preference !== 'auto' ? preference
-        : language === 'art-x-hvy' ? 'valyrian-red'
-        : language === 'en-x-tengwar' ? 'elvish-emerald'
-        : language === 'tlh' ? 'klingon-red'
-        : 'azure-blue';
+      const activeTheme = preference === 'auto' ? languageThemes[language] ?? 'azure-blue' : preference;
       root.dataset['acrhoTheme'] = activeTheme;
-      const materialTheme = materialThemes.has(activeTheme) ? activeTheme
-        : activeTheme === 'valyrian-red' ? 'cyan-orange'
-        : 'azure-blue';
+      const fallbackTheme = activeTheme === 'valyrian-red' ? 'cyan-orange' : 'azure-blue';
+      const materialTheme = materialThemes.has(activeTheme) ? activeTheme : fallbackTheme;
       const stylesheet = this.document.getElementById('material-theme');
       const href = `assets/material-themes/${materialTheme}.css`;
       if (stylesheet && stylesheet.getAttribute('href') !== href) stylesheet.setAttribute('href', href);

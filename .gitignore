@@ -27,3 +27,4 @@ yarn-error.log*
 .npm-cache/
 .idea/
 .vscode/
+analysis/

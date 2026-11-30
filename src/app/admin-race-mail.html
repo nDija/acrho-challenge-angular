@@ -1,9 +1,9 @@
 <ng-template #photoThumbnail let-url let-description="description" let-upload="upload">
-  <span class="photo-thumbnail" tabindex="0">
+  <a class="photo-thumbnail" [href]="url" target="_blank" rel="noopener noreferrer">
     <img class="photo-thumbnail-image" [class.uploaded-photo-preview]="upload" [src]="url" [alt]="description"
          loading="lazy" referrerpolicy="no-referrer">
     <img class="photo-enlargement" [src]="url" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer">
-  </span>
+  </a>
 </ng-template>
 <div class="mail-filters mail-card">
   <label>Saison
@@ -25,7 +25,7 @@
 @if (seasons() === null || races() === null) {
   <p role="alert">Impossible de charger les courses ou les saisons.</p>
 } @else if (races() === undefined) {
-  <p role="status">Chargement des courses…</p>
+  <p><output>Chargement des courses…</output></p>
 } @else if (races()?.length === 0) {
   <p>Aucune course disponible pour cette saison.</p>
 }
@@ -46,7 +46,7 @@
           <p [attr.role]="notice.success ? 'status' : 'alert'">{{ notice.text }}</p>
         }
         @if (uploadedPreview()?.failed) {
-          <p role="status">Impossible de charger la photo importée dans l’aperçu du mail.</p>
+          <p><output>Impossible de charger la photo importée dans l’aperçu du mail.</output></p>
         }
         <iframe sandbox="" title="Aperçu du mail de résultats" [srcdoc]="preview()"></iframe>
       }
@@ -63,9 +63,9 @@
         <input #unsubscribe type="url" [value]="unsubscribeUrl()" (input)="unsubscribeUrl.set(unsubscribe.value)">
       </label>
       @if (!photoResult()) {
-        <p role="status">Recherche de la photo de la course…</p>
+        <p><output>Recherche de la photo de la course…</output></p>
       } @else if (photoResult()?.failed) {
-        <p role="status">Impossible de récupérer la photo de la course.</p>
+        <p><output>Impossible de récupérer la photo de la course.</output></p>
       } @else if (!photoResult()?.photo) {
         <p>Aucune photo disponible pour cette course.</p>
       }

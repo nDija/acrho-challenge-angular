@@ -10,7 +10,7 @@
 </dialog>
 
 <ng-template #headerActions>
-  @if (me) { <button class="avatar profile-button" type="button" (click)="openLinkedRunner()" [disabled]="openingLinkedRunner || deletingAccount || runnerLinkSaving" [title]="me.runnerId ? (&quot;Mes résultats&quot; | t) : (&quot;Lier mon compte à un coureur&quot; | t)" [attr.aria-label]="me.runnerId ? (&quot;Mes résultats&quot; | t) : (&quot;Lier mon compte à un coureur&quot; | t)">@if (me.pictureUrl && !avatarFailed) { <img [src]="me.pictureUrl" [alt]="&quot;Photo de profil&quot; | t" referrerpolicy="no-referrer" (error)="avatarFailed = true"> } @else { {{initials}} }</button> }
+  @if (me) { <button class="avatar profile-button" type="button" (click)="openLinkedRunner()" [disabled]="openingLinkedRunner || deletingAccount || runnerLinkSaving" [title]="me.runnerId ? (&quot;Mes résultats&quot; | t) : (&quot;Lier mon compte à un coureur&quot; | t)" [attr.aria-label]="me.runnerId ? (&quot;Mes résultats&quot; | t) : (&quot;Lier mon compte à un coureur&quot; | t)">@if (me.pictureUrl && !avatarFailed) { <img [src]="me.pictureUrl" alt="" referrerpolicy="no-referrer" (error)="avatarFailed = true"> } @else { {{initials}} }</button> }
   <button class="auth-btn auth-icon-btn" type="button" (click)="showSettings()" [title]="&quot;Paramètres&quot; | t" [attr.aria-label]="&quot;Paramètres&quot; | t"><mat-icon>settings</mat-icon></button>
   <button class="auth-btn auth-icon-btn" type="button" aria-haspopup="dialog" (click)="siteInfo.showModal()"
           [title]="'À propos de ce site' | t" [attr.aria-label]="'À propos de ce site' | t">
@@ -198,11 +198,10 @@
               </div><button mat-icon-button class="favorite-toggle" [class.is-favorite]="isFavorite(runner.id)" type="button" [disabled]="favoritesLoading || !!favoritesError || savingFavorites.has(runner.id)" [attr.aria-pressed]="isFavorite(runner.id)" [attr.aria-label]="isFavorite(runner.id) ? (&quot;Retirer des favoris&quot; | t) : (&quot;Ajouter aux favoris&quot; | t)" [title]="isFavorite(runner.id) ? (&quot;Retirer des favoris&quot; | t) : (&quot;Ajouter aux favoris&quot; | t)" (click)="toggleFavorite(runner)"><mat-icon>{{isFavorite(runner.id) ? 'favorite' : 'favorite_border'}}</mat-icon></button></div></div>
               @if (runnerYear && !runnerDetailError) {
                 @let boostTotal = runnerDetailLoading ? '…' : (runnerSeasonBoosts | number:'1.0-0':i18n.locale());
-                <div class="runner-season-boosts" role="group"
-                     [attr.aria-label]="('Boosts reçus' | t) + ' · ' + runnerYear"
+                <div class="runner-season-boosts"
                      [title]="('Boosts reçus' | t) + ' · ' + runnerYear">
                   <img src="assets/boost-sent.png" alt="" width="26" height="26">
-                  <strong>{{ boostTotal }}</strong>
+                  <strong><span class="visually-hidden">{{ 'Boosts reçus' | t }} · {{ runnerYear }} · </span>{{ boostTotal }}</strong>
                 </div>
               }
             </div>
@@ -242,7 +241,7 @@
               @defer (when showRunnerRankHistory) {
                 <app-runner-rank-history [runnerId]="runner.id" [year]="runnerYear" />
               } @loading {
-                <p role="status">{{ 'Chargement du classement…' | t }}</p>
+                <p><output>{{ 'Chargement du classement…' | t }}</output></p>
               }
             }
           </div>
@@ -252,7 +251,7 @@
                 <app-runner-vdot-chart [runnerId]="runner.id" [year]="runnerYear"
                   [seasonId]="vdotSeasonId" [results]="runnerResults" />
               } @loading {
-                <p role="status">{{ 'Chargement du VDOT…' | t }}</p>
+                <p><output>{{ 'Chargement du VDOT…' | t }}</output></p>
               }
             }
           </div>
@@ -287,7 +286,10 @@
                   <div class="error-banner" role="alert">{{ 'Impossible de mettre à jour les Boosts.' | t }}</div>
                 }
                 <div class="runner-history-body"><div><p>{{entry.raceDate | date:'dd MMMM yyyy':undefined:i18n.locale()}}@if (entry.city) { · {{entry.city}} }</p><p>{{entry.routeLabel}}@if (entry.distanceM) { · {{entry.distanceM / 1000 | number:'1.0-2':i18n.locale()}} km }</p></div>
-                <dl tabindex="0" [attr.aria-label]="'Résultats' | t"><div><dt>{{ "Classement" | t }}</dt><dd>{{entry.result.overallRank ?? '—'}}</dd></div><div><dt>{{ "Catégorie" | t }}</dt><dd>{{categoryLabel(entry.result.category)}}</dd></div><div><dt>{{ "Place cat." | t }}</dt><dd>{{entry.result.categoryRank ?? '—'}}</dd></div><div><dt>{{ "Points" | t }}</dt><dd>{{entry.result.points ?? '—'}}</dd></div><div><dt>{{ "Temps" | t }}</dt><dd>{{displayTime(entry.result.time)}}</dd></div><div><dt>{{ "Allure (min/km)" | t }}</dt><dd>{{pacePerKm(entry.result, entry.distanceM) || '—'}}</dd></div><div><dt>{{ "Dossard" | t }}</dt><dd>{{entry.result.bibNumber ?? '—'}}</dd></div><div><dt>{{ "Statut" | t }}</dt><dd>{{(entry.result.status || '—') | t}}</dd></div> @if ($index === 0 || runnerResults[$index - 1].raceId !== entry.raceId) { <div><dt>{{ "Boosts" | t }}</dt><dd>{{entry.boostsReceived ?? 0}}</dd></div> }</dl></div>
+                <section appScrollableResults class="runner-results-scroll" [attr.aria-label]="'Résultats' | t">
+                  <dl><div><dt>{{ "Classement" | t }}</dt><dd>{{entry.result.overallRank ?? '—'}}</dd></div><div><dt>{{ "Catégorie" | t }}</dt><dd>{{categoryLabel(entry.result.category)}}</dd></div><div><dt>{{ "Place cat." | t }}</dt><dd>{{entry.result.categoryRank ?? '—'}}</dd></div><div><dt>{{ "Points" | t }}</dt><dd>{{entry.result.points ?? '—'}}</dd></div><div><dt>{{ "Temps" | t }}</dt><dd>{{displayTime(entry.result.time)}}</dd></div><div><dt>{{ "Allure (min/km)" | t }}</dt><dd>{{pacePerKm(entry.result, entry.distanceM) || '—'}}</dd></div><div><dt>{{ "Dossard" | t }}</dt><dd>{{entry.result.bibNumber ?? '—'}}</dd></div><div><dt>{{ "Statut" | t }}</dt><dd>{{(entry.result.status || '—') | t}}</dd></div> @if ($index === 0 || runnerResults[$index - 1].raceId !== entry.raceId) { <div><dt>{{ "Boosts" | t }}</dt><dd>{{entry.boostsReceived ?? 0}}</dd></div> }</dl>
+                </section>
+                </div>
               </article>
             }
           </div>
@@ -350,7 +352,7 @@
             @if (!me.runnerId) {
               <p>{{ "Lie ta fiche coureur dans les paramètres pour recevoir des suggestions de ton club." | t }}</p>
             } @else if (favoriteSuggestionsError) {
-              <p role="status">{{ "Impossible de charger les suggestions de ton club." | t }}</p>
+              <p><output>{{ "Impossible de charger les suggestions de ton club." | t }}</output></p>
             } @else if (favoriteSuggestions; as suggestions) {
               @if (!suggestions.total) {
                 <p>{{ "Aucune suggestion pour ton club pour le moment." | t }}</p>

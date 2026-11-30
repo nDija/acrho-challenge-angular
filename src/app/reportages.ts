@@ -3,7 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { LanguageService } from './language.service';
 import { TranslatePipe } from './translate.pipe';
-import { REPORTAGE_ARCHIVES } from './reportage-archives';
+import reportageArchives from './reportage-archives.json';
 
 @Component({
   selector: 'app-reportages',
@@ -82,7 +82,7 @@ import { REPORTAGE_ARCHIVES } from './reportage-archives';
 })
 export class Reportages {
   protected readonly i18n = inject(LanguageService);
-  protected readonly archives = REPORTAGE_ARCHIVES;
+  protected readonly archives = reportageArchives;
   protected readonly selectedYear = signal(this.archives[0].year);
   protected readonly reportages = computed(() =>
     this.archives.find(archive => archive.year === this.selectedYear())?.items ?? [],

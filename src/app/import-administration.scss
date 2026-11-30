@@ -9,7 +9,6 @@ label { display: grid; gap: 5px; min-width: 0; color: var(--acrho-heading); font
 select, .club-correction input { width: 100%; }
 .reviewed-filter { display: flex; align-items: center; gap: 8px; grid-column: 1 / -1; }
 .reviewed-filter input { min-height: auto; margin: 0; accent-color: var(--acrho-accent); }
-.import-error, .import-issue { overflow-wrap: anywhere; }
 .import-error { color: light-dark(#842929, #ffadad); }
 .issue-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 8px; }
 .club-correction { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-block: 8px; }
@@ -21,7 +20,7 @@ select, .club-correction input { width: 100%; }
 .import-errors { flex: 0 0 100%; }
 .import-error-card { background: var(--acrho-page); }
 .import-error-card .race-meta { margin: 0; }
-.import-error, .import-issue { flex: 0 0 100%; margin: 0; }
+.import-error, .import-issue { flex: 0 0 100%; margin: 0; overflow-wrap: anywhere; }
 
 
 .import-error-card .category-pill {

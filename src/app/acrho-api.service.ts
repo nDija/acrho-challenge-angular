@@ -150,7 +150,7 @@ export interface RunnerStanding {
 
 @Injectable({ providedIn: 'root' })
 export class AcrhoApi {
-  private http = inject(HttpClient);
+  private readonly http = inject(HttpClient);
   private apiUrl(path: string) { return `${environment.apiBaseUrl}${path}`; }
   health() { return this.http.get<{ status: string }>('https://acrho.run/actuator/health'); }
   seasons() { return this.http.get<Season[]>(this.apiUrl('/api/v1/seasons')); }

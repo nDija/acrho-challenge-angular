@@ -103,7 +103,7 @@ export class RunnerVdotChart {
 
   protected readonly state = computed(() => {
     const response = this.response();
-    return response && response.request === this.request() ? response : { status: 'loading' as const };
+    return response?.request === this.request() ? response : { status: 'loading' as const };
   });
   constructor() {
     afterRenderEffect({ read: () => {
@@ -179,6 +179,8 @@ export class RunnerVdotChart {
     const firstCalendarRace = state.status === 'ready' ? state.data.firstCalendarRaceDate : null;
     const calendarStart = firstCalendarRace ? Date.parse(firstCalendarRace) / day - 1 : undefined;
     const sameDay = firstDay != null && firstDay === lastDay;
+    const firstSuggestedDay = sameDay ? firstDay - 1 : firstDay;
+    const lastSuggestedDay = sameDay ? firstDay + 1 : lastDay;
     return {
       locale,
       responsive: true,
@@ -187,9 +189,9 @@ export class RunnerVdotChart {
         x: {
           type: 'linear',
           min: calendarStart,
-          suggestedMin: calendarStart === undefined ? (sameDay ? firstDay - 1 : firstDay) : undefined,
+          suggestedMin: calendarStart === undefined ? firstSuggestedDay : undefined,
           suggestedMax: calendarStart === undefined
-            ? (sameDay ? firstDay + 1 : lastDay)
+            ? lastSuggestedDay
             : Math.max(calendarStart + 1, lastDay ?? calendarStart),
           ...scaleColors,
           ticks: { color: text, precision: 0, maxTicksLimit: 7, callback: value => tickDate.format(Number(value) * day) },

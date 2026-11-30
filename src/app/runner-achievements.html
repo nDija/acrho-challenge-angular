@@ -50,7 +50,7 @@
   @if (expanded()) {
     @switch (state().status) {
       @case ('loading') {
-        <p role="status">{{ 'Chargement des succès…' | t }}</p>
+        <p><output>{{ 'Chargement des succès…' | t }}</output></p>
       }
       @case ('error') {
         <p role="alert">{{ 'Impossible de charger les succès.' | t }}</p>
