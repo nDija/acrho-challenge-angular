@@ -152,7 +152,7 @@ export interface RunnerStanding {
 export class AcrhoApi {
   private readonly http = inject(HttpClient);
   private apiUrl(path: string) { return `${environment.apiBaseUrl}${path}`; }
-  health() { return this.http.get<{ status: string }>('https://acrho.run/actuator/health'); }
+  health() { return this.http.get<{ status: string }>(this.apiUrl('/actuator/health')); }
   seasons() { return this.http.get<Season[]>(this.apiUrl('/api/v1/seasons')); }
   adminVersion() {
     return this.http.get<{ version: string | null; commit: string | null }>(this.apiUrl('/api/v1/admin/version'));

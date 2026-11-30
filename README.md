@@ -18,6 +18,19 @@ La commande `npm run start:dev` charge automatiquement `proxy.local.conf.json` e
 
 Pour utiliser l’API du Pi sur `http://192.168.0.100:8080`, lancer `npm start`, qui charge `proxy.conf.json`.
 
+## Tests et couverture SonarQube
+
+Lancer les tests Vitest en mode interactif avec `npm test`. Pour une exécution unique avec génération du rapport LCOV, lancer `npm run test:coverage`.
+
+Le rapport est généré dans `coverage/acrho-challenge-angular/lcov.info`. Après les tests, définir `SONAR_HOST_URL` et `SONAR_TOKEN` dans le terminal, puis lancer l’analyse depuis la racine du dépôt.
+
+```powershell
+npm run test:coverage
+npx --yes @sonar/scan
+```
+
+Le fichier `sonar-project.properties` indique au scanner quel rapport importer et identifie les fichiers `*.spec.ts` comme des tests. Les tests du service météo utilisent des réponses HTTP simulées.
+
 ## Publication sur GitHub Pages (obsolète)
 
 > **Obsolète.** Depuis la suppression de la configuration CORS de l'API, ce front ne peut plus fonctionner sur

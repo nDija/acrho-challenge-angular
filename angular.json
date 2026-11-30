@@ -84,6 +84,12 @@
           },
           "defaultConfiguration": "production"
         },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "coverageReporters": ["lcovonly", "text-summary"]
+          }
+        },
         "serve": {
           "builder": "@angular/build:dev-server",
           "configurations": {
