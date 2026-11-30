@@ -164,9 +164,9 @@ describe('AcrhoApi', () => {
     req.flush(null);
   });
 
-  it('returns the status from the public health endpoint', async () => {
+  it('returns the status from the configured health endpoint', async () => {
     const response = firstValueFrom(api.health());
-    http.expectOne({ method: 'GET', url: 'https://acrho.run/actuator/health' }).flush({ status: 'UP' });
+    http.expectOne({ method: 'GET', url: base + '/actuator/health' }).flush({ status: 'UP' });
     await expect(response).resolves.toEqual({ status: 'UP' });
   });
 
