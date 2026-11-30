@@ -1,6 +1,8 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import { ChartData, ChartOptions, LineController, LineElement, LinearScale, PointElement, Tooltip } from 'chart.js';
 import { BaseChartDirective, provideCharts } from 'ng2-charts';
 import { catchError, of, startWith, switchMap } from 'rxjs';
@@ -10,7 +12,7 @@ import { TranslatePipe } from './translate.pipe';
 
 @Component({
   selector: 'app-runner-rank-history',
-  imports: [BaseChartDirective, DecimalPipe, TranslatePipe],
+  imports: [BaseChartDirective, DecimalPipe, MatFormFieldModule, MatSelectModule, TranslatePipe],
   providers: [provideCharts({ registerables: [LineController, LineElement, LinearScale, PointElement, Tooltip] })],
   template: `
     <section aria-labelledby="runner-rank-history-title">
@@ -49,14 +51,14 @@ import { TranslatePipe } from './translate.pipe';
             <canvas baseChart type="line" [data]="chartData()" [options]="chartOptions()"
                     role="img" aria-labelledby="runner-rank-history-title"></canvas>
           </div>
-          <label class="race-selection">
-            {{ 'Journée de course' | t }}
-            <select #day (change)="selectedDay.set(+day.value)">
-              @for (point of data.points; track point.date; let index = $index) {
-                <option [value]="index" [selected]="index === data.points.length - 1">{{ formatDate(point.date) }} · {{ point.races }}</option>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="race-selection">
+            <mat-label>{{ 'Journée de course' | t }}</mat-label>
+            <mat-select [value]="selectedPoint()?.date" (selectionChange)="selectedDay.set($event.value)">
+              @for (point of newestFirst(); track point.date) {
+                <mat-option [value]="point.date">{{ formatDate(point.date) }} · {{ point.races }}</mat-option>
               }
-            </select>
-          </label>
+            </mat-select>
+          </mat-form-field>
           @if (selectedPoint(); as point) {
             <p>#{{ point.rank | number:'1.0-0':i18n.locale() }} · {{ point.points | number:'1.0-0':i18n.locale() }} {{ 'Points' | t }}
               @if (point.provisional) { · {{ 'Provisoire' | t }} }
@@ -83,8 +85,7 @@ import { TranslatePipe } from './translate.pipe';
     .up { background: #dcfce7; color: #14532d; }
     .down { background: #fee2e2; color: #7f1d1d; }
     .stable { background: #ffedd5; color: #7c2d12; }
-    .race-selection { display: grid; gap: 4px; margin-top: 12px; color: var(--acrho-text); }
-    select { max-width: 100%; min-width: 0; }
+    .race-selection { width: min(100%, 420px); margin-top: 12px; }
     @media (max-width: 500px) { section { padding: 12px; } .indicators > div { padding: 8px; } }
   `,
 })
@@ -94,7 +95,7 @@ export class RunnerRankHistory {
   protected readonly i18n = inject(LanguageService);
   private readonly api = inject(AcrhoApi);
   private readonly request = computed(() => ({ runnerId: this.runnerId(), year: this.year() }));
-  protected readonly selectedDay = signal<number | null>(null);
+  protected readonly selectedDay = signal<string | null>(null);
 
   protected readonly history = toSignal(toObservable(this.request).pipe(
     switchMap(({ runnerId, year }) => {
@@ -104,7 +105,10 @@ export class RunnerRankHistory {
   ));
   private readonly points = computed(() => this.history()?.points ?? []);
   protected readonly current = computed(() => this.points().at(-1));
-  protected readonly selectedPoint = computed(() => this.points()[this.selectedDay() ?? -1] ?? this.current());
+  protected readonly newestFirst = computed(() => [...this.points()].reverse());
+  protected readonly selectedPoint = computed(() =>
+    this.points().find(point => point.date === this.selectedDay()) ?? this.current(),
+  );
   private readonly previous = computed(() => this.points().at(-2));
   protected readonly hasProvisional = computed(() => this.points().some(point => point.provisional));
   protected readonly best = computed(() => this.points().reduce<RunnerRankPoint | undefined>((best, point) => {
