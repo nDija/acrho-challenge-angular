@@ -232,17 +232,21 @@ export class Standings {
         entry,
         total: entry.score.resultPoints + entry.score.bonusPoints,
         provisional: entry.score.participations < data.minimumParticipations,
-      }))
-      .filter(row => includeProvisional || !row.provisional);
+      }));
 
     if (includeProvisional) entries.sort((a, b) => b.total - a.total);
+    let ranked = 0;
     let rank = 0;
     let previousTotal: number | undefined;
-    return entries.map((row, index) => {
-      if (row.total !== previousTotal) rank = index + 1;
-      previousTotal = row.total;
+    return entries.map(row => {
+      const hasRank = includeProvisional || !row.provisional;
+      if (hasRank) {
+        ranked++;
+        if (row.total !== previousTotal) rank = ranked;
+        previousTotal = row.total;
+      }
       const { category } = row.entry;
-      return { ...row, categoryLabel: category ? labels.get(category) ?? category : '—', rank };
+      return { ...row, categoryLabel: category ? labels.get(category) ?? category : '—', rank: hasRank ? rank : null };
     });
   });
 
