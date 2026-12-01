@@ -3,6 +3,14 @@ import { Injectable, inject } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { environment } from '../environments/environment';
 
+export interface StatisticsCount { label: string | null; count: number; }
+export interface SeasonStatistics {
+  bySeason: StatisticsCount[];
+  byRace: StatisticsCount[];
+  byCategory: StatisticsCount[];
+  byRaceCount: StatisticsCount[];
+}
+
 export interface Season { id: number; year: number; }
 export interface Race { id: number; seasonId: number; name: string; raceDate: string; city?: string; coefficient?: number; status?: string; participantCount?: number | null; }
 export interface RouteInfo { id: number; label: string; distanceM?: number; startTime?: string | null; type?: string; challenge?: boolean; }
@@ -260,6 +268,10 @@ export class AcrhoApi {
   deleteAccount() { return this.http.delete<void>(this.apiUrl('/api/v1/me')); }
   logout() { return this.http.post(this.apiUrl('/logout'), null); }
   regulation(language = 'fr') { return this.http.get(`assets/reglement${language === 'fr' ? '' : '.' + language}.md`, { responseType: 'text' }); }
+  seasonStatistics(year: number) {
+    return this.http.get<SeasonStatistics>(this.apiUrl(`/api/v1/seasons/year/${year}/statistics`));
+  }
+
   races(year: number) { return this.http.get<Race[]>(this.apiUrl(`/api/v1/seasons/year/${year}/races`)); }
   participantCount(year: number) {
     return this.http.get<number>(this.apiUrl(`/api/v1/seasons/year/${year}/participants/count`));

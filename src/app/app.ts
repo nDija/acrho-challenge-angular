@@ -12,6 +12,7 @@ import { Regulation } from './regulation';
 import { Photos } from './photos';
 import { Sponsors } from './sponsors';
 import { ProjectCredits } from './project-credits';
+import { SeasonStats } from './season-stats';
 import { RaceTips } from './race-tips';
 import { RaceRegistration } from './race-registration';
 import { RaceWeather } from './race-weather';
@@ -40,7 +41,7 @@ import type { PageEvent } from '@angular/material/paginator';
 
 @Component({
   selector: 'app-root', standalone: true,
-  imports: [PlannedRaceDetails, Administration, Paginator, RacePhotoCredit, RunnerSeason, RunnerSearch, ResultFilters, RaceBoosts, AccountSettings, Regulation, Photos, Sponsors, ProjectCredits, KoFiButton, RaceTips, RaceRegistration, RaceWeather, RankedRunnerAvatar, RunnerStandingCard, RunnerRankHistory, ScrollableResults, RunnerVdotChart, RunnerAchievements, Standings, TranslatePipe, ClubNamePipe, CommonModule, MatButtonModule, MatIconModule, MatMenuModule, MatProgressSpinnerModule],
+  imports: [PlannedRaceDetails, Administration, Paginator, RacePhotoCredit, RunnerSeason, RunnerSearch, ResultFilters, RaceBoosts, AccountSettings, Regulation, Photos, Sponsors, ProjectCredits, SeasonStats, KoFiButton, RaceTips, RaceRegistration, RaceWeather, RankedRunnerAvatar, RunnerStandingCard, RunnerRankHistory, ScrollableResults, RunnerVdotChart, RunnerAchievements, Standings, TranslatePipe, ClubNamePipe, CommonModule, MatButtonModule, MatIconModule, MatMenuModule, MatProgressSpinnerModule],
   templateUrl: './app.html', styleUrl: './app.scss'
 })
 export class App implements OnInit {
@@ -66,7 +67,7 @@ export class App implements OnInit {
   expandedRacePhoto?: Observable<RacePhoto | null>;
   expandedRaceId?: number; expandedRaceDetails?: RaceDetail; practicalInfoLoading = false;
   mobileMenuOpen = false;
-  activeView: 'calendar' | 'runners' | 'regulation' | 'settings' | 'favorites' | 'standings' | 'sponsors' | 'photos' | 'tips' | 'registration' | 'credits' | 'administration' = 'calendar'; loading = false; error = '';
+  activeView: 'calendar' | 'runners' | 'regulation' | 'settings' | 'favorites' | 'standings' | 'sponsors' | 'photos' | 'tips' | 'registration' | 'credits' | 'stats' | 'administration' = 'calendar'; loading = false; error = '';
   confirmAccountDeletion = false;
   deletingAccount = false;
   accountError = '';
@@ -473,6 +474,12 @@ export class App implements OnInit {
     this.selectedRace = undefined;
     this.error = '';
     this.activeView = 'administration';
+  }
+
+  showStats() {
+    this.closeRunner();
+    this.selectedRace = undefined;
+    this.activeView = 'stats';
   }
 
   showCredits() {

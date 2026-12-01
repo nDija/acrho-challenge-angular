@@ -37,6 +37,8 @@
          (keydown.escape)="closeMobileMenu(); mobileMenuButton.focus()">
       <button class="nav-item" [class.active]="activeView === 'calendar'" (click)="activeView='calendar'; backToCalendar()" [attr.aria-label]="'Courses' | t"><mat-icon>calendar_month</mat-icon><span class="nav-item-label">{{ 'Courses' | t }}</span></button>
       <button class="nav-item" type="button" [class.active]="activeView === 'standings'" [attr.aria-current]="activeView === 'standings' ? 'page' : null" (click)="showStandings()" [attr.aria-label]="'CLASSEMENT' | t | titlecase"><mat-icon>leaderboard</mat-icon><span class="nav-item-label">{{ 'CLASSEMENT' | t | titlecase }}</span></button>
+      <button class="nav-item" type="button" [class.active]="activeView === 'stats'" [attr.aria-current]="activeView === 'stats' ? 'page' : null"
+              (click)="showStats()" [attr.aria-label]="'Stats' | t"><mat-icon aria-hidden="true">bar_chart</mat-icon><span class="nav-item-label">{{ 'Stats' | t }}</span></button>
       <button class="nav-item" [class.active]="activeView === 'runners'" (click)="showRunners()" [attr.aria-label]="'Recherche' | t"><mat-icon>search</mat-icon><span class="nav-item-label">{{ 'Recherche' | t }}</span></button>
       @if (me) { <button class="nav-item" [class.active]="activeView === 'favorites'" (click)="showFavorites()" [attr.aria-label]="'Favoris' | t"><mat-icon>favorite</mat-icon><span class="nav-item-label">{{ 'Favoris' | t }}</span></button> }
       <button class="nav-item" [class.active]="activeView === 'regulation'" (click)="showRegulation()" [attr.aria-label]="'Règlement' | t"><mat-icon>gavel</mat-icon><span class="nav-item-label">{{ 'Règlement' | t }}</span></button>
@@ -62,7 +64,7 @@
 
   <main class="main">
     <header class="topbar">
-      <div class="breadcrumb">ACRHO <span>/</span> <b>{{selectedRace ? ("DÉTAIL DE COURSE" | t) : activeView === 'standings' ? ("CLASSEMENT" | t) : activeView === 'runners' ? ("ANNUAIRE" | t) : activeView === 'photos' ? ("Médias" | t | uppercase) : activeView === 'credits' ? ("Crédits" | t | uppercase) : activeView === 'sponsors' ? ("Sponsors" | t | uppercase) : activeView === 'registration' ? ("Inscription" | t | uppercase) : activeView === 'tips' ? ("Conseils" | t | uppercase) : activeView === 'regulation' ? ("RÈGLEMENT" | t) : activeView === 'administration' ? ('Administration' | t | uppercase) : activeView === 'settings' ? ("PARAMÈTRES" | t) : activeView === 'favorites' ? ("FAVORIS" | t) : ("SAISON" | t)}}</b></div>
+      <div class="breadcrumb">ACRHO <span>/</span> <b>{{selectedRace ? ("DÉTAIL DE COURSE" | t) : activeView === 'standings' ? ("CLASSEMENT" | t) : activeView === 'runners' ? ("ANNUAIRE" | t) : activeView === 'photos' ? ("Médias" | t | uppercase) : activeView === 'stats' ? ("Stats" | t | uppercase) : activeView === 'credits' ? ("Crédits" | t | uppercase) : activeView === 'sponsors' ? ("Sponsors" | t | uppercase) : activeView === 'registration' ? ("Inscription" | t | uppercase) : activeView === 'tips' ? ("Conseils" | t | uppercase) : activeView === 'regulation' ? ("RÈGLEMENT" | t) : activeView === 'administration' ? ('Administration' | t | uppercase) : activeView === 'settings' ? ("PARAMÈTRES" | t) : activeView === 'favorites' ? ("FAVORIS" | t) : ("SAISON" | t)}}</b></div>
       <div class="top-actions"><ng-container [ngTemplateOutlet]="headerActions" /></div>
     </header>
     <section class="content">
@@ -313,6 +315,10 @@
           <app-photos />
         }
       }
+      @if (activeView === 'stats') {
+        <app-season-stats [seasons]="seasons" [year]="selectedYear" />
+      }
+
       @if (activeView === 'credits') {
         @defer (on immediate) {
           <app-project-credits />
