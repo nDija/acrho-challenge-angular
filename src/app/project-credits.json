@@ -10,6 +10,11 @@
           "url": "https://angular.dev/"
         },
         {
+          "name": "PWA",
+          "logo": "pwa.svg",
+          "url": "https://developer.mozilla.org/docs/Web/Progressive_web_apps"
+        },
+        {
           "name": "Node.js",
           "logo": "nodedotjs.svg",
           "url": "https://nodejs.org/"
@@ -75,6 +80,11 @@
           "name": "Spring Boot",
           "logo": "springboot.svg",
           "url": "https://spring.io/projects/spring-boot"
+        },
+        {
+          "name": "OpenAPI",
+          "logo": "openapi.svg",
+          "url": "https://www.openapis.org/"
         },
         {
           "name": "PostgreSQL",
@@ -144,6 +154,16 @@
           "url": "https://gatling.io/"
         },
         {
+          "name": "SonarQube",
+          "logo": "sonarqube.svg",
+          "url": "https://www.sonarsource.com/products/sonarqube/"
+        },
+        {
+          "name": "Grafana",
+          "logo": "grafana.svg",
+          "url": "https://grafana.com/"
+        },
+        {
           "name": "Postman",
           "logo": "postman.svg",
           "url": "https://www.postman.com/"
@@ -173,6 +193,11 @@
           "name": "Codex",
           "logo": "codex.svg",
           "url": "https://openai.com/codex/"
+        },
+        {
+          "name": "GitHub Copilot",
+          "logo": "github-copilot.svg",
+          "url": "https://github.com/features/copilot"
         },
         {
           "name": "ChatGPT",
