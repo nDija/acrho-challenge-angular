@@ -4,9 +4,9 @@ import { ChangeDetectorRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { of, Subject, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AcrhoApi, type Me, type Page, type Race, type RaceDetail, type Result, type Runner, type RunnerResult } from './acrho-api.service';
+import { AcrhoApi, type Me, type Page, type Race, type RaceDetail, type Result, type Runner, type RunnerResult } from './core/api/acrho-api.service';
 import { App } from './app';
-import { LanguageService } from './language.service';
+import { LanguageService } from './core/i18n/language.service';
 
 describe('App', () => {
   const runner: Runner = { id: 8, firstName: 'Camille', lastName: 'Martin' };

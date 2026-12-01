@@ -7,7 +7,7 @@ import {
 } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 
-import { LanguageService } from './language.service';
+import { LanguageService } from './core/i18n/language.service';
 import { provideServiceWorker } from '@angular/service-worker';
 
 export const appConfig: ApplicationConfig = {
