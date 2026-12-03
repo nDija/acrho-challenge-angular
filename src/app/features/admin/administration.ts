@@ -4,6 +4,7 @@ import { catchError, of } from 'rxjs';
 import { AcrhoApi } from '../../core/api/acrho-api.service';
 import { MatTabsModule } from '@angular/material/tabs';
 import { AdminRaceMail } from './admin-race-mail';
+import { AdminSeasonCalendar } from './admin-season-calendar';
 import { AdminRaceStatuses } from './admin-race-statuses';
 import { ImportAdministration } from './import-administration';
 import { ResultNotifications } from '../results/result-notifications';
@@ -11,7 +12,7 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 @Component({
   selector: 'app-administration',
-  imports: [MatTabsModule, AdminRaceMail, AdminRaceStatuses, ImportAdministration, ResultNotifications, TranslatePipe],
+  imports: [MatTabsModule, AdminRaceMail, AdminRaceStatuses, AdminSeasonCalendar, ImportAdministration, ResultNotifications, TranslatePipe],
   template: `
     <p class="deployed-version">
       Version déployée du backend
@@ -37,6 +38,11 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
           <app-admin-race-statuses (statusChanged)="statusChanged.emit($event)" />
         </ng-template>
       </mat-tab>
+      <mat-tab [label]="'Calendrier de la saison' | t">
+        <ng-template matTabContent>
+          <app-admin-season-calendar (calendarChanged)="calendarChanged.emit($event)" />
+        </ng-template>
+      </mat-tab>
       <mat-tab [label]="'Mails de résultats' | t">
         <ng-template matTabContent>
           <app-admin-race-mail />
@@ -54,9 +60,11 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
     .deployed-version strong, .deployed-version code { margin-left: 6px; color: var(--acrho-heading); }
     app-import-administration, app-admin-race-statuses, app-result-notifications { display: block; padding-top: 20px; }
     app-import-administration, app-admin-race-statuses, app-admin-race-mail { padding-inline: 4px; }
+    app-admin-season-calendar { display: block; padding: 20px 4px 0; }
   `],
 })
 export class Administration {
   readonly deployedVersion = toSignal(inject(AcrhoApi).adminVersion().pipe(catchError(() => of(null))));
   readonly statusChanged = output<number>();
+  readonly calendarChanged = output<number>();
 }

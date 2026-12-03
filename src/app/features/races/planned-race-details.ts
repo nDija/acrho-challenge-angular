@@ -20,6 +20,5 @@ export class PlannedRaceDetails {
   readonly details = input<RaceDetail>();
   readonly sections = input.required<readonly { key: string; label: string; value: string }[]>();
   readonly routeDescription = input<string>();
-  readonly openRunnerUrl = input<string>();
   readonly loadedPhoto = signal<string | undefined>(undefined);
 }

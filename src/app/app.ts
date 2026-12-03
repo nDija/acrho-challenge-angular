@@ -1,4 +1,5 @@
 import { PlannedRaceDetails } from './features/races/planned-race-details';
+import { formatPracticalValue, PRACTICAL_SECTION_LABELS } from './features/races/race-practical-info';
 import { KoFiButton } from './shared/ko-fi-button';
 import { Administration } from './features/admin/administration';
 import { Paginator } from './shared/paginator';
@@ -407,54 +408,17 @@ export class App implements OnInit {
   }
   practicalSections(detail: RaceDetail) {
     const labels: Record<string, string> = {
-      courseSummary: 'La course en quelques mots', directions: 'Pour arriver à bon port', parking: 'Parking',
-      registration: 'Inscriptions', changingRoomsAndShowers: 'Vestiaires et douches',
-      departureLocation: 'Départ', arrivalLocation: 'Arrivée', prizeGiving: 'Remise des prix',
-      additionalInformation: 'Informations supplémentaires', contact: 'Contact', refreshments: 'Ravitaillements',
-      otherSections: 'Autres informations'
+      ...PRACTICAL_SECTION_LABELS, calendarNotes: 'Informations complémentaires'
     };
     return Object.entries(detail.practicalInfo?.details ?? {}).filter(([key]) => key !== 'route').map(([key, value]) => ({
-      key, label: labels[key] ?? key, value: this.formatPracticalValue(value)
+      key, label: labels[key] ?? key, value: formatPracticalValue(value)
     })).filter(section => section.value.length > 0);
   }
-  private formatPracticalValue(value: unknown): string {
-    if (typeof value === 'string' || typeof value === 'number') return String(value);
-    if (Array.isArray(value)) return value.map(item => this.formatPracticalValue(item)).filter(Boolean).join('\n');
-    if (value && typeof value === 'object') return this.formatPracticalObject(value as Record<string, unknown>);
-    return '';
-  }
-  private formatPracticalObject(data: Record<string, unknown>): string {
-    const lines: string[] = [];
-    const consumed = new Set<string>();
-    if (data['introduction'] !== undefined) {
-      lines.push(this.formatPracticalValue(data['introduction']));
-      consumed.add('introduction');
-    }
-    if (Array.isArray(data['items'])) {
-      lines.push(...data['items'].map(item => `• ${this.formatPracticalValue(item)}`));
-      consumed.add('items');
-    }
-    if (data['description'] !== undefined) {
-      lines.push(this.formatPracticalValue(data['description']));
-      consumed.add('description');
-    }
-    if (data['title'] !== undefined || data['content'] !== undefined) {
-      lines.push([data['title'], data['content']].filter(Boolean).map(item => this.formatPracticalValue(item)).join(' : '));
-      consumed.add('title');
-      consumed.add('content');
-    }
-    for (const [key, item] of Object.entries(data)) {
-      if (!consumed.has(key)) lines.push(`${this.humanizePracticalKey(key)} : ${this.formatPracticalValue(item)}`);
-    }
-    return lines.join('\n');
-  }
-  private humanizePracticalKey(key: string) { return key.replaceAll(/([A-Z])/g, ' $1').replace(/^./, first => first.toUpperCase()); }
   get practicalRoute() {
     const route = this.expandedRaceDetails?.practicalInfo?.details?.['route'];
     return route && typeof route === 'object' ? route as Record<string, unknown> : undefined;
   }
-  get practicalRouteDescription() { return this.formatPracticalValue(this.practicalRoute?.['description']); }
-  get openRunnerUrl() { const url = this.practicalRoute?.['openrunnerEmbedUrl']; return typeof url === 'string' ? url : undefined; }
+  get practicalRouteDescription() { return formatPracticalValue(this.practicalRoute?.['description']); }
   applyResultFilters() {
     if (!this.selectedRouteId) return;
     this.resultPage = 0;
