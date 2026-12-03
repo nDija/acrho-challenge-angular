@@ -4,6 +4,9 @@ export type Language = SupportedLocale | 'art-x-hvy' | 'en-x-tengwar' | 'tlh';
 // Columns are French, English, Dutch, German and Spanish.
 export const translations: readonly (readonly [string, string, string, string, string])[] = [
   ['Calendrier de la saison', 'Season calendar', 'Seizoenskalender', 'Saisonkalender', 'Calendario de la temporada'],
+  ['Photo de la course', 'Race photo', 'Wedstrijdfoto', 'Lauffoto', 'Foto de la carrera'],
+  ['Changer la photo', 'Change photo', 'Foto wijzigen', 'Foto ändern', 'Cambiar la foto'],
+  ['Fermer le choix de photo', 'Close photo picker', 'Fotokeuze sluiten', 'Fotoauswahl schließen', 'Cerrar el selector de fotos'],
   ['Course', 'Race', 'Wedstrijd', 'Lauf', 'Carrera'],
   ['Choisir une course', 'Select a race', 'Kies een wedstrijd', 'Lauf auswählen', 'Seleccionar una carrera'],
   ['Informations complémentaires', 'Additional information', 'Aanvullende informatie', 'Weitere Informationen', 'Información adicional'],

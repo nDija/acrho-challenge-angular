@@ -1,6 +1,6 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, DestroyRef, inject, output, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -9,13 +9,14 @@ import { AcrhoApi, type AdminRace, type CalendarRoute, type RouteInfo } from '..
 import { LanguageService } from '../../core/i18n/language.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { formatPracticalValue, PRACTICAL_SECTION_LABELS } from '../races/race-practical-info';
+import { AdminRacePhoto } from './admin-race-photo';
 
 type CalendarDraft = { id?: number; name: string; raceDate: string; city: string; calendarNotes: string };
 type RouteDraft = Omit<CalendarRoute, 'distanceM'> & { id?: number; distanceKm: number | null; openRunnerUrl: string };
 
 @Component({
   selector: 'app-admin-season-calendar',
-  imports: [DatePipe, DecimalPipe, FormsModule, MatButtonModule, TranslatePipe],
+  imports: [DatePipe, DecimalPipe, FormsModule, MatButtonModule, TranslatePipe, AdminRacePhoto],
   templateUrl: './admin-season-calendar.html',
   styleUrls: ['./admin-race-list.scss', './admin-season-calendar.scss'],
 })
@@ -30,7 +31,9 @@ export class AdminSeasonCalendar {
   readonly raceId = signal<number | null>(null);
   readonly draft = signal<CalendarDraft | null>(null);
   readonly routeDraft = signal<RouteDraft | null>(null);
-  readonly saving = signal(false);
+  readonly photoEditor = viewChild(AdminRacePhoto);
+  readonly savingCalendar = signal(false);
+  readonly saving = computed(() => this.savingCalendar() || !!this.photoEditor()?.photoSaving());
   readonly notice = signal<string | null>(null);
   readonly routeNotice = signal<string | null>(null);
   readonly practicalNotice = signal<string | null>(null);
@@ -58,6 +61,7 @@ export class AdminSeasonCalendar {
       startWith(undefined),
     )),
   ));
+  readonly selectedRace = computed(() => this.races()?.find(race => race.id === this.raceId()));
   readonly raceDetails = toSignal(toObservable(computed(() => ({
     id: this.raceId(), revision: this.reloadDetails(),
   }))).pipe(
@@ -115,12 +119,12 @@ export class AdminSeasonCalendar {
   save(draft: CalendarDraft) {
     const year = this.selectedYear();
     if (year === null || this.saving() || !draft.name.trim() || !draft.raceDate.startsWith(year + '-')) return;
-    this.saving.set(true);
+    this.savingCalendar.set(true);
     this.notice.set(null);
     const { id, ...race } = draft;
     this.api.saveCalendarRace(year, race, id).pipe(
       takeUntilDestroyed(this.destroyRef),
-      finalize(() => this.saving.set(false)),
+      finalize(() => this.savingCalendar.set(false)),
     ).subscribe({
       next: saved => {
         this.raceId.set(saved.id);
@@ -157,15 +161,20 @@ export class AdminSeasonCalendar {
     this.practicalChanges.set({});
   }
 
+  refreshPublicCalendar() {
+    const year = this.selectedYear();
+    if (year !== null) this.calendarChanged.emit(year);
+  }
+
   savePracticalInfo() {
     const raceId = this.raceId();
     const year = this.selectedYear();
     if (raceId === null || year === null || this.saving() || !this.hasPracticalChanges()) return;
-    this.saving.set(true);
+    this.savingCalendar.set(true);
     this.practicalNotice.set(null);
     this.api.updateRacePracticalInfo(raceId, this.practicalChanges()).pipe(
       takeUntilDestroyed(this.destroyRef),
-      finalize(() => this.saving.set(false)),
+      finalize(() => this.savingCalendar.set(false)),
     ).subscribe({
       next: () => {
         this.practicalChanges.set({});
@@ -188,7 +197,7 @@ export class AdminSeasonCalendar {
     const distanceM = this.routeDistanceM(distanceKm);
     if (raceId === null || year === null || this.saving() || !route.label.trim() ||
         !Number.isInteger(distanceM) || distanceM <= 0 || distanceM > 2147483647) return;
-    this.saving.set(true);
+    this.savingCalendar.set(true);
     this.routeNotice.set(null);
     const previousLink = this.routes()?.find(route => route.id === id)?.openRunnerUrl ?? '';
     this.api.saveCalendarRoute(raceId, {
@@ -196,7 +205,7 @@ export class AdminSeasonCalendar {
       openRunnerUrl: openRunnerUrl === previousLink ? undefined : openRunnerUrl,
     }, id).pipe(
       takeUntilDestroyed(this.destroyRef),
-      finalize(() => this.saving.set(false)),
+      finalize(() => this.savingCalendar.set(false)),
     ).subscribe({
       next: () => {
         this.routeDraft.set(null);

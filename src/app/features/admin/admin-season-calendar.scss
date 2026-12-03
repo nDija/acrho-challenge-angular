@@ -14,6 +14,7 @@
 .calendar-controls > label { min-width: 0; }
 .calendar-controls select { max-width: 100%; text-overflow: ellipsis; }
 .calendar-notes { flex-basis: 100%; }
+.calendar-photo { display: grid; grid-template-columns: minmax(0, 1fr); margin-bottom: 24px; }
 .calendar-checkbox { display: flex; align-items: center; }
 .race h3 { margin: 0 0 4px; font-size: 1rem; color: var(--acrho-heading); }
 .practical-editor { margin-bottom: 24px; }

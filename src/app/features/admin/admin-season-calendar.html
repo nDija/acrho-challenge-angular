@@ -70,6 +70,14 @@
     <p>{{ 'Aucune course pour cette saison.' | t }}</p>
   }
 
+  @if (selectedRace(); as selected) {
+    <section class="calendar-photo race" aria-labelledby="calendar-photo-title">
+      <h2 id="calendar-photo-title">{{ 'Photo de la course' | t }}</h2>
+      <app-admin-race-photo [race]="selected" [disabled]="savingCalendar()" [showCurrent]="true"
+                            idPrefix="calendar-photo" (photoSaved)="refreshPublicCalendar()" />
+    </section>
+  }
+
   @if (raceId() !== null) {
     <details class="practical-editor">
       <summary>{{ 'Informations pratiques' | t }}</summary>
