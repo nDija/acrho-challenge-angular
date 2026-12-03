@@ -13,7 +13,15 @@ export interface SeasonStatistics {
 
 export interface Season { id: number; year: number; }
 export interface Race { id: number; seasonId: number; name: string; raceDate: string; city?: string; coefficient?: number; status?: string; participantCount?: number | null; }
-export interface RouteInfo { id: number; label: string; distanceM?: number; startTime?: string | null; type?: string; challenge?: boolean; }
+export interface RouteInfo { id: number; label: string; distanceM?: number; startTime?: string | null; type?: string; challenge?: boolean; openRunnerUrl?: string | null; }
+export interface CalendarRoute {
+  label: string;
+  distanceM: number;
+  startTime: string | null;
+  type: 'RUN' | 'WALK' | 'OTHER';
+  challenge: boolean;
+  openRunnerUrl?: string;
+}
 export interface RacePracticalInfo { details?: Record<string, unknown>; sourceUrl?: string | null; }
 export interface RacePhoto {
   url: string;
@@ -43,6 +51,7 @@ export interface Me { showPicture?: boolean; id: number; email: string; displayN
 export type RaceStatus = 'PLANNED' | 'RESULTS_RECEIVED' | 'PUBLISHED' | 'CANCELLED';
 
 export interface AdminRace {
+  calendarNotes?: string | null;
   id: number;
   name: string;
   raceDate: string;
@@ -162,6 +171,23 @@ export class AcrhoApi {
   private apiUrl(path: string) { return `${environment.apiBaseUrl}${path}`; }
   health() { return this.http.get<{ status: string }>(this.apiUrl('/actuator/health')); }
   seasons() { return this.http.get<Season[]>(this.apiUrl('/api/v1/seasons')); }
+
+  saveCalendarRace(year: number, race: Pick<AdminRace, 'name' | 'raceDate' | 'city' | 'calendarNotes'>, id?: number) {
+    const options = { params: { year } };
+    if (id === undefined) {
+      return this.http.post<AdminRace>(this.apiUrl('/api/v1/admin/races/calendar'), race, options);
+    }
+    return this.http.put<AdminRace>(this.apiUrl(`/api/v1/admin/races/${id}/calendar`), race, options);
+  }
+
+  saveCalendarRoute(raceId: number, route: CalendarRoute, id?: number) {
+    const url = this.apiUrl(`/api/v1/admin/races/${raceId}/routes`);
+    return id === undefined ? this.http.post<RouteInfo>(url, route) : this.http.put<RouteInfo>(`${url}/${id}`, route);
+  }
+
+  updateRacePracticalInfo(raceId: number, changes: Record<string, string>) {
+    return this.http.patch<void>(this.apiUrl(`/api/v1/admin/races/${raceId}/practical-info`), changes);
+  }
   adminVersion() {
     return this.http.get<{ version: string | null; commit: string | null }>(this.apiUrl('/api/v1/admin/version'));
   }

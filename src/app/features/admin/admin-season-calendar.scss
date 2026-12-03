@@ -1,0 +1,61 @@
+.calendar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+
+.calendar-controls, .calendar-form {
+  margin-bottom: 16px;
+}
+
+.calendar-form .calendar-controls { margin-bottom: 0; }
+.calendar-form p { flex-basis: 100%; margin: 0; }
+.calendar-controls > label { min-width: 0; }
+.calendar-controls select { max-width: 100%; text-overflow: ellipsis; }
+.calendar-notes { flex-basis: 100%; }
+.calendar-photo { display: grid; grid-template-columns: minmax(0, 1fr); margin-bottom: 24px; }
+.calendar-checkbox { display: flex; align-items: center; }
+.race h3 { margin: 0 0 4px; font-size: 1rem; color: var(--acrho-heading); }
+.practical-editor { margin-bottom: 24px; }
+.practical-editor summary { cursor: pointer; color: var(--acrho-heading); font-weight: 600; }
+.practical-editor[open] summary { margin-bottom: 12px; }
+.practical-form { display: grid; grid-template-columns: minmax(0, 1fr); }
+.practical-form .calendar-controls { margin-bottom: 0; }
+.practical-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.practical-fields textarea {
+  inline-size: min(36rem, 100%);
+  min-inline-size: min(10rem, 100%);
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  line-height: 1.5;
+  resize: both;
+}
+.practical-field-wide textarea { inline-size: 100%; }
+
+@supports (field-sizing: content) {
+  .practical-fields textarea {
+    field-sizing: content;
+    min-block-size: calc(2lh + 18px);
+  }
+  .practical-field-wide textarea { min-block-size: calc(4lh + 18px); }
+}
+
+label {
+  display: grid;
+  gap: 4px;
+  color: var(--acrho-heading);
+}
+
+input, select, textarea {
+  padding: 8px;
+  border: 1px solid var(--acrho-border);
+  border-radius: 6px;
+  background: var(--acrho-surface);
+  color: var(--acrho-heading);
+  font: inherit;
+}

@@ -116,7 +116,7 @@
                     @defer (on immediate) {
                       <app-planned-race-details [photoSource]="expandedRacePhoto" [loading]="practicalInfoLoading"
                         [details]="expandedRaceDetails" [sections]="expandedRaceDetails ? practicalSections(expandedRaceDetails) : []"
-                        [routeDescription]="practicalRouteDescription" [openRunnerUrl]="openRunnerUrl" />
+                        [routeDescription]="practicalRouteDescription" />
                     }
                   }
                 </div>
@@ -395,7 +395,8 @@
       }
       @if (activeView === 'administration' && me?.role === 'ADMIN') {
         @defer (on immediate) {
-          <app-administration (statusChanged)="$event === selectedYear && loadRaces()" />
+          <app-administration (statusChanged)="$event === selectedYear && loadRaces()"
+                              (calendarChanged)="$event === selectedYear && loadRaces()" />
         }
       }
       @if (activeView === 'settings') {

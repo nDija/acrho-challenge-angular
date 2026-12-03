@@ -1,10 +1,13 @@
+import { registerLocaleData } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import localeFr from '@angular/common/locales/fr';
 import { TestBed } from '@angular/core/testing';
 import { of, Subject, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AcrhoApi, type AdminRace, type RacePhoto } from '../../core/api/acrho-api.service';
 import { AdminRaceMail } from './admin-race-mail';
+import { AdminSeasonCalendar } from './admin-season-calendar';
 
 describe('AdminRaceMail', () => {
   const templateUrl = 'assets/race-results-mail.html';
@@ -23,7 +26,7 @@ describe('AdminRaceMail', () => {
     ...illustration, uploaded: true, url: 'https://images.example.test/upload.jpg?v=revision-7',
   };
   const api = {
-    seasons: vi.fn(), adminRaces: vi.fn(), findOrDiscoverAdminRacePhoto: vi.fn(),
+    seasons: vi.fn(), adminRaces: vi.fn(), race: vi.fn(), findOrDiscoverAdminRacePhoto: vi.fn(),
     adminRacePhotoCandidates: vi.fn(), adminUnsplashPhotoCandidates: vi.fn(),
     adminGooglePlacesPhotoPreviews: vi.fn(), selectAdminUnsplashPhoto: vi.fn(),
     enableRacePhotoMailAccess: vi.fn(), sendRaceResultsTest: vi.fn(),
@@ -34,6 +37,7 @@ describe('AdminRaceMail', () => {
     vi.resetAllMocks();
     api.seasons.mockReturnValue(of([{ id: 1, year: 2024 }, { id: 2, year: 2025 }]));
     api.adminRaces.mockReturnValue(of([race, { ...race, id: 43, status: 'CANCELLED' }]));
+    api.race.mockReturnValue(of({ ...race, seasonId: 2, routes: [] }));
     api.findOrDiscoverAdminRacePhoto.mockReturnValue(of(illustration));
     api.enableRacePhotoMailAccess.mockReturnValue(of(undefined));
     api.sendRaceResultsTest.mockReturnValue(of(undefined));
@@ -150,14 +154,17 @@ describe('AdminRaceMail', () => {
     const pending = new Subject<unknown[]>();
     api.adminRacePhotoCandidates.mockReturnValue(pending);
 
-    mail.loadPhotoCandidates();
-    expect(mail.photoLoading()).toBe(true);
+    const editor = mail.photoEditor()!;
+    editor.loadPhotoCandidates();
+    expect(editor.photoLoading()).toBe(true);
     mail.selectRace('');
+    fixture.detectChanges();
+    expect(pending.observed).toBe(false);
     pending.next([]);
     pending.complete();
 
-    expect(mail.photoLoading()).toBe(false);
-    expect(mail.photoCandidates()).toBeNull();
+    expect(mail.photoEditor()).toBeUndefined();
+    expect(editor.photoCandidates()).toBeNull();
   });
 
   it('trims Unsplash queries and uses the selected photo in the mail', () => {
@@ -166,26 +173,51 @@ describe('AdminRaceMail', () => {
     api.selectAdminUnsplashPhoto.mockReturnValue(of(candidate.photo));
     const { componentInstance: mail } = selectRace();
 
-    mail.loadUnsplashCandidates('  Tournai  ');
+    const editor = mail.photoEditor()!;
+    editor.loadUnsplashCandidates('  Tournai  ');
     expect(api.adminUnsplashPhotoCandidates).toHaveBeenCalledWith(42, 'Tournai');
-    expect(mail.unsplashCandidates()).toEqual([candidate]);
-    mail.choosePhoto(candidate);
+    expect(editor.unsplashCandidates()).toEqual([candidate]);
+    editor.choosePhoto(candidate);
     expect(api.selectAdminUnsplashPhoto).toHaveBeenCalledWith(42, 'new-photo');
-    expect(mail.photoNotice()?.success).toBe(true);
+    expect(editor.photoNotice()?.success).toBe(true);
     expect(mail.photoResult()?.photo).toEqual(candidate.photo);
+  });
+
+  it('updates the calendar photo and the open mail preview for the same race', () => {
+    registerLocaleData(localeFr);
+    const { componentInstance: mail } = selectRace();
+    const fixture = TestBed.createComponent(AdminSeasonCalendar);
+    fixture.detectChanges();
+    const calendar = fixture.componentInstance;
+    calendar.selectRace(race.id);
+    fixture.detectChanges();
+    const refresh = vi.fn();
+    calendar.calendarChanged.subscribe(refresh);
+    const calendarElement: HTMLElement = fixture.nativeElement;
+    expect(calendarElement.querySelector('.current-photo img')?.getAttribute('src')).toBe(illustration.url);
+
+    const candidate = { id: 'calendar-photo', photo: { ...illustration, url: 'https://images.example.test/calendar.jpg' } };
+    api.selectAdminUnsplashPhoto.mockReturnValue(of(candidate.photo));
+    calendar.photoEditor()!.choosePhoto(candidate);
+    fixture.detectChanges();
+
+    expect(api.selectAdminUnsplashPhoto).toHaveBeenCalledWith(race.id, candidate.id);
+    expect(calendarElement.querySelector('.current-photo img')?.getAttribute('src')).toBe(candidate.photo.url);
+    expect(mail.photoResult()?.photo).toEqual(candidate.photo);
+    expect(refresh).toHaveBeenCalledWith(2025);
   });
 
   it('surfaces a Google Places failure and clears it on retry', () => {
     api.adminGooglePlacesPhotoPreviews
       .mockReturnValueOnce(throwError(() => new Error('Unavailable')))
       .mockReturnValueOnce(of([]));
-    const { componentInstance: mail } = selectRace();
+    const editor = selectRace().componentInstance.photoEditor()!;
 
-    mail.loadGooglePlacesPreviews();
-    expect(mail.googlePlacesError()).toBe(true);
-    expect(mail.googlePlacesLoading()).toBe(false);
-    mail.loadGooglePlacesPreviews();
-    expect(mail.googlePlacesError()).toBe(false);
-    expect(mail.googlePlacesPreviews()).toEqual([]);
+    editor.loadGooglePlacesPreviews();
+    expect(editor.googlePlacesError()).toBe(true);
+    expect(editor.googlePlacesLoading()).toBe(false);
+    editor.loadGooglePlacesPreviews();
+    expect(editor.googlePlacesError()).toBe(false);
+    expect(editor.googlePlacesPreviews()).toEqual([]);
   });
 });

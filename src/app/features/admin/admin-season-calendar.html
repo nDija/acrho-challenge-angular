@@ -1,0 +1,196 @@
+@if (seasons() === undefined) {
+  <p>{{ 'Chargement…' | t }}</p>
+} @else if (seasons() === null) {
+  <p role="alert">{{ 'Impossible de charger les saisons' | t }}</p>
+} @else if (!seasons()?.length) {
+  <p>{{ 'Aucune saison disponible' | t }}</p>
+} @else {
+  <div class="calendar-controls">
+    <label>
+      {{ 'Saison' | t }}
+      <select [ngModel]="selectedYear()" (ngModelChange)="selectYear($event)" [disabled]="saving()">
+        @for (season of seasons(); track season.year) {
+          <option [ngValue]="season.year">{{ season.year }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      {{ 'Course' | t }}
+      <select [ngModel]="raceId()" (ngModelChange)="selectRace($event)" [disabled]="saving() || !races()?.length">
+        <option [ngValue]="null">{{ 'Choisir une course' | t }}</option>
+        @for (race of races(); track race.id) {
+          <option [ngValue]="race.id">{{ race.raceDate | date:'shortDate':undefined:i18n.locale() }} · {{ race.name }}</option>
+        }
+      </select>
+    </label>
+    <button mat-flat-button type="button" (click)="addRace()" [disabled]="saving() || (!!draft() && raceId() === null)">
+      {{ 'Ajouter une course' | t }}
+    </button>
+  </div>
+
+  @if (draft(); as entry) {
+    <form class="race calendar-form" #form="ngForm" (ngSubmit)="save(entry)">
+      <label>{{ 'Nom de la course' | t }}
+        <input name="name" [(ngModel)]="entry.name" required maxlength="200" [disabled]="saving()" />
+      </label>
+      <label>{{ 'Date' | t }}
+        <input type="date" name="raceDate" [(ngModel)]="entry.raceDate" required
+               [min]="selectedYear() + '-01-01'" [max]="selectedYear() + '-12-31'" [disabled]="saving()" />
+      </label>
+      <label>{{ 'Lieu' | t }}
+        <input name="city" [(ngModel)]="entry.city" maxlength="100" [disabled]="saving()" />
+      </label>
+      <label class="calendar-notes">{{ 'Informations complémentaires' | t }}
+        <textarea name="calendarNotes" [(ngModel)]="entry.calendarNotes" rows="3" maxlength="5000"
+                  [disabled]="saving()"></textarea>
+      </label>
+      @if (entry.raceDate && !entry.raceDate.startsWith(selectedYear() + '-')) {
+        <p>{{ 'Choisissez une date dans la saison sélectionnée' | t }}</p>
+      }
+      <div class="calendar-controls">
+        <button mat-flat-button type="submit"
+                [disabled]="saving() || form.invalid || !entry.name.trim() || !entry.raceDate.startsWith(selectedYear() + '-')">
+          {{ 'Enregistrer' | t }}
+        </button>
+        <button mat-button type="button" (click)="resetRaceDraft()" [disabled]="saving()">
+          {{ 'Annuler' | t }}
+        </button>
+      </div>
+    </form>
+  }
+  @if (notice(); as message) {
+    <p role="status">{{ message | t }}</p>
+  }
+
+  @if (races() === undefined) {
+    <p>{{ 'Chargement…' | t }}</p>
+  } @else if (races() === null) {
+    <p role="alert">{{ 'Impossible de charger les courses.' | t }}</p>
+  } @else if (!races()?.length) {
+    <p>{{ 'Aucune course pour cette saison.' | t }}</p>
+  }
+
+  @if (selectedRace(); as selected) {
+    <section class="calendar-photo race" aria-labelledby="calendar-photo-title">
+      <h2 id="calendar-photo-title">{{ 'Photo de la course' | t }}</h2>
+      <app-admin-race-photo [race]="selected" [disabled]="savingCalendar()" [showCurrent]="true"
+                            idPrefix="calendar-photo" (photoSaved)="refreshPublicCalendar()" />
+    </section>
+  }
+
+  @if (raceId() !== null) {
+    <details class="practical-editor">
+      <summary>{{ 'Informations pratiques' | t }}</summary>
+      @if (practicalNotice(); as message) {
+        <p role="status">{{ message | t }}</p>
+      }
+      @if (raceDetails()) {
+        <form class="race practical-form" (ngSubmit)="savePracticalInfo()">
+          <div class="practical-fields">
+            @for (field of practicalFields; track field.key) {
+              <label [class.practical-field-wide]="field.wide">
+                {{ field.label | t }}
+                <textarea [name]="field.key" [rows]="field.wide ? 4 : 2" maxlength="5000" [disabled]="saving()"
+                          [ngModel]="practicalChanges()[field.key] ?? practicalValues()[field.key]"
+                          (ngModelChange)="editPracticalField(field.key, $event)"></textarea>
+              </label>
+            }
+          </div>
+          <div class="calendar-controls">
+            <button mat-flat-button type="submit" [disabled]="saving() || !hasPracticalChanges()">
+              {{ 'Enregistrer les informations pratiques' | t }}
+            </button>
+            <button mat-button type="button" (click)="resetPracticalInfo()" [disabled]="saving() || !hasPracticalChanges()">
+              {{ 'Annuler' | t }}
+            </button>
+          </div>
+        </form>
+      } @else if (raceDetails() === null) {
+        <p role="alert">{{ 'Impossible de charger les informations pratiques' | t }}</p>
+      } @else {
+        <p>{{ 'Chargement des détails…' | t }}</p>
+      }
+    </details>
+
+    <section aria-labelledby="calendar-routes-title">
+      <div class="calendar-controls">
+        <h2 id="calendar-routes-title">{{ 'Parcours' | t }}</h2>
+        <button mat-stroked-button type="button" (click)="editRoute()" [disabled]="saving() || !!routeDraft()">
+          {{ 'Ajouter un parcours' | t }}
+        </button>
+      </div>
+
+      @if (routeDraft(); as route) {
+        <form class="race calendar-form" #routeForm="ngForm" (ngSubmit)="saveRoute(route)">
+          <label>{{ 'Nom du parcours' | t }}
+            <input name="label" [(ngModel)]="route.label" required maxlength="100" [disabled]="saving()" />
+          </label>
+          <label>{{ 'Distance (km)' | t }}
+            <input type="number" name="distance" [(ngModel)]="route.distanceKm" required
+                   min="0.001" max="2147483.647" step="0.001" [disabled]="saving()" />
+          </label>
+          <label>{{ 'Heure de départ' | t }}
+            <input type="time" name="startTime" [(ngModel)]="route.startTime" step="1" [disabled]="saving()" />
+          </label>
+          <label>{{ 'Type de parcours' | t }}
+            <select name="type" [(ngModel)]="route.type" [disabled]="saving()">
+              <option value="RUN">{{ 'Course' | t }}</option>
+              <option value="WALK">{{ 'Marche' | t }}</option>
+              <option value="OTHER">{{ 'Autre' | t }}</option>
+            </select>
+          </label>
+          <label class="calendar-checkbox">
+            <input type="checkbox" name="challenge" [(ngModel)]="route.challenge" [disabled]="saving()" />
+            {{ 'Compte pour le challenge' | t }}
+          </label>
+          <label class="calendar-notes">{{ 'Lien OpenRunner' | t }}
+            <input type="url" name="openRunnerUrl" [(ngModel)]="route.openRunnerUrl"
+                   pattern="https?://.+" maxlength="5000" [disabled]="saving()" />
+          </label>
+          <div class="calendar-controls">
+            <button mat-flat-button type="submit"
+                    [disabled]="saving() || routeForm.invalid || !route.label.trim()">
+              {{ 'Enregistrer' | t }}
+            </button>
+            <button mat-button type="button" (click)="routeDraft.set(null); routeNotice.set(null)" [disabled]="saving()">
+              {{ 'Annuler' | t }}
+            </button>
+          </div>
+        </form>
+      }
+
+      @if (routeNotice(); as message) {
+        <p role="status">{{ message | t }}</p>
+      }
+
+      @if (routes() === undefined) {
+        <p>{{ 'Chargement des détails…' | t }}</p>
+      } @else if (routes() === null) {
+        <p role="alert">{{ 'Impossible de charger les parcours' | t }}</p>
+      } @else {
+        <ul class="races">
+          @for (route of routes(); track route.id) {
+            <li class="race">
+              <div>
+                <h3>{{ route.label }}</h3>
+                <div class="race-meta">
+                  @if (route.distanceM; as meters) { {{ meters / 1000 | number:'1.0-3':i18n.locale() }} km }
+                  @if (route.startTime; as start) { · {{ start.slice(0, 5) }} }
+                  @if (route.challenge) { · {{ 'Challenge' | t }} }
+                </div>
+                @if (route.openRunnerUrl; as link) {
+                  <a [href]="link" target="_blank" rel="noopener noreferrer">{{ 'Voir le parcours sur OpenRunner ↗' | t }}</a>
+                }
+              </div>
+              <button mat-button type="button" (click)="editRoute(route)" [disabled]="saving() || !!routeDraft()">
+                {{ 'Modifier' | t }}
+              </button>
+            </li>
+          } @empty {
+            <li>{{ 'Aucun parcours pour cette course' | t }}</li>
+          }
+        </ul>
+      }
+    </section>
+  }
+}

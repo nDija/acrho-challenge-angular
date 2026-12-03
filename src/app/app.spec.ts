@@ -261,7 +261,7 @@ describe('App', () => {
         parking: { introduction: 'Près du départ', items: ['Place centrale'], description: 'Accès libre' },
         contact: { title: 'Organisation', content: 'Club local', phoneNumber: 123 },
         refreshments: ['Eau', 'Fruits'],
-        route: { description: 'Un seul tour', openrunnerEmbedUrl: 'https://example.test/map' },
+        route: { description: 'Un seul tour' },
         empty: null,
       } },
     };
@@ -279,7 +279,6 @@ describe('App', () => {
       { key: 'refreshments', label: 'Ravitaillements', value: 'Eau\nFruits' },
     ]);
     expect(app.practicalRouteDescription).toBe('Un seul tour');
-    expect(app.openRunnerUrl).toBe('https://example.test/map');
 
     app.togglePlannedDetails(planned);
     expect(app.expandedRaceDetails).toBeUndefined();

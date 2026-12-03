@@ -23,6 +23,7 @@
 .practical-route-list>div { display:flex; flex-direction:column; gap:3px; padding:10px 12px; border-radius:9px; background:var(--acrho-soft); }
 .practical-route-list strong { color:var(--acrho-heading); font-size:12px; }
 .practical-route-list span,.no-practical-info { color:var(--acrho-muted); font-size:11px; }
+.practical-route-list a { align-self:start; color:var(--acrho-accent); font-size:11px; font-weight:700; }
 .inline-loading { display:flex; align-items:center; justify-content:center; gap:10px; min-height:64px; color:var(--acrho-muted); font-size:12px; }
 .practical-source { margin-top:14px; }
 @media(max-width:550px) { .practical-info-panel { padding:14px 12px; }.practical-info-grid,.practical-route-list { grid-template-columns:1fr; } }
