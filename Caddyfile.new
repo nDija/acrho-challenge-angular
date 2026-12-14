@@ -21,6 +21,8 @@ acrho.run {
         @hashed path_regexp hashed ^/[\w.-]+-[A-Z0-9]{8}\.(js|css)$
         header @hashed Cache-Control "public, max-age=31536000, immutable"
         header /index.html Cache-Control "no-cache"
+        header /maintenance.json Cache-Control "no-store"
+        header /maintenance.html Cache-Control "no-store"
         try_files {path} /index.html
         file_server
     }

@@ -18,6 +18,17 @@ La commande `npm run start:dev` charge automatiquement `proxy.local.conf.json` e
 
 Pour utiliser l’API du Pi sur `http://192.168.0.100:8080`, lancer `npm start`, qui charge `proxy.conf.json`.
 
+## Mode maintenance
+
+Modifiez `maintenance.json` à la racine du site déployé (`/srv/front/maintenance.json` dans le conteneur Caddy). En développement, utilisez `public/maintenance.json`.
+
+- Pour activer la maintenance, enregistrez `{ "enabled": true }`.
+- Pour rétablir le site, enregistrez `{ "enabled": false }`. Sur la page de maintenance, cliquez sur **Réessayer**.
+
+Après le premier déploiement de cette fonctionnalité, aucun nouveau build ni redémarrage du backend n’est nécessaire pour changer le réglage. Un déploiement qui remplace tout le dossier du site rétablit la valeur du fichier livré, désactivée par défaut.
+
+Le navigateur vérifie le fichier avant de démarrer Angular, puis toutes les minutes dans les onglets visibles et au retour sur un onglet. Une activation redirige aussi les administrateurs et peut interrompre une saisie. La page statique `maintenance.html` fonctionne sans API. Si le fichier JSON est absent, invalide ou inaccessible, le site démarre normalement. Le réglage concerne l’interface et laisse les accès directs à l’API inchangés.
+
 ## Tests et couverture SonarQube
 
 Lancer les tests Vitest en mode interactif avec `npm test`. Pour une exécution unique avec génération du rapport LCOV, lancer `npm run test:coverage`.
