@@ -71,8 +71,10 @@ describe('AcrhoApi', () => {
 
     api.runners('Jane').subscribe();
     expectRequest('GET', '/api/v1/runners', { q: 'Jane', page: '0', size: '20' }).flush({});
-    api.runners('Jane', 1, 10, true).subscribe();
+    api.runners('Jane', 1, 10, 'club').subscribe();
     expectRequest('GET', '/api/v1/runners', { q: 'Jane', page: '1', size: '10', includeClub: 'true' }).flush({});
+    api.runners('7', 0, 20, 'bib').subscribe();
+    expectRequest('GET', '/api/v1/runners', { q: '7', page: '0', size: '20', searchBib: 'true' }).flush({});
   });
 
   it('selects the regulation asset by language and requests raw Markdown', async () => {

@@ -1,0 +1,10 @@
+<dialog #siteInfo aria-labelledby="site-info-title" aria-describedby="site-info-description" class="site-info">
+  <h2 id="site-info-title">{{ 'À propos de ce site' | t }}</h2>
+  <p id="site-info-description">
+    {{ 'Ce site non officiel est une initiative personnelle. Il ne remplace pas le site officiel du challenge ACRHO.' | t }}
+  </p>
+  <a href="https://acrho.org/" target="_blank" rel="noopener">acrho.org</a>
+  <div class="site-info-actions">
+    <button type="button" (click)="siteInfo.close()">{{ 'Fermer' | t }}</button>
+  </div>
+</dialog>

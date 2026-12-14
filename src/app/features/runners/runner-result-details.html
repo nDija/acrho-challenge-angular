@@ -1,0 +1,14 @@
+@let row = entry();
+<section appScrollableResults class="runner-results-scroll" [attr.aria-label]="'Résultats' | t">
+  <dl>
+    <div><dt>{{ "Classement" | t }}</dt><dd>{{row.result.overallRank ?? '—'}}</dd></div>
+    <div><dt>{{ "Catégorie" | t }}</dt><dd>{{category()}}</dd></div>
+    <div><dt>{{ "Place cat." | t }}</dt><dd>{{row.result.categoryRank ?? '—'}}</dd></div>
+    <div><dt>{{ "Points" | t }}</dt><dd>{{row.result.points ?? '—'}}</dd></div>
+    <div><dt>{{ "Temps" | t }}</dt><dd>{{time()}}</dd></div>
+    <div><dt>{{ "Allure (min/km)" | t }}</dt><dd>{{pace() || '—'}}</dd></div>
+    <div><dt>{{ "Dossard" | t }}</dt><dd>{{row.result.bibNumber ?? '—'}}</dd></div>
+    <div><dt>{{ "Statut" | t }}</dt><dd>{{(row.result.status || '—') | t}}</dd></div>
+    @if (showBoosts()) { <div><dt>{{ "Boosts" | t }}</dt><dd>{{row.boostsReceived ?? 0}}</dd></div> }
+  </dl>
+</section>

@@ -4,6 +4,7 @@ import { map, Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 export interface StatisticsCount { label: string | null; count: number; }
+export type RunnerSearchMode = 'name' | 'club' | 'bib';
 export interface SeasonStatistics {
   bySeason: StatisticsCount[];
   byRace: StatisticsCount[];
@@ -344,8 +345,10 @@ export class AcrhoApi {
   runnerResults(id: number, year: number) {
     return this.http.get<RunnerResult[]>(this.apiUrl(`/api/v1/runners/${id}/results`), { params: { year } });
   }
-  runners(q: string, page = 0, size = 20, includeClub = false) {
-    return this.http.get<Page<Runner>>(this.apiUrl('/api/v1/runners'), { params: { q, page, size, ...(includeClub ? { includeClub } : {}) } });
+  runners(q: string, page = 0, size = 20, mode: RunnerSearchMode = 'name') {
+    const params = { q, page, size, ...(mode === 'club' ? { includeClub: true } : {}),
+      ...(mode === 'bib' ? { searchBib: true } : {}) };
+    return this.http.get<Page<Runner>>(this.apiUrl('/api/v1/runners'), { params });
   }
 }
 

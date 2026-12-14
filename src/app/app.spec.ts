@@ -168,7 +168,7 @@ describe('App', () => {
     await vi.advanceTimersByTimeAsync(299);
     expect(api.runners).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
-    expect(api.runners).toHaveBeenCalledWith('RC Tournai', 0, 20, true);
+    expect(api.runners).toHaveBeenCalledWith('RC Tournai', 0, 20, 'club');
 
     app.runnerQuery = '';
     app.onRunnerQueryChange();
@@ -185,7 +185,7 @@ describe('App', () => {
     app.runnerQuery = 'Martin';
 
     app.findRunners(1);
-    expect(api.runners).toHaveBeenCalledWith('Martin', 1, 20, false);
+    expect(api.runners).toHaveBeenCalledWith('Martin', 1, 20, 'name');
     expect(app.runners).toEqual([runner]);
     expect(app.runnerTotal).toBe(21);
     expect(app.runnerPage).toBe(1);

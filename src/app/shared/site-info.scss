@@ -1,0 +1,25 @@
+.site-info {
+  width: min(32rem, calc(100% - 2rem));
+  padding: 1.5rem;
+  border: 1px solid var(--acrho-border);
+  border-radius: 14px;
+  background: var(--acrho-surface, #fff);
+  color: var(--acrho-text);
+}
+
+.site-info::backdrop { background: rgb(0 0 0 / 55%); }
+.site-info h2 { margin: 0; color: var(--acrho-heading); }
+.site-info p { line-height: 1.6; }
+.site-info a { color: var(--acrho-accent-dark); }
+.site-info-actions { display: flex; justify-content: flex-end; margin-top: 1rem; }
+
+button {
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 2rem;
+  color: var(--acrho-accent-dark);
+  cursor: pointer;
+  font-weight: 600;
+  padding: .65rem 1.4rem;
+}
+button:hover { background: var(--acrho-soft); }
