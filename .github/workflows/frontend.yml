@@ -21,10 +21,10 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
@@ -50,5 +50,5 @@ jobs:
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             -t "$image:$GITHUB_SHA" -t "$image:latest" dist/acrho-challenge-angular/browser
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker push "$image:$GITHUB_SHA"
-          docker push "$image:latest"
+          docker push --platform linux/arm64 "$image:$GITHUB_SHA"
+          docker push --platform linux/arm64 "$image:latest"
