@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for a new acrho.run frontend every five minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=5min
+Unit=acrho-front.service
+
+[Install]
+WantedBy=timers.target

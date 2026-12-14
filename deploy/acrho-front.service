@@ -1,0 +1,13 @@
+[Unit]
+Description=Update acrho.run static files from GHCR
+After=network-online.target docker.service
+RequiresMountsFor=/mnt/datas
+ConditionPathIsMountPoint=/mnt/datas
+
+[Service]
+Type=oneshot
+User=dijax
+WorkingDirectory=/mnt/datas/services/acrho-challenge
+ExecStart=/usr/local/bin/acrho-front-update
+TimeoutStartSec=5min
+UMask=0022

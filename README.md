@@ -42,74 +42,23 @@ npx --yes @sonar/scan
 
 Le fichier `sonar-project.properties` indique au scanner quel rapport importer et identifie les fichiers `*.spec.ts` comme des tests. Les tests du service météo utilisent des réponses HTTP simulées.
 
-## Publication sur GitHub Pages (obsolète)
+## Déploiement sur le PiLab
 
-> **Obsolète.** Depuis la suppression de la configuration CORS de l'API, ce front ne peut plus fonctionner sur
-> GitHub Pages (autre origine que l'API, cookie de session et jeton XSRF inutilisables). Le front est désormais servi
-> par Caddy, avec l'API, sur `https://acrho.run` (voir `Caddyfile.new`). Cette section n'est gardée
-> que pour mémoire ; `deploy:pages` peut être retiré de `package.json`.
+GitHub Actions teste et compile les pull requests. Sur `main`, après validation, le workflow publie les fichiers statiques dans `ghcr.io/ndija/acrho-challenge-angular` avec les tags `latest` et le SHA du commit. Le Pi vérifie le registre toutes les cinq minutes. Aucun port SSH public ni secret de connexion au Pi dans GitHub Actions n’est nécessaire.
 
-Le dépôt `nDija/acrho-challenge-angular` publie le frontend à l'adresse
-<https://ndija.github.io/acrho-challenge-angular/>. La commande `ng deploy` construit l'application puis pousse
-les fichiers statiques dans la branche `gh-pages`.
+### Installation initiale
 
-### Préparer SSH sous Windows
+1. Vérifier la réussite du workflow **Frontend**. Depuis le compte `dijax` du Pi, vérifier que Docker peut lire le paquet. Si le paquet est privé, utiliser une connexion à GHCR disposant de `read:packages` pour ce compte.
+2. Vérifier le montage de `/mnt/datas`, les droits d’écriture dans `/mnt/datas/services/acrho-challenge` et `front/`, Python 3.9 ou supérieur, Docker ARM64, systemd et sudo. Sauvegarder le dossier existant.
+3. Vérifier le mode de maintenance avant installation. Si `front/maintenance.json` existe déjà, il est conservé. Sinon la première installation utilise la valeur du build, activée en v1.2.3. Pour éviter la maintenance initiale, créer le fichier sur le Pi avec `{"enabled":false}` avant installation.
+4. Depuis la racine du dépôt dans PowerShell, exécuter `./deploy/install.ps1`. Le script utilise SSH et SCP vers `dijax@192.168.0.100`, installe le service, déploie immédiatement et active le minuteur. Répéter cette étape si les scripts du Pi changent.
 
-GitHub doit connaître la clé publique correspondant à la clé privée locale. Dans les paramètres GitHub, ajoute
-le contenu du fichier public (`id_ed25519.pub`, par exemple) à **Settings → SSH and GPG keys**.
+### Exploitation
 
-Si `ssh-add -l` répond `Error connecting to agent`, démarrer le service OpenSSH depuis PowerShell lancé en
-administrateur :
-
-```powershell
-Set-Service ssh-agent -StartupType Manual
-Start-Service ssh-agent
-```
-
-Puis dans le terminal de travail, charger la clé privée et vérifier la connexion :
-
-```powershell
-ssh-add "$env:USERPROFILE\.ssh\id_ed25519"
-ssh -T git@github.com
-```
-
-Le message `Hi nDija!` confirme l'authentification. Si la clé porte un autre nom, remplacer `id_ed25519`.
-Le fichier sans extension est la clé privée : ne le partage jamais. Seul le fichier `.pub` est ajouté à GitHub.
-
-### Construire et publier
-
-Dans PowerShell, depuis le dossier du projet :
-
-```powershell
-$env:GIT_SSH_COMMAND = 'C:/Windows/System32/OpenSSH/ssh.exe'
-npm run deploy:pages
-```
-
-Le chemin OpenSSH utilise des `/` afin que Git le transmette correctement à son shell. La commande `ng deploy`
-construit avec la configuration Angular `production` puis publie les fichiers dans `gh-pages`.
-
-### Configurer la source GitHub Pages
-
-Dans le dépôt GitHub, ouvrir **Settings → Pages** et choisir :
-
-- **Source** : `Deploy from a branch`
-- **Branch** : `gh-pages`
-- **Folder** : `/(root)`
-
-Si GitHub affiche le README au lieu de l'application, vérifier que Pages publie bien `gh-pages` et non `main`.
-Après le premier réglage, attendre la fin du workflow Pages avant d'ouvrir le lien.
-
-Les avertissements de budgets Angular (taille du bundle ou de `app.scss`) ne bloquent pas le déploiement tant
-qu'ils restent sous les seuils d'erreur.
-
-### API en production
-
-GitHub Pages héberge uniquement les fichiers statiques : il ne relaie pas les requêtes `/api` vers Spring.
-La configuration locale utilise des chemins `/api/...` et le proxy défini dans `proxy.conf.json`. La configuration
-`production` remplace l'URL de base par `https://acrho.run`. Depuis la mise en place de Caddy (même origine pour le front et l'API), il n'y a plus de CORS : l'ancienne
-autorisation de l'origine
-`https://ndija.github.io` a été supprimée côté API. Caddy ajoute aussi les en-têtes de sécurité (HSTS,
-`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`).
+- Journal sur le Pi via `journalctl -u acrho-front.service -n 40`.
+- Mise à jour immédiate via `sudo systemctl start acrho-front.service`.
+- Retour arrière depuis le compte `dijax` via `sudo systemctl stop acrho-front.timer`, puis `/usr/local/bin/acrho-front-update SHA_COMPLET` en remplaçant le dernier argument par le SHA d’un build publié. Relancer le minuteur avec `sudo systemctl start acrho-front.timer` quand la version courante est prête.
+- Le script extrait les fichiers sans démarrer le conteneur, vérifie les empreintes Angular, remplace les fichiers individuellement et publie index.html puis ngsw.json en dernier. Les anciens fichiers restent disponibles pour les onglets ouverts. Surveiller périodiquement l’espace occupé par les fichiers et les images Docker.
 
 ## Angular Material
 
