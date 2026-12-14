@@ -172,26 +172,6 @@
 .runner-history-card { padding:0; overflow:hidden; border:1px solid var(--acrho-border); border-radius:12px; background:#fff; }
 .runner-history-card h3 { margin:0 0 8px; color:var(--acrho-heading); }
 .runner-history-card p { margin:5px 0; color:var(--acrho-muted); font-size:13px; }
-.runner-results-scroll { margin-top:20px; padding-bottom:4px; overflow-x:auto; }
-.runner-results-scroll:focus-visible { outline:2px solid var(--acrho-accent-dark); outline-offset:2px; }
-.runner-history-card dl { display:flex; gap:16px; margin:0; width:max-content; min-width:100%; }
-.runner-history-card dl > div { flex:1 0 auto; white-space:nowrap; }
-.runner-history-card dt { color:var(--acrho-muted); font-size:12px; }
-.runner-history-card dd { margin:6px 0 0; color:var(--acrho-heading); font-size:14px; font-weight:700; }
-@media (max-width: 640px) {
-  .runner-results-scroll { margin-top:16px; padding-bottom:0; overflow:visible; }
-  .runner-history-card dl {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px 8px;
-    width: auto;
-  }
-  .runner-history-card dl > div {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-}
-
 .result-card-link { width:100%; text-align:left; font:inherit; color:inherit; cursor:pointer; }
 .result-card-shell:has(.result-card-link:hover) { border-color:var(--acrho-accent); }
 .result-card-link:focus-visible { outline:2px solid var(--acrho-accent); outline-offset:3px; }
@@ -211,6 +191,7 @@
 @media(max-width:550px) { .runner-profile-heading { gap:12px; }.runner-profile-avatar { width:56px; height:56px; font-size:18px; } }
 
 .runner-profile-info h1 { margin-top:0; }
+.runner-profile-bib { font-size:.65em; font-weight:600; white-space:nowrap; }
 
 .favorite-card { display:flex; align-items:center; gap:8px; padding-right:12px; border:1px solid var(--acrho-border); border-radius:12px; background:#fff; }
 .favorite-card .runner-card { flex:1; min-width:0; border:0; background:transparent; }
@@ -247,50 +228,18 @@
 
 .race-hero-credit-slot { grid-area: 1 / 2; align-self: start; }
 
-.site-info {
-  width: min(32rem, calc(100% - 2rem));
-  padding: 1.5rem;
-  border: 1px solid var(--acrho-border);
-  border-radius: 14px;
-  background: var(--acrho-surface, #fff);
-  color: var(--acrho-text);
-}
-
-.site-info::backdrop { background: rgb(0 0 0 / 55%); }
-.site-info h2 { margin: 0; color: var(--acrho-heading); }
-.site-info p { line-height: 1.6; }
-.site-info a { color: var(--acrho-accent-dark); }
-.site-info-actions { display: flex; justify-content: flex-end; margin-top: 1rem; }
-
-.calendar-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: .5rem;
-  margin-top: .85rem;
-}
-
-.bug-report-button {
-  display: inline-flex;
-  align-items: center;
-  gap: .5rem;
-  padding: .5rem .85rem;
-  border-radius: .65rem;
-  background: #b42318;
-  color: #fff;
-  border: 0;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.bug-report-button mat-icon { color: inherit; }
-.bug-report-button:hover { background: #912018; text-decoration: underline; }
-.bug-report-button:focus-visible { outline: 2px solid var(--acrho-accent-dark); outline-offset: 2px; }
-
-@media (max-width: 640px) {
-  .bug-report-button { min-width: 44px; min-height: 44px; justify-content: center; padding: 0; }
-  .bug-report-label,
-  .bug-report-chevron { display: none; }
-}
-
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+:where(.action-button) {
+  display: inline-grid;
+  place-items: center;
+  min-width: 40px;
+  min-height: 40px;
+  border: none;
+  border-radius: 2rem;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  &:hover:enabled { background: var(--acrho-soft); }
+  &:disabled { cursor: default; opacity: .55; }
+}

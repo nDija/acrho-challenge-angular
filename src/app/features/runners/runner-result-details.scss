@@ -1,0 +1,20 @@
+:host { display: block; min-width: 0; }
+.runner-results-scroll { margin-top:20px; padding-bottom:4px; overflow-x:auto; }
+.runner-results-scroll:focus-visible { outline:2px solid var(--acrho-accent-dark); outline-offset:2px; }
+dl { display:flex; gap:16px; margin:0; width:max-content; min-width:100%; }
+dl > div { flex:1 0 auto; white-space:nowrap; }
+dt { color:var(--acrho-muted); font-size:12px; }
+dd { margin:6px 0 0; color:var(--acrho-heading); font-size:14px; font-weight:700; }
+@media (max-width: 640px) {
+  .runner-results-scroll { margin-top:16px; padding-bottom:0; overflow:visible; }
+  dl {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 8px;
+    width: auto;
+  }
+  dl > div {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

@@ -1,13 +1,4 @@
-<dialog #siteInfo aria-labelledby="site-info-title" aria-describedby="site-info-description" class="site-info">
-  <h2 id="site-info-title">{{ 'À propos de ce site' | t }}</h2>
-  <p id="site-info-description">
-    {{ 'Ce site non officiel est une initiative personnelle. Il ne remplace pas le site officiel du challenge ACRHO.' | t }}
-  </p>
-  <a href="https://acrho.org/" target="_blank" rel="noopener">acrho.org</a>
-  <div class="site-info-actions">
-    <button mat-stroked-button type="button" (click)="siteInfo.close()">{{ 'Fermer' | t }}</button>
-  </div>
-</dialog>
+<app-site-info #siteInfo />
 
 <ng-template #headerActions>
   @if (me) { <button class="avatar profile-button" type="button" (click)="openLinkedRunner()" [disabled]="openingLinkedRunner || deletingAccount || runnerLinkSaving" [title]="me.runnerId ? (&quot;Mes résultats&quot; | t) : (&quot;Lier mon compte à un coureur&quot; | t)" [attr.aria-label]="me.runnerId ? (&quot;Mes résultats&quot; | t) : (&quot;Lier mon compte à un coureur&quot; | t)">@if (me.pictureUrl && !avatarFailed) { <img [src]="me.pictureUrl" alt="" referrerpolicy="no-referrer" (error)="avatarFailed = true"> } @else { {{initials}} }</button> }
@@ -70,26 +61,7 @@
     <section class="content">
       @if (activeView === 'calendar' && !selectedRace) {
         <div class="page-heading"><div><div class="eyebrow">{{ "VOTRE CALENDRIER DE RUNNING" | t }}</div><h1>{{ "La saison," | t }} <em>{{ "en mouvement." | t }}</em></h1><p>{{ "Retrouvez les courses et résultats du challenge ACRHO." | t }}</p>
-          <div class="calendar-actions">
-            <app-ko-fi-button />
-            <button class="bug-report-button" type="button" [matMenuTriggerFor]="reportMenu"
-                    [attr.aria-label]="'Signaler un problème' | t">
-              <mat-icon aria-hidden="true">bug_report</mat-icon>
-              <span class="bug-report-label">{{ 'Signaler un problème' | t }}</span>
-              <mat-icon class="bug-report-chevron" aria-hidden="true">expand_more</mat-icon>
-            </button>
-            <mat-menu #reportMenu="matMenu" class="report-menu">
-              <a mat-menu-item href="https://github.com/Acrho-Run/acrho-bugs/issues/new?template=bug_report.yml" target="_blank" rel="noopener">
-                {{ 'Signaler un bug' | t }}
-              </a>
-              <a mat-menu-item href="https://github.com/Acrho-Run/acrho-bugs/issues/new?template=classement_points.yml" target="_blank" rel="noopener">
-                {{ 'Classement et points' | t }}
-              </a>
-              <a mat-menu-item href="https://github.com/Acrho-Run/acrho-bugs/issues/new?template=identite_coureur.yml" target="_blank" rel="noopener">
-                {{ 'Identité du coureur' | t }}
-              </a>
-            </mat-menu>
-          </div>
+          @defer { <app-calendar-actions /> }
         </div>
           <label class="season-select season-field">
             <span>{{ "Saison" | t }}</span>
@@ -151,7 +123,7 @@
         <div class="section-head"><div><div class="eyebrow">{{ "PARCOURS" | t }}</div><h2>{{ "Choisissez votre distance" | t }}</h2></div></div>
         <div class="route-cards">@for (route of selectedRace.routes; track route.id) { <button class="route-card" (click)="loadResults(route.id)"><span class="route-type">{{(route.challenge ? 'CHALLENGE' : (route.type || 'COURSE')) | t}}</span><b>{{route.label}}</b><div class="route-details"><span>{{route.distanceM ? (route.distanceM / 1000 | number:'1.1-1':i18n.locale()) + ' km' : ("Distance à confirmer" | t)}}</span>@if (route.startTime) { <span class="route-start"><mat-icon>schedule</mat-icon>{{ "Départ" | t }} {{route.startTime.slice(0, 5)}}</span> }</div></button> }</div>
         <div class="section-head result-heading"><div><div class="eyebrow">{{ "CLASSEMENT" | t }}</div><h2>{{ "Résultats" | t }} <span>({{resultTotal}})</span></h2></div></div>
-        <div class="filter-toolbar"><button class="filter-toggle" type="button" [attr.aria-expanded]="showResultFilters" aria-controls="results-filter-panel" (click)="showResultFilters = !showResultFilters"><mat-icon>tune</mat-icon><span>{{ "Filtres de recherche" | t }}</span><mat-icon class="filter-chevron">{{showResultFilters ? 'expand_less' : 'expand_more'}}</mat-icon></button><button mat-icon-button class="clear-filters" type="button" [attr.aria-label]="&quot;Effacer les filtres&quot; | t" [title]="&quot;Effacer les filtres&quot; | t" (click)="clearResultFilters()"><mat-icon>delete</mat-icon></button></div>
+        <div class="filter-toolbar"><button class="filter-toggle" type="button" [attr.aria-expanded]="showResultFilters" aria-controls="results-filter-panel" (click)="showResultFilters = !showResultFilters"><mat-icon>tune</mat-icon><span>{{ "Filtres de recherche" | t }}</span><mat-icon class="filter-chevron">{{showResultFilters ? 'expand_less' : 'expand_more'}}</mat-icon></button><button class="clear-filters action-button" type="button" [attr.aria-label]="&quot;Effacer les filtres&quot; | t" [title]="&quot;Effacer les filtres&quot; | t" (click)="clearResultFilters()"><mat-icon>delete</mat-icon></button></div>
         @if (showResultFilters) { <div class="filter-panel" id="results-filter-panel">@defer (on immediate) { <app-result-filters [context]="this" /> }</div> }
         @if (loading) { <div class="loading"><mat-spinner diameter="34"></mat-spinner></div> }
         <app-race-boosts #boosts="raceBoosts" [raceId]="selectedRace.status === 'PUBLISHED' ? selectedRace.id : null"
@@ -167,7 +139,7 @@
                     @if (count !== undefined || sent) {
                       @if (result.runner.id !== me?.runnerId) {
                         @let action = (sent ? 'Retirer le Boost' : 'Envoyer un Boost') | t;
-                        <button mat-icon-button type="button" class="boost-button" [disabled]="!boosts.canToggle(result.runner.id)"
+                        <button type="button" class="boost-button action-button" [disabled]="!boosts.canToggle(result.runner.id)"
                                 [attr.aria-pressed]="sent" [title]="action"
                                 [attr.aria-label]="action + ' · ' + result.runner.firstName + ' ' + result.runner.lastName"
                                 (click)="boosts.toggle(result.runner.id)">
@@ -196,8 +168,16 @@
         @if (selectedRunner; as runner) {
           <button class="back-link" type="button" (click)="closeRunner()"><mat-icon>arrow_back</mat-icon> {{ "Retour aux coureurs" | t }}</button>
           <div class="page-heading">
-            <div class="runner-profile-heading runner-profile-banner" [attr.data-banner-color]="runner.bannerColor || 'blue'"><div class="runner-avatar runner-profile-avatar">@if (runner.pictureUrl && !failedRunnerPictures.has(runner.pictureUrl)) { <img [src]="runner.pictureUrl" alt="" referrerpolicy="no-referrer" (error)="failedRunnerPictures.add(runner.pictureUrl)"> } @else { {{runner.firstName?.[0]}}{{runner.lastName?.[0]}} }</div><div class="runner-profile-info"><h1>{{runner.firstName}} {{runner.lastName}}</h1><div class="runner-meta-row"><div><p>{{(runner.club | clubName) || ("Indépendant" | t)}}</p>@if (runner.category) { <p>{{categoryLabel(runner.category)}} ({{runner.categoryYear}})</p> }
-              </div><button mat-icon-button class="favorite-toggle" [class.is-favorite]="isFavorite(runner.id)" type="button" [disabled]="favoritesLoading || !!favoritesError || savingFavorites.has(runner.id)" [attr.aria-pressed]="isFavorite(runner.id)" [attr.aria-label]="isFavorite(runner.id) ? (&quot;Retirer des favoris&quot; | t) : (&quot;Ajouter aux favoris&quot; | t)" [title]="isFavorite(runner.id) ? (&quot;Retirer des favoris&quot; | t) : (&quot;Ajouter aux favoris&quot; | t)" (click)="toggleFavorite(runner)"><mat-icon>{{isFavorite(runner.id) ? 'favorite' : 'favorite_border'}}</mat-icon></button></div></div>
+            <div class="runner-profile-heading runner-profile-banner" [attr.data-banner-color]="runner.bannerColor || 'blue'"><div class="runner-avatar runner-profile-avatar">@if (runner.pictureUrl && !failedRunnerPictures.has(runner.pictureUrl)) { <img [src]="runner.pictureUrl" alt="" referrerpolicy="no-referrer" (error)="failedRunnerPictures.add(runner.pictureUrl)"> } @else { {{runner.firstName?.[0]}}{{runner.lastName?.[0]}} }</div><div class="runner-profile-info">
+              <h1>
+                {{runner.firstName}} {{runner.lastName}}
+                @let bib = runnerBibNumber;
+                @if (bib != null) {
+                  <span class="runner-profile-bib"><span class="visually-hidden">{{ 'Dossard' | t }} </span>({{bib}})</span>
+                }
+              </h1>
+              <div class="runner-meta-row"><div><p>{{(runner.club | clubName) || ("Indépendant" | t)}}</p>@if (runner.category) { <p>{{categoryLabel(runner.category)}} ({{runner.categoryYear}})</p> }
+              </div><button class="favorite-toggle action-button" [class.is-favorite]="isFavorite(runner.id)" type="button" [disabled]="favoritesLoading || !!favoritesError || savingFavorites.has(runner.id)" [attr.aria-pressed]="isFavorite(runner.id)" [attr.aria-label]="isFavorite(runner.id) ? (&quot;Retirer des favoris&quot; | t) : (&quot;Ajouter aux favoris&quot; | t)" [title]="isFavorite(runner.id) ? (&quot;Retirer des favoris&quot; | t) : (&quot;Ajouter aux favoris&quot; | t)" (click)="toggleFavorite(runner)"><mat-icon>{{isFavorite(runner.id) ? 'favorite' : 'favorite_border'}}</mat-icon></button></div></div>
               @if (runnerYear && !runnerDetailError) {
                 @let boostTotal = runnerDetailLoading ? '…' : (runnerSeasonBoosts | number:'1.0-0':i18n.locale());
                 <div class="runner-season-boosts"
@@ -209,7 +189,7 @@
             </div>
           </div>
 
-          @if (favoritesError) { <div class="error-banner" role="alert">{{favoritesError | t}}<button mat-button type="button" (click)="loadFavorites()">{{ "Réessayer" | t }}</button></div> }
+          @if (favoritesError) { <div class="error-banner" role="alert">{{favoritesError | t}}<button class="action-button" type="button" (click)="loadFavorites()">{{ "Réessayer" | t }}</button></div> }
           @let vdotSeasonId = runnerVdotSeasonId;
           <div class="runner-season-summary">
             <article class="stat-card runner-season-card">
@@ -265,7 +245,7 @@
           }
           <div class="section-head"><h2>{{ "Résultats" | t }} {{runnerYear}} @if (!runnerDetailLoading && !runnerDetailError) { <span>({{runnerResults.length}})</span> }</h2></div>
           @if (runnerDetailLoading) { <div class="loading"><mat-spinner diameter="34"></mat-spinner></div> }
-          @if (runnerDetailError) { <div class="error-banner" role="alert">{{runnerDetailError | t}}<button mat-button type="button" (click)="loadRunnerResults()">{{ "Réessayer" | t }}</button></div> }
+          @if (runnerDetailError) { <div class="error-banner" role="alert">{{runnerDetailError | t}}<button class="action-button" type="button" (click)="loadRunnerResults()">{{ "Réessayer" | t }}</button></div> }
           @if (!runnerDetailLoading && !runnerDetailError && !runnerResults.length) { <div class="empty">{{ "Aucun résultat publié pour ce coureur." | t }}</div> }
           <div class="runner-history">
             @for (entry of runnerResults; track entry.routeId) {
@@ -276,7 +256,7 @@
                        (entry.boostedByViewer || entry.result.status === 'FINISHED' || entry.result.status === 'DNF')) {
                     @let key = runner.id + ':' + entry.raceId;
                     @let action = (entry.boostedByViewer ? 'Retirer le Boost' : 'Envoyer un Boost') | t;
-                    <button mat-icon-button type="button" class="boost-button"
+                    <button type="button" class="boost-button action-button"
                             [disabled]="pendingRunnerBoosts.has(key)" [attr.aria-pressed]="entry.boostedByViewer"
                             [attr.aria-label]="action + ' · ' + entry.raceName" [title]="action"
                             (click)="toggleRunnerBoost(entry, runner.id)">
@@ -288,9 +268,10 @@
                   <div class="error-banner" role="alert">{{ 'Impossible de mettre à jour les Boosts.' | t }}</div>
                 }
                 <div class="runner-history-body"><div><p>{{entry.raceDate | date:'dd MMMM yyyy':undefined:i18n.locale()}}@if (entry.city) { · {{entry.city}} }</p><p>{{entry.routeLabel}}@if (entry.distanceM) { · {{entry.distanceM / 1000 | number:'1.0-2':i18n.locale()}} km }</p></div>
-                <section appScrollableResults class="runner-results-scroll" [attr.aria-label]="'Résultats' | t">
-                  <dl><div><dt>{{ "Classement" | t }}</dt><dd>{{entry.result.overallRank ?? '—'}}</dd></div><div><dt>{{ "Catégorie" | t }}</dt><dd>{{categoryLabel(entry.result.category)}}</dd></div><div><dt>{{ "Place cat." | t }}</dt><dd>{{entry.result.categoryRank ?? '—'}}</dd></div><div><dt>{{ "Points" | t }}</dt><dd>{{entry.result.points ?? '—'}}</dd></div><div><dt>{{ "Temps" | t }}</dt><dd>{{displayTime(entry.result.time)}}</dd></div><div><dt>{{ "Allure (min/km)" | t }}</dt><dd>{{pacePerKm(entry.result, entry.distanceM) || '—'}}</dd></div><div><dt>{{ "Dossard" | t }}</dt><dd>{{entry.result.bibNumber ?? '—'}}</dd></div><div><dt>{{ "Statut" | t }}</dt><dd>{{(entry.result.status || '—') | t}}</dd></div> @if ($index === 0 || runnerResults[$index - 1].raceId !== entry.raceId) { <div><dt>{{ "Boosts" | t }}</dt><dd>{{entry.boostsReceived ?? 0}}</dd></div> }</dl>
-                </section>
+                <app-runner-result-details
+                  [entry]="entry" [category]="categoryLabel(entry.result.category)"
+                  [time]="displayTime(entry.result.time)" [pace]="pacePerKm(entry.result, entry.distanceM) || '—'"
+                  [showBoosts]="$index === 0 || runnerResults[$index - 1].raceId !== entry.raceId" />
                 </div>
               </article>
             }
@@ -316,7 +297,7 @@
         }
       }
       @if (activeView === 'stats') {
-        <app-season-stats [seasons]="seasons" [year]="selectedYear" />
+        @defer (on immediate) { <app-season-stats [seasons]="seasons" [year]="selectedYear" /> }
       }
 
       @if (activeView === 'credits') {
@@ -348,10 +329,10 @@
         <div class="page-heading"><div><h1>{{ "Mes favoris" | t }}</h1><p>{{ "Retrouve les coureurs que tu suis." | t }}</p></div></div>
         @if (me) {
           @if (favoritesLoading) { <div class="loading"><mat-spinner diameter="34"></mat-spinner></div> }
-          @if (favoritesError) { <div class="error-banner" role="alert">{{favoritesError | t}}<button mat-button type="button" (click)="loadFavorites()">{{ "Réessayer" | t }}</button></div> }
+          @if (favoritesError) { <div class="error-banner" role="alert">{{favoritesError | t}}<button class="action-button" type="button" (click)="loadFavorites()">{{ "Réessayer" | t }}</button></div> }
           @if (!favoritesLoading && !favoritesError && !favorites.length) { <div class="empty">{{ "Aucun favori pour le moment. Ouvre une fiche coureur et clique sur le cœur pour l’ajouter aux favoris." | t }}</div> }
           <div class="runner-grid">@for (runner of favorites; track runner.id) {
-            <article class="favorite-card"><button class="runner-card runner-card-link" type="button" (click)="openRunner(runner)"><div class="runner-avatar">@if (runner.pictureUrl && !failedRunnerPictures.has(runner.pictureUrl)) { <img [src]="runner.pictureUrl" alt="" loading="lazy" referrerpolicy="no-referrer" (error)="failedRunnerPictures.add(runner.pictureUrl)"> } @else { {{runner.firstName?.[0]}}{{runner.lastName?.[0]}} }</div><div><b>{{runner.firstName}} {{runner.lastName}}</b><span>{{(runner.club | clubName) || ("Indépendant" | t)}}</span>@if (runner.category) { <small>{{categoryLabel(runner.category)}} · {{runner.categoryYear}}</small> }</div></button><button mat-icon-button class="favorite-remove" type="button" [title]="&quot;Retirer des favoris&quot; | t" [disabled]="favoritesLoading || !!favoritesError || savingFavorites.has(runner.id)" (click)="toggleFavorite(runner)" [attr.aria-label]="(&quot;Retirer &quot; | t) + runner.firstName + ' ' + runner.lastName + (&quot; des favoris&quot; | t)"><mat-icon>delete</mat-icon></button></article>
+            <article class="favorite-card"><button class="runner-card runner-card-link" type="button" (click)="openRunner(runner)"><div class="runner-avatar">@if (runner.pictureUrl && !failedRunnerPictures.has(runner.pictureUrl)) { <img [src]="runner.pictureUrl" alt="" loading="lazy" referrerpolicy="no-referrer" (error)="failedRunnerPictures.add(runner.pictureUrl)"> } @else { {{runner.firstName?.[0]}}{{runner.lastName?.[0]}} }</div><div><b>{{runner.firstName}} {{runner.lastName}}</b><span>{{(runner.club | clubName) || ("Indépendant" | t)}}</span>@if (runner.category) { <small>{{categoryLabel(runner.category)}} · {{runner.categoryYear}}</small> }</div></button><button class="favorite-remove action-button" type="button" [title]="&quot;Retirer des favoris&quot; | t" [disabled]="favoritesLoading || !!favoritesError || savingFavorites.has(runner.id)" (click)="toggleFavorite(runner)" [attr.aria-label]="(&quot;Retirer &quot; | t) + runner.firstName + ' ' + runner.lastName + (&quot; des favoris&quot; | t)"><mat-icon>delete</mat-icon></button></article>
           }</div>
           <section aria-labelledby="favorite-suggestions-heading">
             <h2 id="favorite-suggestions-heading">{{ "Suggestions de ton club" | t }}</h2>
@@ -376,7 +357,7 @@
                         </div>
                         <div><b>{{ runner.firstName }} {{ runner.lastName }}</b><span>{{ runner.club | clubName }}</span></div>
                       </button>
-                      <button mat-icon-button class="favorite-remove" type="button" [title]="'Ajouter aux favoris' | t"
+                      <button class="favorite-remove action-button" type="button" [title]="'Ajouter aux favoris' | t"
                               [attr.aria-label]="('Ajouter aux favoris' | t) + ' · ' + runner.firstName + ' ' + runner.lastName"
                               [disabled]="favoritesLoading || !!favoritesError || savingFavorites.has(runner.id)"
                               (click)="toggleFavorite(runner)"><mat-icon>favorite_border</mat-icon></button>

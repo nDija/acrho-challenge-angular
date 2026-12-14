@@ -1,6 +1,7 @@
+import { SiteInfo } from './shared/site-info';
 import { PlannedRaceDetails } from './features/races/planned-race-details';
 import { formatPracticalValue, PRACTICAL_SECTION_LABELS } from './features/races/race-practical-info';
-import { KoFiButton } from './shared/ko-fi-button';
+import { CalendarActions } from './shared/calendar-actions';
 import { Administration } from './features/admin/administration';
 import { Paginator } from './shared/paginator';
 import { RacePhotoCredit } from './features/races/race-photo-credit';
@@ -19,7 +20,7 @@ import { RaceRegistration } from './features/races/race-registration';
 import { RaceWeather } from './features/races/race-weather';
 import { LanguageService } from './core/i18n/language.service';
 import { RunnerRankHistory } from './features/runners/runner-rank-history';
-import { ScrollableResults } from './shared/scrollable-results';
+import { RunnerResultDetails } from './features/runners/runner-result-details';
 import { RunnerStandingCard } from './features/runners/runner-standing-card';
 import { RankedRunnerAvatar } from './features/standings/ranked-runner-avatar';
 import { RunnerVdotChart } from './features/runners/runner-vdot-chart';
@@ -33,7 +34,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, exhaustMap, filter, forkJoin, from, merge, mergeMap, of, switchMap, take, timer, timeout, toArray } from 'rxjs';
 import { SwUpdate } from '@angular/service-worker';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AcrhoApi, Category, Me, Page, Race, RaceDetail, RacePhoto, Result, RouteInfo, Runner, RunnerResult, Season } from './core/api/acrho-api.service';
+import { AcrhoApi, Category, Me, Page, Race, RaceDetail, RacePhoto, Result, RouteInfo, Runner, RunnerResult, RunnerSearchMode, Season } from './core/api/acrho-api.service';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
@@ -42,7 +43,7 @@ import type { PageEvent } from '@angular/material/paginator';
 
 @Component({
   selector: 'app-root', standalone: true,
-  imports: [PlannedRaceDetails, Administration, Paginator, RacePhotoCredit, RunnerSeason, RunnerSearch, ResultFilters, RaceBoosts, AccountSettings, Regulation, Photos, Sponsors, ProjectCredits, SeasonStats, KoFiButton, RaceTips, RaceRegistration, RaceWeather, RankedRunnerAvatar, RunnerStandingCard, RunnerRankHistory, ScrollableResults, RunnerVdotChart, RunnerAchievements, Standings, TranslatePipe, ClubNamePipe, CommonModule, MatButtonModule, MatIconModule, MatMenuModule, MatProgressSpinnerModule],
+  imports: [PlannedRaceDetails, Administration, Paginator, RacePhotoCredit, RunnerSeason, RunnerSearch, ResultFilters, RaceBoosts, AccountSettings, Regulation, Photos, Sponsors, ProjectCredits, SeasonStats, CalendarActions, RaceTips, RaceRegistration, RaceWeather, RankedRunnerAvatar, RunnerStandingCard, RunnerRankHistory, RunnerResultDetails, RunnerVdotChart, RunnerAchievements, Standings, TranslatePipe, ClubNamePipe, CommonModule, SiteInfo, MatIconModule, MatProgressSpinnerModule],
   templateUrl: './app.html', styleUrl: './app.scss'
 })
 export class App implements OnInit {
@@ -127,7 +128,7 @@ export class App implements OnInit {
   runnerDetailLoading = false;
   runnerDetailError = '';
   private runnerDetailRequestId = 0;
-  runnerSearchMode: 'name' | 'club' = 'name';
+  runnerSearchMode: RunnerSearchMode = 'name';
   runnerQuery = ''; resultQuery = ''; category = ''; gender = ''; showResultFilters = false;
   resultTotal = 0; resultPage = 0; resultSize = 20; selectedRouteId?: number; runnerTotal = 0; runnerPage = 0;
   private runnerSearchTimer?: ReturnType<typeof setTimeout>;
@@ -280,7 +281,7 @@ export class App implements OnInit {
       },
     });
   }
-  setRunnerSearchMode(mode: 'name' | 'club') {
+  setRunnerSearchMode(mode: RunnerSearchMode) {
     if (this.runnerSearchMode === mode) return;
     this.runnerSearchMode = mode;
     this.runnerQuery = '';
@@ -292,7 +293,7 @@ export class App implements OnInit {
   onRunnerQueryChange() {
     if (this.runnerSearchTimer) clearTimeout(this.runnerSearchTimer);
     const query = this.runnerQuery.trim();
-    if (query.length < 2) {
+    if (!this.isRunnerQueryValid(query)) {
       this.runnerRequestId++;
       this.runners = [];
       this.runnerTotal = 0;
@@ -307,7 +308,7 @@ export class App implements OnInit {
     if (this.runnerSearchTimer) clearTimeout(this.runnerSearchTimer);
     if (!this.me) return;
     const q = this.runnerQuery.trim();
-    if (q.length < 2) {
+    if (!this.isRunnerQueryValid(q)) {
       this.runners = [];
       this.runnerTotal = 0;
       return;
@@ -315,7 +316,7 @@ export class App implements OnInit {
     this.activeView = 'runners';
     this.loading = true;
     const requestId = ++this.runnerRequestId;
-    this.api.runners(q, page, 20, this.runnerSearchMode === 'club').subscribe({
+    this.api.runners(q, page, 20, this.runnerSearchMode).subscribe({
       next: (x) => {
         if (requestId !== this.runnerRequestId) return;
         this.runners = x.content;
@@ -331,6 +332,11 @@ export class App implements OnInit {
         this.cdr.markForCheck();
       },
     });
+  }
+  private isRunnerQueryValid(query: string): boolean {
+    return this.runnerSearchMode === 'bib'
+      ? /^\d+$/.test(query) && Number(query) > 0 && Number(query) <= 2_147_483_647
+      : query.length >= 2;
   }
   get firstRace() { return this.races[0]; }
   displayTime(time?: string | null): string {
@@ -552,6 +558,9 @@ export class App implements OnInit {
         this.cdr.markForCheck();
       },
     });
+  }
+  get runnerBibNumber() {
+    return this.runnerResults.find(entry => entry.result.bibNumber != null)?.result.bibNumber;
   }
   get runnerSeasonBoosts() {
     const receivedByRace = new Map<number, number>();
