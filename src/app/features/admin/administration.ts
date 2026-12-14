@@ -1,3 +1,4 @@
+import type { SeasonReport } from '../../core/api/acrho-api.service';
 import { Component, inject, output } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, of } from 'rxjs';
@@ -40,7 +41,7 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
       </mat-tab>
       <mat-tab [label]="'Calendrier de la saison' | t">
         <ng-template matTabContent>
-          <app-admin-season-calendar (calendarChanged)="calendarChanged.emit($event)" />
+          <app-admin-season-calendar (calendarChanged)="calendarChanged.emit($event)" (seasonChanged)="seasonChanged.emit($event)" />
         </ng-template>
       </mat-tab>
       <mat-tab [label]="'Mails de résultats' | t">
@@ -67,4 +68,5 @@ export class Administration {
   readonly deployedVersion = toSignal(inject(AcrhoApi).adminVersion().pipe(catchError(() => of(null))));
   readonly statusChanged = output<number>();
   readonly calendarChanged = output<number>();
+  readonly seasonChanged = output<SeasonReport>();
 }

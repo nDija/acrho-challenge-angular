@@ -117,8 +117,12 @@ export class App implements OnInit {
   showRunnerVdot = false;
   showRunnerRankHistory = false;
 
+  get runnerSeason() {
+    return this.seasons.find(season => season.year === this.runnerYear);
+  }
+
   get runnerVdotSeasonId(): number | undefined {
-    return this.seasons.find(season => season.year === this.runnerYear)?.id;
+    return this.runnerSeason?.id;
   }
 
   runnerSeasons: number[] = [];
@@ -174,6 +178,15 @@ export class App implements OnInit {
   }
   closeMobileMenu(): void {
     this.mobileMenuOpen = false;
+  }
+
+  get seasonClosed() {
+    return this.seasons.find(s => s.year === this.selectedYear)?.status === 'CLOSED';
+  }
+
+  onSeasonChanged(report: Pick<Season, 'year' | 'status'>) {
+    this.seasons = this.seasons.map(s => s.year === report.year ? { ...s, status: report.status } : s);
+    if (this.selectedYear === report.year) this.loadRaces();
   }
 
   loadRaces() {

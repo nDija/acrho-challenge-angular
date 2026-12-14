@@ -12,7 +12,15 @@ export interface SeasonStatistics {
   byRaceCount: StatisticsCount[];
 }
 
-export interface Season { id: number; year: number; }
+export interface Season { id: number; year: number; status?: 'OPEN' | 'CLOSED' | 'DRAFT'; }
+export type SeasonAction = 'close' | 'reopen' | 'recalculate';
+export interface SeasonReport {
+  year: number;
+  status: 'OPEN' | 'CLOSED';
+  ranked: number;
+  awarded: number;
+  removed: number;
+}
 export interface Race { id: number; seasonId: number; name: string; raceDate: string; city?: string; coefficient?: number; status?: string; participantCount?: number | null; }
 export interface RouteInfo { id: number; label: string; distanceM?: number; startTime?: string | null; type?: string; challenge?: boolean; openRunnerUrl?: string | null; }
 export interface CalendarRoute {
@@ -172,6 +180,10 @@ export class AcrhoApi {
   private apiUrl(path: string) { return `${environment.apiBaseUrl}${path}`; }
   health() { return this.http.get<{ status: string }>(this.apiUrl('/actuator/health')); }
   seasons() { return this.http.get<Season[]>(this.apiUrl('/api/v1/seasons')); }
+
+  updateSeason(year: number, action: SeasonAction) {
+    return this.http.post<SeasonReport>(this.apiUrl(`/api/v1/admin/seasons/${year}/${action}`), {});
+  }
 
   saveCalendarRace(year: number, race: Pick<AdminRace, 'name' | 'raceDate' | 'city' | 'calendarNotes'>, id?: number) {
     const options = { params: { year } };

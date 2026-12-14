@@ -3,6 +3,21 @@ export type Language = SupportedLocale | 'art-x-hvy' | 'en-x-tengwar' | 'tlh';
 
 // Columns are French, English, Dutch, German and Spanish.
 export const translations: readonly (readonly [string, string, string, string, string])[] = [
+  ['Clôturée', 'Closed', 'Afgesloten', 'Abgeschlossen', 'Cerrada'],
+  ['Saison clôturée', 'Closed season', 'Afgesloten seizoen', 'Abgeschlossene Saison', 'Temporada cerrada'],
+  ['Saison ouverte', 'Open season', 'Open seizoen', 'Offene Saison', 'Temporada abierta'],
+  ['Clôturer la saison', 'Close season', 'Seizoen afsluiten', 'Saison abschließen', 'Cerrar temporada'],
+  ['Réouvrir la saison', 'Reopen season', 'Seizoen heropenen', 'Saison wieder öffnen', 'Reabrir temporada'],
+  ['Recalculer les succès du podium', 'Recalculate podium badges', 'Podiumbadges herberekenen', 'Podiumsabzeichen neu berechnen', 'Recalcular insignias del podio'],
+  ['Courses à publier ou à annuler', 'Races to publish or cancel', 'Te publiceren of te annuleren wedstrijden', 'Zu veröffentlichende oder abzusagende Läufe', 'Carreras por publicar o cancelar'],
+  ['Publiez au moins une course pour clôturer la saison.', 'Publish at least one race to close the season.', 'Publiceer minstens één wedstrijd om het seizoen af te sluiten.', 'Veröffentlichen Sie mindestens einen Lauf, um die Saison abzuschließen.', 'Publica al menos una carrera para cerrar la temporada.'],
+  ['Coureurs classés', 'Ranked runners', 'Geklasseerde lopers', 'Gewertete Läufer', 'Corredores clasificados'],
+  ['Succès attribués', 'Badges awarded', 'Toegekende badges', 'Verliehene Abzeichen', 'Insignias otorgadas'],
+  ['Succès retirés', 'Badges removed', 'Ingetrokken badges', 'Entfernte Abzeichen', 'Insignias retiradas'],
+  ['Clôturer la saison et attribuer les succès du podium ?', 'Close the season and award podium badges?', 'Seizoen afsluiten en podiumbadges toekennen?', 'Saison abschließen und Podiumsabzeichen verleihen?', '¿Cerrar la temporada y otorgar las insignias del podio?'],
+  ['Réouvrir la saison et retirer les succès du podium ?', 'Reopen the season and remove podium badges?', 'Seizoen heropenen en podiumbadges intrekken?', 'Saison wieder öffnen und Podiumsabzeichen entfernen?', '¿Reabrir la temporada y retirar las insignias del podio?'],
+  ['Recalculer le podium et corriger les succès de cette saison ?', 'Recalculate the podium and correct this season’s badges?', 'Podium herberekenen en de badges van dit seizoen corrigeren?', 'Podium neu berechnen und Abzeichen dieser Saison korrigieren?', '¿Recalcular el podio y corregir las insignias de esta temporada?'],
+  ['Échec de la mise à jour. Actualisez le calendrier et vérifiez les courses.', 'Update failed. Refresh the calendar and check the races.', 'Bijwerken mislukt. Vernieuw de kalender en controleer de wedstrijden.', 'Aktualisierung fehlgeschlagen. Kalender neu laden und Läufe prüfen.', 'Error al actualizar. Recarga el calendario y revisa las carreras.'],
   ['Calendrier de la saison', 'Season calendar', 'Seizoenskalender', 'Saisonkalender', 'Calendario de la temporada'],
   ['Photo de la course', 'Race photo', 'Wedstrijdfoto', 'Lauffoto', 'Foto de la carrera'],
   ['Changer la photo', 'Change photo', 'Foto wijzigen', 'Foto ändern', 'Cambiar la foto'],

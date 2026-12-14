@@ -1,6 +1,8 @@
+import type { SeasonAction, SeasonReport } from '../../core/api/acrho-api.service';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, DestroyRef, inject, output, signal, viewChild } from '@angular/core';
+import { Component, computed, DestroyRef, inject, output, signal, TemplateRef, viewChild } from '@angular/core';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -16,17 +18,23 @@ type RouteDraft = Omit<CalendarRoute, 'distanceM'> & { id?: number; distanceKm: 
 
 @Component({
   selector: 'app-admin-season-calendar',
-  imports: [DatePipe, DecimalPipe, FormsModule, MatButtonModule, TranslatePipe, AdminRacePhoto],
+  imports: [DatePipe, DecimalPipe, FormsModule, MatButtonModule, MatDialogModule, TranslatePipe, AdminRacePhoto],
   templateUrl: './admin-season-calendar.html',
   styleUrls: ['./admin-race-list.scss', './admin-season-calendar.scss'],
 })
 export class AdminSeasonCalendar {
   private readonly api = inject(AcrhoApi);
+  private readonly dialog = inject(MatDialog);
+  private readonly confirmation = viewChild.required<TemplateRef<unknown>>('seasonConfirmation');
   private readonly destroyRef = inject(DestroyRef);
   private readonly reload = signal(0);
   private readonly reloadDetails = signal(0);
   readonly i18n = inject(LanguageService);
   readonly calendarChanged = output<number>();
+  readonly seasonChanged = output<SeasonReport>();
+  readonly report = signal<SeasonReport | null>(null);
+  readonly seasonError = signal(false);
+  private readonly statuses = signal<Record<number, SeasonReport['status']>>({});
   readonly year = signal<number | null>(null);
   readonly raceId = signal<number | null>(null);
   readonly draft = signal<CalendarDraft | null>(null);
@@ -52,6 +60,12 @@ export class AdminSeasonCalendar {
     catchError(() => of(null)),
   ));
   readonly selectedYear = computed(() => this.year() ?? this.seasons()?.[0]?.year ?? null);
+  readonly seasonStatus = computed(() => {
+    const year = this.selectedYear();
+    return year === null ? undefined : this.statuses()[year] ?? this.seasons()?.find(s => s.year === year)?.status;
+  });
+  readonly pendingRaces = computed(() => this.races()?.filter(r => !['PUBLISHED', 'CANCELLED'].includes(r.status)) ?? []);
+  readonly ready = computed(() => this.races()?.some(r => r.status === 'PUBLISHED') && !this.pendingRaces().length);
   readonly races = toSignal(toObservable(computed(() => ({
     year: this.selectedYear(), revision: this.reload(),
   }))).pipe(
@@ -83,7 +97,55 @@ export class AdminSeasonCalendar {
     }));
   });
 
+  updateSeason(action: SeasonAction) {
+    const year = this.selectedYear();
+    if (year === null || this.saving() || (action !== 'reopen' && !this.ready())) return;
+    const prompt = {
+      close: 'Clôturer la saison et attribuer les succès du podium ?',
+      reopen: 'Réouvrir la saison et retirer les succès du podium ?',
+      recalculate: 'Recalculer le podium et corriger les succès de cette saison ?',
+    }[action];
+    const label = {
+      close: 'Clôturer la saison',
+      reopen: 'Réouvrir la saison',
+      recalculate: 'Recalculer les succès du podium',
+    }[action];
+    this.dialog.open(this.confirmation(), {
+      data: { year, prompt, label },
+      width: '460px',
+      maxWidth: '94vw',
+      autoFocus: 'first-tabbable',
+      ariaDescribedBy: 'season-confirmation-message',
+    }).afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(confirmed => {
+      if (confirmed === true && year === this.selectedYear() && !this.saving()) {
+        this.saveSeason(year, action);
+      }
+    });
+  }
+
+  private saveSeason(year: number, action: SeasonAction) {
+    this.savingCalendar.set(true);
+    this.report.set(null);
+    this.seasonError.set(false);
+    this.api.updateSeason(year, action).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.savingCalendar.set(false)),
+    ).subscribe({
+      next: report => {
+        this.statuses.update(current => ({ ...current, [year]: report.status }));
+        this.report.set(report);
+        this.seasonChanged.emit(report);
+      },
+      error: () => {
+        this.seasonError.set(true);
+        this.reload.update(revision => revision + 1);
+      },
+    });
+  }
+
   selectYear(year: number) {
+    this.report.set(null);
+    this.seasonError.set(false);
     this.year.set(year);
     this.selectRace(null);
   }

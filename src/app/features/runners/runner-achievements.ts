@@ -4,7 +4,7 @@ import { Component, computed, DestroyRef, inject, input, signal } from '@angular
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
-import { AcrhoApi, type RunnerAchievement, type RunnerResult } from '../../core/api/acrho-api.service';
+import { AcrhoApi, type RunnerAchievement, type RunnerResult, type Season } from '../../core/api/acrho-api.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
@@ -22,6 +22,7 @@ export class RunnerAchievements {
   readonly i18n = inject(LanguageService);
   readonly runnerId = input.required<number>();
   readonly seasonId = input.required<number>();
+  readonly seasonStatus = input<Season['status']>();
   readonly year = input<number>();
   readonly results = input<RunnerResult[]>([]);
   readonly latestResult = computed(() => {
@@ -93,8 +94,9 @@ export class RunnerAchievements {
   });
 
   readonly nextBadges = computed(() => {
-    const currentYear = new Date().getFullYear();
-    if ((this.year() ?? currentYear) < currentYear) return [];
+    const status = this.seasonStatus();
+    const year = this.year();
+    if (status === 'CLOSED' || (!status && year != null && year < new Date().getFullYear())) return [];
 
     const state = this.state();
     const firstByGroup = new Map<string, RunnerAchievement>();

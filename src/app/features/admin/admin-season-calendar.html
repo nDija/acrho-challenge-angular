@@ -1,3 +1,12 @@
+<ng-template #seasonConfirmation let-data>
+  <h2 mat-dialog-title>{{ 'Saison' | t }} {{ data.year }}</h2>
+  <mat-dialog-content id="season-confirmation-message">{{ data.prompt | t }}</mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" [mat-dialog-close]="false">{{ 'Annuler' | t }}</button>
+    <button mat-flat-button type="button" [mat-dialog-close]="true">{{ data.label | t }}</button>
+  </mat-dialog-actions>
+</ng-template>
+
 @if (seasons() === undefined) {
   <p>{{ 'Chargement…' | t }}</p>
 } @else if (seasons() === null) {
@@ -27,6 +36,42 @@
       {{ 'Ajouter une course' | t }}
     </button>
   </div>
+
+  @if (seasonStatus() === 'OPEN' || seasonStatus() === 'CLOSED') {
+    <section class="season-actions">
+      <strong>{{ selectedYear() }} · {{ (seasonStatus() === 'CLOSED' ? 'Saison clôturée' : 'Saison ouverte') | t }}</strong>
+      @if (seasonStatus() === 'OPEN') {
+        <button mat-flat-button type="button" [disabled]="saving() || !ready()" (click)="updateSeason('close')">
+          {{ 'Clôturer la saison' | t }}
+        </button>
+      } @else {
+        <button mat-stroked-button type="button" [disabled]="saving() || !ready()" (click)="updateSeason('recalculate')">
+          {{ 'Recalculer les succès du podium' | t }}
+        </button>
+        <button mat-stroked-button type="button" [disabled]="saving()" (click)="updateSeason('reopen')">
+          {{ 'Réouvrir la saison' | t }}
+        </button>
+      }
+      @if (races() && !ready()) {
+        @if (pendingRaces().length) {
+          <div>{{ 'Courses à publier ou à annuler' | t }}
+            <ul>@for (race of pendingRaces(); track race.id) { <li>{{ race.name }}</li> }</ul>
+          </div>
+        } @else {
+          <p>{{ 'Publiez au moins une course pour clôturer la saison.' | t }}</p>
+        }
+      }
+      @if (report(); as result) {
+        <p role="status">
+          @if (result.status === 'CLOSED') { {{ 'Coureurs classés' | t }} · {{ result.ranked }} — }
+          {{ 'Succès attribués' | t }} · {{ result.awarded }} — {{ 'Succès retirés' | t }} · {{ result.removed }}
+        </p>
+      }
+      @if (seasonError()) {
+        <p role="alert">{{ 'Échec de la mise à jour. Actualisez le calendrier et vérifiez les courses.' | t }}</p>
+      }
+    </section>
+  }
 
   @if (draft(); as entry) {
     <form class="race calendar-form" #form="ngForm" (ngSubmit)="save(entry)">

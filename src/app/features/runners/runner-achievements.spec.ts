@@ -104,6 +104,22 @@ describe('RunnerAchievements', () => {
     expect(panel.total()).toBe(37);
   });
 
+  it('hides upcoming badges on closure and restores them on reopening without hiding earned badges', () => {
+    const earned = badge('Earned', 'SPEED', 12);
+    const next = badge('Next', 'BOOST');
+    api.runnerAchievements.mockReturnValue(of(new HttpResponse({ body: [earned, next] })));
+    const fixture = render();
+    fixture.componentInstance.onAccordionToggle(true);
+    fixture.componentRef.setInput('seasonStatus', 'CLOSED');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('Prochains succès');
+    expect(fixture.componentInstance.unlocked()).toEqual([earned]);
+    fixture.componentRef.setInput('seasonStatus', 'OPEN');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Prochains succès');
+    expect(fixture.componentInstance.nextBadges()).toEqual([next]);
+  });
+
   it('suppresses upcoming badges in past seasons and keeps the race recap on ranking failure', () => {
     api.runnerAchievements.mockReturnValue(of(new HttpResponse({ body: [badge('Next', 'BOOST')] })));
     api.runnerRaceRankChange.mockReturnValue(throwError(() => new Error('Rank unavailable')));

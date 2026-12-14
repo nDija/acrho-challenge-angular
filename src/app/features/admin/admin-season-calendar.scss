@@ -13,6 +13,20 @@
 .calendar-form p { flex-basis: 100%; margin: 0; }
 .calendar-controls > label { min-width: 0; }
 .calendar-controls select { max-width: 100%; text-overflow: ellipsis; }
+.season-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding: 16px;
+  background: var(--acrho-soft);
+  border-radius: 12px;
+  strong { margin-right: auto; }
+  p, div { flex-basis: 100%; margin: 0; }
+  ul { margin-bottom: 0; }
+}
+
 .calendar-notes { flex-basis: 100%; }
 .calendar-photo { display: grid; grid-template-columns: minmax(0, 1fr); margin-bottom: 24px; }
 .calendar-checkbox { display: flex; align-items: center; }
