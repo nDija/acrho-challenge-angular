@@ -55,7 +55,7 @@ GitHub Actions teste et compile les pull requests. Sur `main`, après validation
 
 ### Exploitation
 
-- Journal sur le Pi via `journalctl -u acrho-front.service -n 40`.
+- Journal en direct sur le Pi via `journalctl -u acrho-front.service -n 30 -f`. Chaque vérification réussie affiche la version, le commit et l’identifiant de l’image, même si le front est déjà à jour. Relancer `./deploy/install.ps1` pour mettre à jour le script installé. Les anciennes images sans métadonnées affichent « version inconnue ».
 - Mise à jour immédiate via `sudo systemctl start acrho-front.service`.
 - Retour arrière depuis le compte `dijax` via `sudo systemctl stop acrho-front.timer`, puis `/usr/local/bin/acrho-front-update SHA_COMPLET` en remplaçant le dernier argument par le SHA d’un build publié. Relancer le minuteur avec `sudo systemctl start acrho-front.timer` quand la version courante est prête.
 - Le script extrait les fichiers sans démarrer le conteneur, vérifie les empreintes Angular, remplace les fichiers individuellement et publie index.html puis ngsw.json en dernier. Les anciens fichiers restent disponibles pour les onglets ouverts. Surveiller périodiquement l’espace occupé par les fichiers et les images Docker.

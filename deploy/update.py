@@ -18,6 +18,15 @@ def docker(*args):
     return subprocess.check_output(["docker", *args], text=True).strip()
 
 
+def describe_image(image):
+    labels = json.loads(docker("image", "inspect", "--format", "{{json .Config.Labels}}", image)) or {}
+    version = labels.get("org.opencontainers.image.version")
+    revision = labels.get("org.opencontainers.image.revision")
+    name = f"v{version}" if version else "version inconnue"
+    commit = f" · commit {revision[:8]}" if revision else ""
+    return f"Frontend {name}{commit} · image {image.removeprefix('sha256:')[:12]}"
+
+
 def replace_file(source, destination):
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=destination.parent, delete=False) as tmp:
@@ -75,8 +84,10 @@ def main(tag):
         reference = f"{IMAGE}:{tag}"
         docker("pull", "--quiet", reference)
         image = docker("image", "inspect", "--format", "{{.Id}}", reference)
+        description = describe_image(image)
         marker = state / "image"
         if marker.exists() and marker.read_text() == image:
+            print(f"{description} · déjà installé")
             return
         with tempfile.TemporaryDirectory(dir=state) as directory:
             site = Path(directory) / "site"
@@ -87,7 +98,7 @@ def main(tag):
                 docker("rm", container)
             publish(site, front)
             marker.write_text(image)
-            print(f"Installed {reference} ({image})")
+            print(f"{description} · déploiement terminé")
 
 
 if __name__ == "__main__":

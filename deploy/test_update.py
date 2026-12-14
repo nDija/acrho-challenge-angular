@@ -2,10 +2,21 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from update import publish
+from unittest.mock import patch
+
+from update import describe_image, publish
 
 
 class FrontendDeployment(unittest.TestCase):
+    @patch("update.docker")
+    def test_log_identifies_the_exact_image(self, docker):
+        docker.return_value = '{"org.opencontainers.image.version":"1.2.4","org.opencontainers.image.revision":"1af540c6ef"}'
+        image = "sha256:1234567890abcdef"
+        self.assertEqual(describe_image(image), "Frontend v1.2.4 · commit 1af540c6 · image 1234567890ab")
+        docker.assert_called_once_with("image", "inspect", "--format", "{{json .Config.Labels}}", image)
+        docker.return_value = "null"
+        self.assertEqual(describe_image(image), "Frontend version inconnue · image 1234567890ab")
+
     def test_published_build_preserves_operator_settings(self):
         site = Path("dist/acrho-challenge-angular/browser")
         with tempfile.TemporaryDirectory() as directory:
