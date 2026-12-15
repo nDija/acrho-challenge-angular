@@ -6,9 +6,7 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
-import type { App } from '../../app';
-
-type ViewContext = Pick<App, 'runnerQuery' | 'runnerSearchMode' | 'setRunnerSearchMode' | 'onRunnerQueryChange' | 'findRunners'>;
+import type { RunnerSearchState } from './runner-search-state';
 
 @Component({
   selector: 'app-runner-search',
@@ -18,5 +16,5 @@ type ViewContext = Pick<App, 'runnerQuery' | 'runnerSearchMode' | 'setRunnerSear
   styles: ['mat-button-toggle-group { display: flex; width: fit-content; margin-bottom: 12px; } mat-form-field { width: min(100%, 520px); }'],
 })
 export class RunnerSearch {
-  readonly context = input.required<ViewContext>();
+  readonly state = input.required<RunnerSearchState>();
 }

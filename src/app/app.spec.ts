@@ -206,40 +206,61 @@ describe('App', () => {
     const pending = new Subject<Page<Runner>>();
     api.runners.mockReturnValue(pending);
     const app = start();
-    app.setRunnerSearchMode('club');
-    app.runnerQuery = '  RC Tournai ';
-    app.onRunnerQueryChange();
+    app.runnerSearch.setMode('club');
+    app.runnerSearch.updateQuery('  RC Tournai ');
 
     await vi.advanceTimersByTimeAsync(299);
     expect(api.runners).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     expect(api.runners).toHaveBeenCalledWith('RC Tournai', 0, 20, 'club');
 
-    app.runnerQuery = '';
-    app.onRunnerQueryChange();
+    app.runnerSearch.updateQuery('');
     pending.next({ content: [runner], page: 0, size: 20, total: 1 });
     pending.complete();
-    expect(app.runners).toEqual([]);
-    expect(app.runnerTotal).toBe(0);
-    expect(app.loading).toBe(false);
+    expect(app.runnerSearch.items).toEqual([]);
+    expect(app.runnerSearch.total).toBe(0);
+    expect(app.runnerSearch.loading).toBe(false);
   });
 
   it('updates the runner search results and handles an expired session', () => {
     api.runners.mockReturnValueOnce(of({ content: [runner], page: 1, size: 20, total: 21 }));
     const app = start();
-    app.runnerQuery = 'Martin';
+    app.runnerSearch.query = 'Martin';
 
-    app.findRunners(1);
+    app.runnerSearch.search(1);
     expect(api.runners).toHaveBeenCalledWith('Martin', 1, 20, 'name');
-    expect(app.runners).toEqual([runner]);
-    expect(app.runnerTotal).toBe(21);
-    expect(app.runnerPage).toBe(1);
+    expect(app.runnerSearch.items).toEqual([runner]);
+    expect(app.runnerSearch.total).toBe(21);
+    expect(app.runnerSearch.page).toBe(1);
 
     api.runners.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 401 })));
-    app.findRunners();
+    app.runnerSearch.search();
     expect(app.me).toBeUndefined();
     expect(app.error).toContain('Connecte-toi avec Google');
-    expect(app.loading).toBe(false);
+    expect(app.runnerSearch.loading).toBe(false);
+  });
+
+  it('validates bib numbers and cancels pending searches on mode changes', async () => {
+    vi.useFakeTimers();
+    const app = start();
+    const search = app.runnerSearch;
+    const pending = new Subject<Page<Runner>>();
+    api.runners.mockReturnValue(pending);
+    search.setMode('bib');
+    for (const value of ['0', '12A', '2147483648']) {
+      search.updateQuery(value);
+      search.search();
+    }
+    expect(api.runners).not.toHaveBeenCalled();
+    search.updateQuery('7');
+    search.search();
+    await vi.advanceTimersByTimeAsync(300);
+    expect(api.runners).toHaveBeenCalledExactlyOnceWith('7', 0, 20, 'bib');
+    search.setMode('name');
+    pending.next({ content: [runner], page: 0, size: 20, total: 1 });
+    expect(search.items).toEqual([]);
+    expect(search.loading).toBe(false);
+    expect(search.query).toBe('');
   });
 
   it('loads runner history for the available season and totals finished distances and unique race boosts', () => {
@@ -394,7 +415,7 @@ describe('App', () => {
     const app = start();
     app.showSettings();
     app.selectedRunner = linked;
-    app.runners = [linked, runner];
+    app.runnerSearch.items = [linked, runner];
     app.favorites.items = [linked];
 
     app.changeBanner('teal');
@@ -406,7 +427,7 @@ describe('App', () => {
     const updated = { ...linked, bannerColor: 'teal', pictureUrl: null };
     expect(app.linkedRunner).toEqual(updated);
     expect(app.selectedRunner).toEqual(updated);
-    expect(app.runners).toEqual([updated, runner]);
+    expect(app.runnerSearch.items).toEqual([updated, runner]);
     expect(app.favorites.items).toEqual([updated]);
   });
 

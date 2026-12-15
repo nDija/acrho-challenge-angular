@@ -1,3 +1,4 @@
+import { RunnerSearchState } from './features/runners/runner-search-state';
 import { FavoritesState } from './features/account/favorites-state';
 import { isPlatformBrowser } from '@angular/common';
 import { PLATFORM_ID } from '@angular/core';
@@ -38,7 +39,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, exhaustMap, filter, forkJoin, from, merge, of, switchMap, take, timer, timeout } from 'rxjs';
 import { SwUpdate } from '@angular/service-worker';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AcrhoApi, Category, Me, Race, RaceDetail, RacePhoto, Result, RouteInfo, Runner, RunnerResult, RunnerSearchMode, Season } from './core/api/acrho-api.service';
+import { AcrhoApi, Category, Me, Race, RaceDetail, RacePhoto, Result, RouteInfo, Runner, RunnerResult, Season } from './core/api/acrho-api.service';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
@@ -70,7 +71,7 @@ export class App implements OnInit {
   seasons: Season[] = []; selectedYear = new Date().getFullYear(); races: Race[] = []; seasonRaces: Race[] = [];
   showPlannedRaces = false; showCancelledRaces = false;
   nextUpcomingRaceRoutes: RouteInfo[] = [];
-  selectedRace?: RaceDetail; categories: Category[] = []; results: Result[] = []; runners: Runner[] = [];
+  selectedRace?: RaceDetail; categories: Category[] = []; results: Result[] = [];
   racePhoto?: Observable<RacePhoto | null>;
   racePhotoFailed = false;
   mobilePhotoFailed = false;
@@ -145,11 +146,13 @@ export class App implements OnInit {
   runnerDetailLoading = false;
   runnerDetailError = '';
   private runnerDetailRequestId = 0;
-  runnerSearchMode: RunnerSearchMode = 'name';
-  runnerQuery = ''; resultQuery = ''; category = ''; gender = ''; showResultFilters = false;
-  resultTotal = 0; resultPage = 0; resultSize = 20; selectedRouteId?: number; runnerTotal = 0; runnerPage = 0;
-  private runnerSearchTimer?: ReturnType<typeof setTimeout>;
-  private runnerRequestId = 0;
+  readonly runnerSearch = new RunnerSearchState(
+    () => !!this.me,
+    () => this.error = '',
+    error => this.fail(error),
+  );
+  resultQuery = ''; category = ''; gender = ''; showResultFilters = false;
+  resultTotal = 0; resultPage = 0; resultSize = 20; selectedRouteId?: number;
   private seasonRequestId = 0;
   private calendarYear?: number;
   publishedDistanceKm?: number;
@@ -308,63 +311,6 @@ export class App implements OnInit {
       },
     });
   }
-  setRunnerSearchMode(mode: RunnerSearchMode) {
-    if (this.runnerSearchMode === mode) return;
-    this.runnerSearchMode = mode;
-    this.runnerQuery = '';
-    this.runnerPage = 0;
-    this.error = '';
-    this.onRunnerQueryChange();
-  }
-
-  onRunnerQueryChange() {
-    if (this.runnerSearchTimer) clearTimeout(this.runnerSearchTimer);
-    const query = this.runnerQuery.trim();
-    if (!this.isRunnerQueryValid(query)) {
-      this.runnerRequestId++;
-      this.runners = [];
-      this.runnerTotal = 0;
-      this.loading = false;
-      this.cdr.markForCheck();
-      return;
-    }
-    if (!this.me) return;
-    this.runnerSearchTimer = setTimeout(() => this.findRunners(), 300);
-  }
-  findRunners(page = 0) {
-    if (this.runnerSearchTimer) clearTimeout(this.runnerSearchTimer);
-    if (!this.me) return;
-    const q = this.runnerQuery.trim();
-    if (!this.isRunnerQueryValid(q)) {
-      this.runners = [];
-      this.runnerTotal = 0;
-      return;
-    }
-    this.showDynamicView('runners');
-    this.loading = true;
-    const requestId = ++this.runnerRequestId;
-    this.api.runners(q, page, 20, this.runnerSearchMode).subscribe({
-      next: (x) => {
-        if (requestId !== this.runnerRequestId) return;
-        this.runners = x.content;
-        this.runnerTotal = x.total;
-        this.runnerPage = x.page;
-        this.loading = false;
-        this.cdr.markForCheck();
-      },
-      error: (e) => {
-        if (requestId !== this.runnerRequestId) return;
-        this.loading = false;
-        this.fail(e);
-        this.cdr.markForCheck();
-      },
-    });
-  }
-  private isRunnerQueryValid(query: string): boolean {
-    return this.runnerSearchMode === 'bib'
-      ? /^\d+$/.test(query) && Number(query) > 0 && Number(query) <= 2_147_483_647
-      : query.length >= 2;
-  }
   get firstRace() { return this.races[0]; }
   displayTime(time?: string | null): string {
     if (!time) return '—';
@@ -459,7 +405,6 @@ export class App implements OnInit {
   }
   clearResultFilters() { this.resultQuery = ''; this.category = ''; this.gender = ''; if (this.selectedRouteId) { this.resultPage = 0; this.loadResults(this.selectedRouteId, 0); } }
   onResultsPage(e: PageEvent) { this.resultSize = e.pageSize; if (this.selectedRouteId) this.loadResults(this.selectedRouteId, e.pageIndex); }
-  onRunnerPage(e: PageEvent) { this.findRunners(e.pageIndex); }
   showPhotos() {
     this.closeRunner();
     this.selectedRace = undefined;
@@ -518,7 +463,7 @@ export class App implements OnInit {
         if (this.me?.id !== userId) return;
         if (this.linkedRunner?.id === runnerId) this.linkedRunner = { ...this.linkedRunner, bannerColor: color };
         if (this.selectedRunner?.id === runnerId) this.selectedRunner = { ...this.selectedRunner, bannerColor: color };
-        this.runners = this.runners.map(runner => runner.id === runnerId ? { ...runner, bannerColor: color } : runner);
+        this.runnerSearch.items = this.runnerSearch.items.map(runner => runner.id === runnerId ? { ...runner, bannerColor: color } : runner);
         this.favorites.items = this.favorites.items.map(runner => runner.id === runnerId ? { ...runner, bannerColor: color } : runner);
         this.cdr.markForCheck();
       },
@@ -547,7 +492,7 @@ export class App implements OnInit {
         if (runnerId != null) {
           if (this.linkedRunner?.id === runnerId) this.linkedRunner = { ...this.linkedRunner, pictureUrl };
           if (this.selectedRunner?.id === runnerId) this.selectedRunner = { ...this.selectedRunner, pictureUrl };
-          this.runners = this.runners.map(runner => runner.id === runnerId ? { ...runner, pictureUrl } : runner);
+          this.runnerSearch.items = this.runnerSearch.items.map(runner => runner.id === runnerId ? { ...runner, pictureUrl } : runner);
           this.favorites.items = this.favorites.items.map(runner => runner.id === runnerId ? { ...runner, pictureUrl } : runner);
         }
         this.cdr.markForCheck();
@@ -849,9 +794,7 @@ export class App implements OnInit {
         this.confirmAccountDeletion = false;
         this.closeRunner();
         this.me = undefined; this.favorites.reset();
-        this.runners = [];
-        this.runnerTotal = 0;
-        this.runnerQuery = '';
+        this.runnerSearch.reset();
         this.backToCalendar();
         this.cdr.markForCheck();
       },
@@ -870,9 +813,7 @@ export class App implements OnInit {
         this.closeRunner();
         this.me = undefined;
         this.favorites.reset();
-        this.runners = [];
-        this.runnerTotal = 0;
-        this.runnerQuery = '';
+        this.runnerSearch.reset();
         this.error = '';
         if (
           this.activeView === 'settings' ||

@@ -1,20 +1,20 @@
-@let app = context();
-<mat-button-toggle-group [value]="app.runnerSearchMode" (change)="app.setRunnerSearchMode($event.value)" [attr.aria-label]="'Recherche' | t">
+@let search = state();
+<mat-button-toggle-group [value]="search.mode" (change)="search.setMode($event.value)" [attr.aria-label]="'Recherche' | t">
   <mat-button-toggle value="name">{{ 'Nom ou prénom' | t }}</mat-button-toggle>
   <mat-button-toggle value="club">{{ 'Club' | t }}</mat-button-toggle>
   <mat-button-toggle value="bib">{{ 'Dossard' | t }}</mat-button-toggle>
 </mat-button-toggle-group>
 <mat-form-field appearance="outline">
   <mat-label>
-    @switch (app.runnerSearchMode) {
+    @switch (search.mode) {
       @case ('bib') { {{ 'Dossard' | t }} }
       @case ('club') { {{ 'Club (2 caractères minimum)' | t }} }
       @default { {{ 'Nom ou prénom (2 caractères minimum)' | t }} }
     }
   </mat-label>
-  <input matInput [attr.inputmode]="app.runnerSearchMode === 'bib' ? 'numeric' : 'text'"
-         [(ngModel)]="app.runnerQuery" (ngModelChange)="app.onRunnerQueryChange()" (keyup.enter)="app.findRunners()">
-  <button mat-icon-button matSuffix type="button" (click)="app.findRunners()" [attr.aria-label]="'Rechercher un coureur' | t">
+  <input matInput [attr.inputmode]="search.mode === 'bib' ? 'numeric' : 'text'"
+         [ngModel]="search.query" (ngModelChange)="search.updateQuery($event)" (keyup.enter)="search.search()">
+  <button mat-icon-button matSuffix type="button" (click)="search.search()" [attr.aria-label]="'Rechercher un coureur' | t">
     <mat-icon>search</mat-icon>
   </button>
 </mat-form-field>
