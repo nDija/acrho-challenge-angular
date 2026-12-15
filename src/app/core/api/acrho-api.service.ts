@@ -160,7 +160,10 @@ export interface SeasonStandings {
   year: number;
   minimumParticipations: number;
   categories: Category[];
-  entries: StandingEntry[];
+  entries: { entry: StandingEntry; rank: number | null }[];
+  page: number;
+  size: number;
+  total: number;
 }
 
 export interface RunnerStanding {
@@ -286,9 +289,12 @@ export class AcrhoApi {
     return this.http.get<ImportReport[]>(this.apiUrl('/api/v1/legacy/import-reports'), { params: { year, includeReviewed: true } });
   }
 
-  currentStandings(year?: number) {
-    if (year) return this.http.get<SeasonStandings>(this.apiUrl(`/api/v1/standings/year/${year}`));
-    return this.http.get<SeasonStandings>(this.apiUrl('/api/v1/standings/current'));
+  standingsPage(year?: number, category = '', includeProvisional = false, page = 0, size = 20) {
+    let params = new HttpParams().set('page', page).set('size', size);
+    if (year) params = params.set('year', year);
+    if (category) params = params.set('category', category);
+    if (includeProvisional) params = params.set('includeProvisional', true);
+    return this.http.get<SeasonStandings>(this.apiUrl('/api/v1/standings/page'), { params });
   }
   /** The signed-in person; answers 401 when nobody is signed in. */
   me() { return this.http.get<Me>(this.apiUrl('/api/v1/me')); }

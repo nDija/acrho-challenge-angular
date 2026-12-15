@@ -1,6 +1,6 @@
 # Rendu public Angular
 
-Le backend doit exposer les routes GET /api/v1/standings/year/{year} et /api/v1/standings/revision.
+Le backend doit exposer les routes GET /api/v1/standings/page et /api/v1/standings/revision.
 Déployer d’abord le backend qui fournit `totalDistanceM` sur les courses publiées de `GET /api/v1/seasons/year/{year}/races`.
 Si l’aperçu SSR tournait déjà avec une ancienne API, redémarrer le service `ssr` après la mise à jour pour vider son cache en mémoire.
 Le serveur utilise uniquement les données publiques, sans transférer les cookies au backend.
@@ -8,13 +8,13 @@ Il rend la première page et le premier parcours des résultats. Les interaction
 les fiches coureurs et les vues privées restent dans le navigateur. Les anciens liens /?course=ID
 utilisent toujours la vue cliente.
 
-Angular hydrate les pages rendues par le serveur. Le classement utilise `@defer` avec `hydrate on immediate`. Le transfert HTTP automatique est désactivé pour conserver uniquement les données publiques sélectionnées et le format compact du classement. Préserver les commentaires HTML et le script `ng-state` lors du passage par le proxy. Les pages sans rendu serveur démarrent en mode client.
+Angular hydrate les pages rendues par le serveur. Le classement utilise `@defer` avec `hydrate on immediate`. Le transfert HTTP automatique est désactivé pour conserver uniquement les données publiques sélectionnées. Préserver les commentaires HTML et le script `ng-state` lors du passage par le proxy. Les pages sans rendu serveur démarrent en mode client.
 
 ## Vérifier le classement après déploiement
 
-1. Ouvrir `/classements/2026` avec une saison disponible. Dans le HTML initial, vérifier que les 20 premières cartes au maximum sont présentes. Le script `ng-state` contient le classement complet dans `/api/v1/standings/year/2026`, sous forme de lignes compactes dans `rows`.
-2. Dans l’onglet Réseau, filtrer sur `standings/year`. L’hydratation réutilise ces données. La pagination devient interactive lorsqu’elle entre dans la zone visible (`hydrate on viewport`).
-3. Passer à la page suivante, changer de catégorie et inclure les provisoires. Ces actions ne doivent déclencher aucune nouvelle requête de classement. Les filtres ramènent à la première page. Recharger le lien de catégorie pour vérifier le rendu initial filtré.
+1. Ouvrir `/classements/2026` pour une saison disponible. Dans le HTML, le script `ng-state` contient la première page, soit au maximum 20 entrées, et le nombre total de coureurs.
+2. Filtrer le réseau sur `standings/page`. L’hydratation réutilise la première page sans la télécharger à nouveau. Les commandes de pagination deviennent interactives à leur apparition à l’écran.
+3. Passer à la page suivante. Vérifier `page=1&size=20`. Changer de catégorie ou inclure les provisoires ramène à la page zéro. Le serveur applique les filtres et attribue les rangs avant de découper la page.
 
 ### Préchargement Wikimedia
 

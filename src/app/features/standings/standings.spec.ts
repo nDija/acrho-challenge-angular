@@ -1,13 +1,15 @@
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AcrhoApi, type SeasonStandings } from '../../core/api/acrho-api.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { Standings } from './standings';
 
 describe('Standings', () => {
-  const currentStandings = vi.fn();
-  const standings: SeasonStandings = {
+  const initialUrl = location.href;
+  afterEach(() => history.replaceState(null, '', initialUrl));
+  const standingsPage = vi.fn();
+  const source = {
     year: 2025,
     minimumParticipations: 3,
     categories: [{ id: 1, code: 'SE', label: 'Seniors' }],
@@ -23,12 +25,17 @@ describe('Standings', () => {
     ],
   };
 
+  const standings: SeasonStandings = {
+    ...source, page: 0, size: 20, total: 4,
+    entries: source.entries.map((entry, i) => ({ entry, rank: [1, 1, 3, null][i] })),
+  };
+
   beforeEach(() => {
-    currentStandings.mockReset();
-    currentStandings.mockReturnValue(of(standings));
+    standingsPage.mockReset();
+    standingsPage.mockReturnValue(of(standings));
     TestBed.configureTestingModule({
       providers: [
-        { provide: AcrhoApi, useValue: { currentStandings } },
+        { provide: AcrhoApi, useValue: { standingsPage } },
         { provide: LanguageService, useValue: { t: (value: string) => value, locale: () => 'en-US' } },
       ],
     });
@@ -38,16 +45,18 @@ describe('Standings', () => {
     return Array.from(page.querySelectorAll('.result-rank'), rank => rank.getAttribute('aria-label'));
   }
 
-  it('keeps ties across page boundaries and skips provisional ranks', () => {
+  it('requests only the selected page and displays server ranks', () => {
     const fixture = TestBed.createComponent(Standings);
     fixture.detectChanges();
-    fixture.componentInstance['changePage']({ pageIndex: 1, pageSize: 1, length: 4 });
+    standingsPage.mockReturnValueOnce(of({ ...standings, page: 1, total: 21,
+      entries: [{ entry: source.entries[1], rank: 20 }] }));
+    fixture.componentInstance['changePage']({ pageIndex: 1, pageSize: 20, length: 21 });
     fixture.detectChanges();
-    expect(rankLabels(fixture.nativeElement)).toEqual(['Rang 1']);
+    expect(standingsPage).toHaveBeenLastCalledWith(undefined, '', false, 1, 20);
+    expect(rankLabels(fixture.nativeElement)).toEqual(['Rang 20']);
     expect(fixture.nativeElement.textContent).toContain('Morgan');
-    fixture.componentInstance['changePage']({ pageIndex: 1, pageSize: 2, length: 4 });
-    fixture.detectChanges();
-    expect(rankLabels(fixture.nativeElement)).toEqual(['Rang 3', null]);
+    fixture.componentInstance['selectCategory']('SE');
+    expect(standingsPage).toHaveBeenLastCalledWith(undefined, 'se', false, 0, 20);
   });
 
   it('shares ranks for tied totals and leaves provisional runners unranked', () => {
@@ -64,16 +73,19 @@ describe('Standings', () => {
     const fixture = TestBed.createComponent(Standings);
     fixture.detectChanges();
     const page: HTMLElement = fixture.nativeElement;
+    standingsPage.mockReturnValueOnce(of({ ...standings,
+      entries: [3,0,1,2].map((index, i) => ({entry: source.entries[index], rank: [1,2,2,4][i]})) }));
     page.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
     fixture.detectChanges();
 
+    expect(standingsPage).toHaveBeenLastCalledWith(undefined, '', true, 0, 20);
     expect(page.querySelector('.standing-card .runner-link')?.textContent).toContain('Sacha');
     expect(rankLabels(page)).toEqual(['Rang 1', 'Rang 2', 'Rang 2', 'Rang 4']);
     expect(page.textContent).toContain('Classement indicatif');
   });
 
   it('displays an error and reloads the standings on retry', () => {
-    currentStandings.mockReturnValueOnce(throwError(() => new Error('Unavailable')));
+    standingsPage.mockReturnValueOnce(throwError(() => new Error('Unavailable')));
     const fixture = TestBed.createComponent(Standings);
     fixture.detectChanges();
     const page: HTMLElement = fixture.nativeElement;
@@ -82,7 +94,7 @@ describe('Standings', () => {
     page.querySelector<HTMLButtonElement>('[role="alert"] button')!.click();
     fixture.detectChanges();
 
-    expect(currentStandings).toHaveBeenCalledTimes(2);
+    expect(standingsPage).toHaveBeenCalledTimes(2);
     expect(page.querySelector('[role="alert"]')).toBeNull();
     expect(rankLabels(page)).toHaveLength(4);
   });

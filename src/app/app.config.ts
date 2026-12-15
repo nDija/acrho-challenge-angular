@@ -1,4 +1,3 @@
-import { unpackStandings, type PackedStandings } from './core/api/standings-transfer';
 import {
   ApplicationConfig,
   makeStateKey,
@@ -21,8 +20,7 @@ export const appConfig: ApplicationConfig = {
       const state = inject(TransferState);
       const key = makeStateKey<unknown>(request.urlWithParams);
       if (request.method !== 'GET' || !state.hasKey(key)) return next(request);
-      const payload = state.get(key, null);
-      const body = request.url.includes('/standings/year/') ? unpackStandings(payload as PackedStandings) : payload;
+      const body = state.get(key, null);
       state.remove(key);
       return of(new HttpResponse({ body }));
     }])),

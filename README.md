@@ -17,7 +17,7 @@ Les exemples supposent que les données correspondantes existent. Les anciens li
 les fiches coureurs, les statistiques et l’administration restent gérés dans le navigateur.
 Le serveur produit aussi `/sitemap.xml`. Caddy sert `/robots.txt` et les fichiers statiques.
 
-Angular hydrate les pages publiques en réutilisant le HTML du serveur. Le classement affiche 20 coureurs au départ et reçoit toute la saison sous forme compacte. Les changements de page, de catégorie et l’inclusion des provisoires se font dans le navigateur sans nouvel appel au classement. Les résultats des courses conservent leur propre pagination par API.
+Angular hydrate les pages publiques en réutilisant le HTML du serveur. Le classement reçoit 20 coureurs au départ. Chaque changement de page, de catégorie ou de mode de classement demande au backend une tranche du classement en cache. Les résultats des courses conservent leur propre pagination par API.
 
 Le serveur de développement Angular utilise le rendu client. Pour vérifier le HTML sans
 JavaScript avec Node 24, exécuter `npm run build` puis `node --test deploy/ssr.test.mjs`.
@@ -97,8 +97,7 @@ Angular Material et Angular CDK sont installés. Le thème Material `azure-blue`
 
 ## API consommée
 
-- `GET /api/v1/standings/current`
-- `GET /api/v1/standings/year/{year}`
+- `GET /api/v1/standings/page?year=2026&page=0&size=20`
 - `GET /api/v1/standings/revision` pour le cache SSR
 
 - `GET /api/v1/seasons`

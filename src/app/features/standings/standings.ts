@@ -34,7 +34,7 @@ import { RankedRunnerAvatar } from './ranked-runner-avatar';
         {{ 'Inclure les provisoires' | t }}
       </label>
       @if (includeProvisional()) { <p>{{ 'Classement indicatif' | t }}</p> }
-      @if (entries().length) {
+      @if (data.total) {
         <ul class="standing-cards" aria-labelledby="standings-title">
           @for (row of visibleRows(); track row.entry.runnerId) {
             <li class="standing-card" [class.provisional]="row.provisional">
@@ -60,8 +60,8 @@ import { RankedRunnerAvatar } from './ranked-runner-avatar';
           }
         </ul>
         @defer (on viewport; hydrate on viewport) {
-          <app-paginator [label]="'Classement de la saison' | t" [length]="entries().length"
-                         [pageIndex]="page().pageIndex" [pageSize]="page().pageSize" [pageSizeOptions]="[20, 50, 100]"
+          <app-paginator [label]="'Classement de la saison' | t" [length]="data.total"
+                         [pageIndex]="data.page" [pageSize]="data.size" [pageSizeOptions]="[20, 50, 100]"
                          (page)="changePage($event)" />
         } @placeholder { <div style="min-height: 56px"></div> }
       } @else {
@@ -196,77 +196,49 @@ export class Standings {
   protected readonly i18n = inject(LanguageService);
   protected readonly failedPictures = new Set<string>();
   private readonly route = parsePath(inject(PUBLIC_PATH));
-  private readonly selected = signal<string | undefined>(undefined);
-  protected readonly category = computed(() => this.selected() ??
-    (this.standings()?.categories.find(c => slug(c.code) === this.route?.category)?.code ?? ''));
+  private readonly selected = signal(this.route?.category ?? '');
+  protected readonly category = computed(() =>
+    this.standings()?.categories.find(c => slug(c.code) === this.selected())?.code ?? '');
   protected readonly includeProvisional = signal(false);
-
-  protected setIncludeProvisional(include: boolean) {
-    this.includeProvisional.set(include);
-    this.page.update(page => ({ ...page, pageIndex: 0 }));
-  }
-  protected readonly page = signal({ pageIndex: 0, pageSize: 20 });
-
-  protected selectCategory(category: string) {
-    this.selected.set(category);
-    const year = this.standings()?.year;
-    if (year) history.replaceState(null, '', '/classements/' + year + (category ? '/' + slug(category) : ''));
-    this.page.update(page => ({ ...page, pageIndex: 0 }));
-  }
-
-  protected changePage({ pageIndex, pageSize }: PageEvent) {
-    this.page.set({ pageIndex, pageSize });
-  }
+  private pageIndex = 0;
+  private pageSize = 20;
   protected readonly reload = new Subject<void>();
   private readonly api = inject(AcrhoApi);
   protected readonly standings = toSignal(this.reload.pipe(
     startWith(undefined),
-    switchMap(() => this.api.currentStandings(this.route?.year).pipe(
-      catchError(() => of(null)),
-      startWith(undefined),
-    )),
+    switchMap(() => this.api.standingsPage(this.route?.year, this.selected(),
+      this.includeProvisional(), this.pageIndex, this.pageSize).pipe(catchError(() => of(null)))),
   ));
 
-  private total(entry: StandingEntry) {
-    return entry.score.resultPoints + entry.score.bonusPoints;
+  protected setIncludeProvisional(include: boolean) {
+    this.includeProvisional.set(include);
+    this.pageIndex = 0;
+    this.reload.next();
   }
 
-  protected readonly entries = computed(() => {
-    const data = this.standings();
-    if (!data) return [];
-    const category = this.category();
-    const entries = category ? data.entries.filter(entry => entry.category === category) : data.entries;
-    return this.includeProvisional() ? [...entries].sort((a, b) => this.total(b) - this.total(a)) : entries;
-  });
+  protected selectCategory(category: string) {
+    this.selected.set(category ? slug(category) : '');
+    const year = this.standings()?.year;
+    if (year) history.replaceState(null, '', '/classements/' + year + (category ? '/' + slug(category) : ''));
+    this.pageIndex = 0;
+    this.reload.next();
+  }
+
+  protected changePage({ pageIndex, pageSize }: PageEvent) {
+    this.pageIndex = pageIndex;
+    this.pageSize = pageSize;
+    this.reload.next();
+  }
 
   protected readonly visibleRows = computed(() => {
     const data = this.standings();
     if (!data) return [];
-    const entries = this.entries();
-    const { pageIndex, pageSize } = this.page();
-    const start = pageIndex * pageSize;
-    const end = Math.min(start + pageSize, entries.length);
     const labels = new Map(data.categories.map(item => [item.code, item.label]));
-    const includeProvisional = this.includeProvisional();
-    const rows = [];
-    let ranked = 0;
-    let rank = 0;
-    let previousTotal: number | undefined;
-    // Earlier entries affect ties and ranks, but only visible rows need view models.
-    for (let i = 0; i < end; i++) {
-      const entry = entries[i];
-      const total = this.total(entry);
-      const provisional = entry.score.participations < data.minimumParticipations;
-      const hasRank = includeProvisional || !provisional;
-      if (hasRank) {
-        ranked++;
-        if (total !== previousTotal) rank = ranked;
-        previousTotal = total;
-      }
-      if (i < start) continue;
-      const categoryLabel = entry.category ? labels.get(entry.category) ?? entry.category : '—';
-      rows.push({ entry, total, provisional, categoryLabel, rank: hasRank ? rank : null });
-    }
-    return rows;
+    return data.entries.map(({ entry, rank }) => ({
+      entry, rank,
+      total: entry.score.resultPoints + entry.score.bonusPoints,
+      provisional: entry.score.participations < data.minimumParticipations,
+      categoryLabel: entry.category ? labels.get(entry.category) ?? entry.category : '—',
+    }));
   });
 }

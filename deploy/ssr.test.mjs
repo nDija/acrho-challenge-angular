@@ -26,13 +26,23 @@ test('anonymous SSR, cache, legacy links and maintenance', async t => {
         sourceUrl:'https://commons.wikimedia.org/wiki/File:Scene.jpg',author:'Example',license:'CC0'},
       routes:[{id:7,label:'10 km'}]},
     'routes/7/results':{content:[{overallRank:1,runner,time:'00:42:00'}], total:1,page:0},
-    'standings/year/2026':{year:2026,categories,entries:[{...runner,runnerId:1},{...runner,runnerId:2,firstName:'Bob',category:'V2'}]},
+    'standings/page':{year:2026,categories,page:0,size:20,total:4535,entries:[
+      {entry:{...runner,runnerId:1},rank:1},{entry:{...runner,runnerId:2,firstName:'Bob',category:'V2'},rank:2}]},
   };
   let reads = 0;
   const api = await listen(createServer((req,res) => {
     assert.equal(req.headers.cookie, undefined);
     const key = req.url.split('?')[0].slice('/api/v1/'.length);
     if (key === 'seasons') reads++;
+    if (key === 'standings/page') {
+      const params = new URL(req.url, 'http://localhost').searchParams;
+      assert.equal(params.get('year'), '2026');
+      assert.equal(params.get('size'), '20');
+      assert.equal(params.get('page'), '0');
+      if (params.get('category') === 'v1') {
+        return res.end(JSON.stringify({...data[key], total:1, entries:data[key].entries.slice(0,1)}));
+      }
+    }
     res.end(JSON.stringify(data[key]));
   }));
   const base = await listen(publicServer({api,maintenance}));
@@ -60,7 +70,10 @@ test('anonymous SSR, cache, legacy links and maintenance', async t => {
   assert.ok(stateTag);
   assert.doesNotMatch(category.replace(stateTag[0], ''), /Bob/);
   const transferred = JSON.parse(stateTag[1]);
-  assert.deepEqual(transferred['/api/v1/standings/year/2026'].rows.map(row => row[0]), [1, 2]);
+  const first = transferred['/api/v1/standings/page?page=0&size=20&year=2026&category=v1'];
+  assert.equal(first.entries.length, 1);
+  assert.equal(first.entries[0].entry.runnerId, 1);
+  assert.doesNotMatch(category, /Bob/);
   assert.equal(transferred['/api/v1/seasons/year/2026/races'], undefined);
   const results = await html('/resultats/2026/12-la-foulee');
   for (const page of [calendar, category, results]) {

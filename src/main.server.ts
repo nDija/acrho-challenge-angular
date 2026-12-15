@@ -1,5 +1,3 @@
-import { packStandings } from './app/core/api/standings-transfer';
-import type { SeasonStandings } from './app/core/api/acrho-api.service';
 import { inject, makeStateKey, TransferState } from '@angular/core';
 import { registerLocaleData } from '@angular/common';
 import fr from '@angular/common/locales/fr';
@@ -22,8 +20,7 @@ export default function bootstrap(context: BootstrapContext, path = '/', data = 
       provideHttpClient(withInterceptors([(request) => {
         if (!data.has(request.url)) throw new Error('Unexpected SSR request ' + request.url);
         const body = data.get(request.url);
-        const payload = request.url.includes('/standings/year/') ? packStandings(body as SeasonStandings) : body;
-        inject(TransferState).set(makeStateKey(request.urlWithParams), payload);
+        inject(TransferState).set(makeStateKey(request.urlWithParams), body);
         return of(new HttpResponse({ body }));
       }])),
     ],

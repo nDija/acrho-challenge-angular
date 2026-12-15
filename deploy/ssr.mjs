@@ -68,7 +68,9 @@ export function publicServer({api = 'http://127.0.0.1:8080', maintenance = new U
       if (route.category && !category) return {status: 404};
       title = 'Classement ACRHO ' + year + (category ? ' · ' + category.label : ' · Général');
       description = title + ' avec les participations, points et bonus des coureurs.';
-      await load('standings/year/' + year);
+      const params = new URLSearchParams({page: '0', size: '20', year: String(year)});
+      if (category) params.set('category', route.category);
+      await load('standings/page', '?' + params);
     } else {
       const races = await load('seasons/year/' + year + '/races');
       if (route?.raceId != null) {

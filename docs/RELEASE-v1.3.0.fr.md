@@ -8,7 +8,7 @@ Les liens `/?course=ID` restent utilisables. Les nouvelles pages disposent de ti
 
 ## Classements et navigation
 
-Angular réutilise le HTML du serveur au démarrage. Le classement général ou par catégorie affiche les 20 premières cartes. Le HTML contient aussi les données compactes de toute la saison. Changer de page, sélectionner une catégorie ou inclure les provisoires ne nécessite donc aucun nouvel appel au classement.
+Angular réutilise le HTML du serveur au démarrage. Le classement général ou par catégorie affiche les 20 premières cartes. Seule cette page est transmise avec le HTML. La pagination et les filtres demandent ensuite les lignes nécessaires au cache du serveur.
 
 Seules les cartes de la page visible sont préparées. Les commandes de pagination deviennent interactives lorsqu’elles apparaissent à l’écran. Les ex æquo conservent leur rang d’une page à l’autre.
 

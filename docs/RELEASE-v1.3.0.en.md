@@ -8,7 +8,7 @@ Existing `/?course=ID` links still work. New pages include titles, descriptions,
 
 ## Standings and navigation
 
-Angular reuses server-rendered HTML on startup. Overall and category standings show the first 20 cards. The HTML also carries compact data for the entire season, so changing pages, selecting a category or including provisional runners requires no further standings request.
+Angular reuses server-rendered HTML on startup. Overall and category standings show the first 20 cards. Only this page is embedded in the HTML. Pagination and filters request the relevant rows from the server cache.
 
 Angular prepares cards only for the visible page. Pagination controls become interactive when they enter the viewport. Tied runners keep the same rank across page boundaries.
 
