@@ -7,6 +7,14 @@ export function slug(value: string) {
     .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'course';
 }
 
+export function calendarPath(year: number) {
+  return `/calendrier/${year}`;
+}
+
+export function standingsPath(year: number) {
+  return `/classements/${year}`;
+}
+
 export function resultPath(year: number, race: Pick<Race, 'id' | 'name'>) {
   return `/resultats/${year}/${race.id}-${slug(race.name)}`;
 }

@@ -74,13 +74,32 @@ describe('App', () => {
     'clears the public URL when opening stats from %s', path => {
       history.replaceState(null, '', path);
       const app = start();
-      app.showStats();
+      app.navigate('stats');
       expect(app.activeView).toBe('stats');
       expect(location.pathname + location.search + location.hash).toBe('/');
-      app.showRunners();
+      app.navigate('runners');
       expect(location.pathname).toBe('/');
     },
   );
+
+  it('keeps the chosen view when seasons arrive after leaving a result deep link', () => {
+    history.replaceState(null, '', '/resultats/2025/42-les-collines');
+    const seasons = new Subject<{ id: number; year: number }[]>();
+    api.seasons.mockReturnValue(seasons);
+    const app = start();
+    app.mobileMenuOpen = true;
+    app.navigate('stats');
+    seasons.next([{ id: 3, year: 2025 }]);
+    seasons.complete();
+    expect(api.race).not.toHaveBeenCalled();
+    expect(app.mobileMenuOpen).toBe(false);
+    expect(app.activeView).toBe('stats');
+    expect(location.pathname).toBe('/');
+    app.navigate('calendar');
+    expect(location.pathname).toBe('/calendrier/2025');
+    app.changeYear('2024');
+    expect(location.pathname).toBe('/calendrier/2024');
+  });
 
   function start() {
     const app = TestBed.runInInjectionContext(() => new App());
@@ -121,14 +140,14 @@ describe('App', () => {
       const app = start();
       expect(api.races).not.toHaveBeenCalled();
       expect(api.participantCount).not.toHaveBeenCalled();
-      app.backToCalendar();
-      app.showStats();
-      app.backToCalendar();
+      app.navigate('calendar');
+      app.navigate('stats');
+      app.navigate('calendar');
       expect(api.races).toHaveBeenCalledExactlyOnceWith(2025);
-      app.showStats();
+      app.navigate('stats');
       app.invalidateCalendar(2025);
       expect(api.races).toHaveBeenCalledTimes(1);
-      app.backToCalendar();
+      app.navigate('calendar');
       expect(api.races).toHaveBeenCalledTimes(2);
     },
   );
@@ -213,7 +232,7 @@ describe('App', () => {
     app.results.load(13);
     expect(first.observed).toBe(false);
     expect(second.observed).toBe(true);
-    app.backToCalendar();
+    app.navigate('calendar');
     expect(second.observed).toBe(false);
     expect(app.results.race).toBeUndefined();
     expect(app.results.loading).toBe(false);
@@ -357,10 +376,10 @@ describe('App', () => {
     api.logout.mockReturnValue(of(undefined));
     const app = start();
 
-    app.showAdministration();
+    app.navigate('administration');
     expect(app.activeView).toBe('calendar');
     app.account.me = { ...member, role: 'ADMIN' };
-    app.showAdministration();
+    app.navigate('administration');
     expect(app.activeView).toBe('administration');
 
     app.logout();
@@ -463,7 +482,7 @@ describe('App', () => {
     api.changeBanner.mockReturnValue(of(undefined));
     api.changePictureVisibility.mockReturnValue(of(undefined));
     const app = start();
-    app.showSettings();
+    app.navigate('settings');
     app.profile.runner = linked;
     app.runnerSearch.items = [linked, runner];
     app.favorites.items = [linked];
@@ -591,7 +610,7 @@ describe('App', () => {
 
     expect(api.favoriteSuggestions.mock.calls).toEqual([[3], [0]]);
     expect(app.favorites.suggestions).toEqual(page);
-    app.showFavorites();
+    app.navigate('favorites');
     app.favorites.toggle(runner);
 
     expect(app.favorites.has(runner.id)).toBe(true);
@@ -606,7 +625,7 @@ describe('App', () => {
     api.favoriteSuggestions.mockReturnValueOnce(throwError(() => new Error('Suggestions unavailable')));
     api.favoriteSuggestions.mockReturnValueOnce(of(page));
     const app = start();
-    app.showFavorites();
+    app.navigate('favorites');
     app.favorites.loadSuggestions(0);
     pending.error(new Error('Obsolete request'));
     expect(app.favorites.suggestionsError).toBe(false);
@@ -629,8 +648,8 @@ describe('App', () => {
       return true;
     });
     const app = start();
-    app.showRegulation();
-    app.showRegulation();
+    app.navigate('regulation');
+    app.navigate('regulation');
     expect(api.regulation.mock.calls).toEqual([['fr']]);
 
     await app.changeLanguage('en');
@@ -641,7 +660,7 @@ describe('App', () => {
 
     english.next('# Current regulation');
     english.complete();
-    app.showRegulation();
+    app.navigate('regulation');
     expect(app.regulationLoading).toBe(false);
     expect(app.regulationMarkdown).toBe('# Current regulation');
     expect(api.regulation.mock.calls).toEqual([['fr'], ['en']]);
@@ -652,11 +671,11 @@ describe('App', () => {
     api.regulation.mockReturnValueOnce(of('# Regulation'));
     i18n.setLanguage.mockResolvedValue(false);
     const app = start();
-    app.showRegulation();
+    app.navigate('regulation');
     expect(app.regulationLoading).toBe(false);
     expect(app.regulationError).not.toBe('');
 
-    app.showRegulation();
+    app.navigate('regulation');
     await app.changeLanguage('unsupported');
     expect(app.regulationError).toBe('');
     expect(app.regulationMarkdown).toBe('# Regulation');

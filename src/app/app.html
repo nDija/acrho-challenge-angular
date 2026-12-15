@@ -2,7 +2,7 @@
 
 <ng-template #headerActions>
   @if (me) { <button class="avatar profile-button" type="button" (click)="openLinkedRunner()" [disabled]="openingLinkedRunner || account.deletingAccount || account.runnerLinkSaving" [title]="me.runnerId ? (&quot;Mes résultats&quot; | t) : (&quot;Lier mon compte à un coureur&quot; | t)" [attr.aria-label]="me.runnerId ? (&quot;Mes résultats&quot; | t) : (&quot;Lier mon compte à un coureur&quot; | t)">@if (me.pictureUrl && !avatarFailed) { <img [src]="me.pictureUrl" alt="" referrerpolicy="no-referrer" (error)="avatarFailed = true"> } @else { {{initials}} }</button> }
-  <button class="auth-btn auth-icon-btn" type="button" (click)="showSettings()" [title]="&quot;Paramètres&quot; | t" [attr.aria-label]="&quot;Paramètres&quot; | t"><mat-icon>settings</mat-icon></button>
+  <button class="auth-btn auth-icon-btn" type="button" (click)="navigate('settings')" [title]="&quot;Paramètres&quot; | t" [attr.aria-label]="&quot;Paramètres&quot; | t"><mat-icon>settings</mat-icon></button>
   <button class="auth-btn auth-icon-btn" type="button" aria-haspopup="dialog" (click)="siteInfo.showModal()"
           [title]="'À propos de ce site' | t" [attr.aria-label]="'À propos de ce site' | t">
     <mat-icon aria-hidden="true">info</mat-icon>
@@ -17,7 +17,7 @@
             (click)="mobileMenuOpen = !mobileMenuOpen">
       <mat-icon aria-hidden="true">{{ mobileMenuOpen ? 'close' : 'menu' }}</mat-icon>
     </button>
-    <a class="brand" href="/" (click)="$event.preventDefault(); backToCalendar()"><img class="brand-mark" src="assets/acrho-logo.webp" alt="Logo acrho.run"><span>acrho<span class="brand-light">.run</span><small>{{ "COURIR ENSEMBLE" | t }}</small></span></a>
+    <a class="brand" href="/" (click)="$event.preventDefault(); navigate('calendar')"><img class="brand-mark" src="assets/acrho-logo.webp" alt="Logo acrho.run"><span>acrho<span class="brand-light">.run</span><small>{{ "COURIR ENSEMBLE" | t }}</small></span></a>
     <div class="mobile-header-actions">
       <ng-container [ngTemplateOutlet]="headerActions" />
     </div>
@@ -26,25 +26,25 @@
          [attr.aria-label]="'Menu de navigation' | t"
          (click)="closeMobileMenu()"
          (keydown.escape)="closeMobileMenu(); mobileMenuButton.focus()">
-      <a [href]="'/calendrier/' + selectedYear" class="nav-item" [class.active]="activeView === 'calendar'" [attr.aria-label]="'Courses' | t"><mat-icon>calendar_month</mat-icon><span class="nav-item-label">{{ 'Courses' | t }}</span></a>
-      <a [href]="'/classements/' + selectedYear" class="nav-item" [class.active]="activeView === 'standings'" [attr.aria-current]="activeView === 'standings' ? 'page' : null" [attr.aria-label]="'CLASSEMENT' | t | titlecase"><mat-icon>leaderboard</mat-icon><span class="nav-item-label">{{ 'CLASSEMENT' | t | titlecase }}</span></a>
+      <a [href]="calendarPath(selectedYear)" class="nav-item" [class.active]="activeView === 'calendar'" [attr.aria-label]="'Courses' | t"><mat-icon>calendar_month</mat-icon><span class="nav-item-label">{{ 'Courses' | t }}</span></a>
+      <a [href]="standingsPath(selectedYear)" class="nav-item" [class.active]="activeView === 'standings'" [attr.aria-current]="activeView === 'standings' ? 'page' : null" [attr.aria-label]="'CLASSEMENT' | t | titlecase"><mat-icon>leaderboard</mat-icon><span class="nav-item-label">{{ 'CLASSEMENT' | t | titlecase }}</span></a>
       <button class="nav-item" type="button" [class.active]="activeView === 'stats'" [attr.aria-current]="activeView === 'stats' ? 'page' : null"
-              (click)="showStats()" [attr.aria-label]="'Stats' | t"><mat-icon aria-hidden="true">bar_chart</mat-icon><span class="nav-item-label">{{ 'Stats' | t }}</span></button>
-      <button class="nav-item" [class.active]="activeView === 'runners'" (click)="showRunners()" [attr.aria-label]="'Recherche' | t"><mat-icon>search</mat-icon><span class="nav-item-label">{{ 'Recherche' | t }}</span></button>
-      @if (me) { <button class="nav-item" [class.active]="activeView === 'favorites'" (click)="showFavorites()" [attr.aria-label]="'Favoris' | t"><mat-icon>favorite</mat-icon><span class="nav-item-label">{{ 'Favoris' | t }}</span></button> }
-      <button class="nav-item" [class.active]="activeView === 'regulation'" (click)="showRegulation()" [attr.aria-label]="'Règlement' | t"><mat-icon>gavel</mat-icon><span class="nav-item-label">{{ 'Règlement' | t }}</span></button>
+              (click)="navigate('stats')" [attr.aria-label]="'Stats' | t"><mat-icon aria-hidden="true">bar_chart</mat-icon><span class="nav-item-label">{{ 'Stats' | t }}</span></button>
+      <button class="nav-item" [class.active]="activeView === 'runners'" (click)="navigate('runners')" [attr.aria-label]="'Recherche' | t"><mat-icon>search</mat-icon><span class="nav-item-label">{{ 'Recherche' | t }}</span></button>
+      @if (me) { <button class="nav-item" [class.active]="activeView === 'favorites'" (click)="navigate('favorites')" [attr.aria-label]="'Favoris' | t"><mat-icon>favorite</mat-icon><span class="nav-item-label">{{ 'Favoris' | t }}</span></button> }
+      <button class="nav-item" [class.active]="activeView === 'regulation'" (click)="navigate('regulation')" [attr.aria-label]="'Règlement' | t"><mat-icon>gavel</mat-icon><span class="nav-item-label">{{ 'Règlement' | t }}</span></button>
       <button class="nav-item" type="button" [class.active]="activeView === 'registration'" [attr.aria-current]="activeView === 'registration' ? 'page' : null"
-              (click)="showRegistration()" [attr.aria-label]="'Inscription' | t"><mat-icon>assignment</mat-icon><span class="nav-item-label">{{ 'Inscription' | t }}</span></button>
+              (click)="navigate('registration')" [attr.aria-label]="'Inscription' | t"><mat-icon>assignment</mat-icon><span class="nav-item-label">{{ 'Inscription' | t }}</span></button>
       <button class="nav-item" type="button" [class.active]="activeView === 'tips'" [attr.aria-current]="activeView === 'tips' ? 'page' : null"
-              (click)="showTips()" [attr.aria-label]="'Conseils' | t"><mat-icon>lightbulb</mat-icon><span class="nav-item-label">{{ 'Conseils' | t }}</span></button>
-      <button class="nav-item" type="button" [class.active]="activeView === 'photos'" [attr.aria-current]="activeView === 'photos' ? 'page' : null" (click)="showPhotos()" [attr.aria-label]="'Médias' | t"><mat-icon>perm_media</mat-icon><span class="nav-item-label">{{ 'Médias' | t }}</span></button>
-      <button class="nav-item" type="button" [class.active]="activeView === 'sponsors'" [attr.aria-current]="activeView === 'sponsors' ? 'page' : null" (click)="showSponsors()" [attr.aria-label]="'Sponsors' | t"><mat-icon>volunteer_activism</mat-icon><span class="nav-item-label">{{ 'Sponsors' | t }}</span></button>
+              (click)="navigate('tips')" [attr.aria-label]="'Conseils' | t"><mat-icon>lightbulb</mat-icon><span class="nav-item-label">{{ 'Conseils' | t }}</span></button>
+      <button class="nav-item" type="button" [class.active]="activeView === 'photos'" [attr.aria-current]="activeView === 'photos' ? 'page' : null" (click)="navigate('photos')" [attr.aria-label]="'Médias' | t"><mat-icon>perm_media</mat-icon><span class="nav-item-label">{{ 'Médias' | t }}</span></button>
+      <button class="nav-item" type="button" [class.active]="activeView === 'sponsors'" [attr.aria-current]="activeView === 'sponsors' ? 'page' : null" (click)="navigate('sponsors')" [attr.aria-label]="'Sponsors' | t"><mat-icon>volunteer_activism</mat-icon><span class="nav-item-label">{{ 'Sponsors' | t }}</span></button>
       <button class="nav-item" type="button" [class.active]="activeView === 'credits'" [attr.aria-current]="activeView === 'credits' ? 'page' : null"
-              (click)="showCredits()" [attr.aria-label]="'Crédits' | t"><mat-icon>info</mat-icon><span class="nav-item-label">{{ 'Crédits' | t }}</span></button>
+              (click)="navigate('credits')" [attr.aria-label]="'Crédits' | t"><mat-icon>info</mat-icon><span class="nav-item-label">{{ 'Crédits' | t }}</span></button>
       @if (me?.role === 'ADMIN') {
         <button class="nav-item" type="button" [class.active]="activeView === 'administration'"
                 [attr.aria-current]="activeView === 'administration' ? 'page' : null"
-                [attr.aria-label]="'Administration' | t" (click)="showAdministration()">
+                [attr.aria-label]="'Administration' | t" (click)="navigate('administration')">
           <mat-icon>admin_panel_settings</mat-icon><span class="nav-item-label">{{ 'Administration' | t }}</span>
         </button>
       }
@@ -114,7 +114,7 @@
         @if (!calendar.loading && !results.loading && !calendar.displayedRaces.length && !error) { <div class="empty">{{calendar.showPlannedRaces ? ("Aucune course planifiée pour cette saison." | t) : calendar.showCancelledRaces ? ("Aucune course annulée pour cette saison." | t) : ("Aucune course publiée pour cette saison." | t)}}</div> }
       }
       @if (results.race) {
-        <button class="back-link" (click)="backToCalendar()"><mat-icon>arrow_back</mat-icon> {{ "Retour au calendrier" | t }}</button>
+        <button class="back-link" (click)="navigate('calendar')"><mat-icon>arrow_back</mat-icon> {{ "Retour au calendrier" | t }}</button>
         @let photo = results.photo | async;
         <div class="race-hero" [class.race-hero--photo]="photo && !results.photoFailed">
           @if (photo && !results.photoFailed) {
