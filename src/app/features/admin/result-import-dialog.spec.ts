@@ -112,6 +112,27 @@ describe('JSON result import', () => {
     expect(component.pending()).toBe(0);
   });
 
+  it('sorts before pagination and preselects only reliable matches without changing race ranks', () => {
+    const { component, fixture, host, request } = render();
+    component.resume(12);
+    const results = Array.from({ length: 12 }, (_, i) => ({ ...draft.payload.results[0], rank: i + 1 }));
+    const decisions = results.map(row => draft.decisions[row.rank === 12 ? 0 : row.rank === 11 ? 1 : 2]);
+    request('result-imports/12').flush({ ...draft, payload: { results }, decisions });
+    fixture.detectChanges();
+    const ranks = () => component.visible().map(row => row.source.rank);
+    expect(ranks()).toEqual([12, 11, 1, 2, 3, 4, 5, 6, 7, 8]);
+    const cards = host.querySelectorAll('article');
+    expect(cards[0].querySelector('.chosen')).toBeNull();
+    expect(cards[1].querySelector('.chosen')?.textContent).toContain('Fiche sélectionnée');
+    expect(component.selections().size).toBe(0);
+    component.choose(12, { id: 21, ...candidate.identity });
+    expect(ranks().slice(0, 3)).toEqual([11, 12, 1]);
+    component.choose(1, { id: 22, ...candidate.identity });
+    expect(ranks().slice(0, 3)).toEqual([1, 11, 12]);
+    expect(component.pending()).toBe(2);
+    expect(component.preview()?.payload.results[0].rank).toBe(1);
+  });
+
   it('rejects invalid files and drafts from another route', async () => {
     const { component, request } = render();
     await component.upload({ text: async () => 'invalid' } as File);

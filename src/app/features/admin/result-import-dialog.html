@@ -15,7 +15,7 @@
       <p>{{ 'Fermer ou actualiser après une modification en base efface les choix non publiés.' | t }}</p>
       @for (row of visible(); track row.source.rank) {
         @let r = row.source;
-        <article [class.pending]="!row.runner || row.duplicate">
+        <article [class.pending]="row.pending">
           <div class="bar">
             <strong>#{{ r.rank }} · {{ r.firstName }} {{ r.lastName }}</strong>
             <b>{{ (row.selected ? 'Choix manuel' : row.runner === 'local' ? 'Nouvelle fiche' : row.runner ? 'Automatique' : 'À vérifier') | t }}</b>
@@ -38,7 +38,8 @@
             <section>
               <b>{{ 'Fiches en base' | t }}</b>
               @for (c of row.decision.candidates; track c.id) {
-                <div class="candidate">
+                @let active = row.runner && row.runner !== 'local' && row.runner.id === c.id;
+                <div class="candidate" [class.chosen]="active && !row.duplicate">
                   <strong>{{ c.identity.firstName }} {{ c.identity.lastName }} #{{ c.id }}</strong>
                   <div>{{ c.identity.gender }} · {{ 'Année de naissance' | t }} {{ c.identity.birthYear ?? '—' }} · ID ACRHO {{ c.identity.legacyId ?? '—' }}</div>
                   <div>{{ 'Catégorie calculée' | t }} ({{ data.year }}) · <strong>{{ c.calculatedCategory || '—' }}</strong>
@@ -54,7 +55,11 @@
                       @for (h of c.history.slice(1); track $index) { <div>{{ h.year }} · {{ h.category }} · {{ h.club || '—' }}</div> }
                     </details>
                   }
-                  <button mat-stroked-button [disabled]="busy()" (click)="choose(r.rank, {id: c.id, firstName: c.identity.firstName, lastName: c.identity.lastName})">{{ 'Utiliser cette fiche' | t }}</button>
+                  @if (active && !row.duplicate) {
+                    <strong class="selection">✓ {{ 'Fiche sélectionnée' | t }}</strong>
+                  } @else if (!active) {
+                    <button mat-stroked-button [disabled]="busy()" (click)="choose(r.rank, {id: c.id, firstName: c.identity.firstName, lastName: c.identity.lastName})">{{ 'Utiliser cette fiche' | t }}</button>
+                  }
                 </div>
               } @empty { — }
             </section>

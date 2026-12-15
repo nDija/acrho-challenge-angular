@@ -55,9 +55,14 @@ export class ResultImportDialog {
       }
       return { source, decision, selected, runner };
     }) ?? [];
-    return rows.map(row => ({ ...row, duplicate: !!row.runner && row.runner !== 'local' && duplicates.has(row.runner.id) }));
+    return rows.map(row => {
+      const duplicate = !!row.runner && row.runner !== 'local' && duplicates.has(row.runner.id);
+      const pending = !row.runner || duplicate;
+      const priority = pending ? 0 : row.runner === 'local' ? 2 : 1;
+      return { ...row, duplicate, pending, priority };
+    }).sort((a, b) => a.priority - b.priority || a.source.rank - b.source.rank);
   });
-  readonly pending = computed(() => this.rows().filter(row => !row.runner || row.duplicate).length);
+  readonly pending = computed(() => this.rows().filter(row => row.pending).length);
   readonly newCount = computed(() => this.rows().filter(row => row.runner === 'local').length);
   readonly filtered = computed(() => this.reviewOnly()
     ? this.rows().filter(row => row.decision.status === 'REVIEW' || row.duplicate)

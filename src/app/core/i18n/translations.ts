@@ -3,6 +3,7 @@ export type Language = SupportedLocale | 'art-x-hvy' | 'en-x-tengwar' | 'tlh';
 
 // Columns are French, English, Dutch, German and Spanish.
 export const translations: readonly (readonly [string, string, string, string, string])[] = [
+  ['Fiche sélectionnée', 'Selected profile', 'Geselecteerd profiel', 'Ausgewähltes Profil', 'Perfil seleccionado'],
   ['Catégorie du JSON', 'JSON category', 'JSON-categorie', 'JSON-Kategorie', 'Categoría del JSON'],
   ['Catégorie calculée', 'Calculated category', 'Berekende categorie', 'Berechnete Kategorie', 'Categoría calculada'],
   ['Dernière catégorie connue', 'Last known category', 'Laatst bekende categorie', 'Letzte bekannte Kategorie', 'Última categoría conocida'],
