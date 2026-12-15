@@ -6,9 +6,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
-import type { App } from '../../app';
-
-type ViewContext = Pick<App, 'resultQuery' | 'applyResultFilters' | 'category' | 'categories' | 'gender'>;
+import type { Category } from '../../core/api/acrho-api.service';
+import type { RaceResultsState } from './race-results-state';
 
 @Component({
   selector: 'app-result-filters',
@@ -18,5 +17,6 @@ type ViewContext = Pick<App, 'resultQuery' | 'applyResultFilters' | 'category' |
   styleUrl: './result-filters.scss',
 })
 export class ResultFilters {
-  readonly context = input.required<ViewContext>();
+  readonly state = input.required<RaceResultsState>();
+  readonly categories = input.required<Category[]>();
 }

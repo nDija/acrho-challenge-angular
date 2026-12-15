@@ -58,11 +58,11 @@
 
   <main class="main">
     <header class="topbar">
-      <div class="breadcrumb">acrho.run <span>/</span> <b>{{selectedRace ? ("DÉTAIL DE COURSE" | t) : activeView === 'standings' ? ("CLASSEMENT" | t) : activeView === 'runners' ? ("ANNUAIRE" | t) : activeView === 'photos' ? ("Médias" | t | uppercase) : activeView === 'stats' ? ("Stats" | t | uppercase) : activeView === 'credits' ? ("Crédits" | t | uppercase) : activeView === 'sponsors' ? ("Sponsors" | t | uppercase) : activeView === 'registration' ? ("Inscription" | t | uppercase) : activeView === 'tips' ? ("Conseils" | t | uppercase) : activeView === 'regulation' ? ("RÈGLEMENT" | t) : activeView === 'administration' ? ('Administration' | t | uppercase) : activeView === 'settings' ? ("PARAMÈTRES" | t) : activeView === 'favorites' ? ("FAVORIS" | t) : ("SAISON" | t)}}</b></div>
+      <div class="breadcrumb">acrho.run <span>/</span> <b>{{results.race ? ("DÉTAIL DE COURSE" | t) : activeView === 'standings' ? ("CLASSEMENT" | t) : activeView === 'runners' ? ("ANNUAIRE" | t) : activeView === 'photos' ? ("Médias" | t | uppercase) : activeView === 'stats' ? ("Stats" | t | uppercase) : activeView === 'credits' ? ("Crédits" | t | uppercase) : activeView === 'sponsors' ? ("Sponsors" | t | uppercase) : activeView === 'registration' ? ("Inscription" | t | uppercase) : activeView === 'tips' ? ("Conseils" | t | uppercase) : activeView === 'regulation' ? ("RÈGLEMENT" | t) : activeView === 'administration' ? ('Administration' | t | uppercase) : activeView === 'settings' ? ("PARAMÈTRES" | t) : activeView === 'favorites' ? ("FAVORIS" | t) : ("SAISON" | t)}}</b></div>
       <div class="top-actions"><ng-container [ngTemplateOutlet]="headerActions" /></div>
     </header>
     <section class="content">
-      @if (activeView === 'calendar' && !selectedRace) {
+      @if (activeView === 'calendar' && !results.race) {
         <div class="page-heading"><div><div class="eyebrow">{{ "VOTRE CALENDRIER DE RUNNING" | t }}</div><h1>{{ "La saison," | t }} <em>{{ "en mouvement." | t }}</em></h1><p>{{ "Retrouvez les courses et résultats du challenge ACRHO." | t }}</p>
           @defer { <app-calendar-actions /> }
         </div>
@@ -77,9 +77,9 @@
         </div>
         <div class="stats-row"><button class="stat-card upcoming-card" [class.selected]="!calendar.showPlannedRaces && !calendar.showCancelledRaces" type="button" [attr.aria-pressed]="!calendar.showPlannedRaces && !calendar.showCancelledRaces" (click)="calendar.showPublishedRaces()"><span class="stat-icon orange"><mat-icon>directions_run</mat-icon></span><div><b>{{calendar.races.length}}</b><span>{{ "Courses dans le rétro" | t }}</span>@if (calendar.participantCount != null) { <span>{{ calendar.participantCount | number:'1.0-0':i18n.locale() }} {{ (calendar.participantCount === 1 ? "participant" : "participants") | t }}</span> }</div><mat-icon class="card-action-icon">{{calendar.showPlannedRaces || calendar.showCancelledRaces ? 'expand_more' : 'expand_less'}}</mat-icon></button><button class="stat-card upcoming-card" [class.selected]="calendar.showPlannedRaces" type="button" [attr.aria-pressed]="calendar.showPlannedRaces" (click)="calendar.togglePlannedRaces()"><span class="stat-icon mint"><mat-icon>event_available</mat-icon></span><div><b>{{calendar.plannedRaces.length}}</b><span>{{ "Courses à venir" | t }}</span></div><mat-icon class="card-action-icon">{{calendar.showPlannedRaces ? 'expand_less' : 'expand_more'}}</mat-icon></button><button class="stat-card upcoming-card" [class.selected]="calendar.showCancelledRaces" type="button" [attr.aria-pressed]="calendar.showCancelledRaces" (click)="calendar.toggleCancelledRaces()"><span class="stat-icon cancelled"><mat-icon>event_busy</mat-icon></span><div><b>{{calendar.cancelledRaces.length}}</b><span>{{ "Courses annulées" | t }}</span></div><mat-icon class="card-action-icon">{{calendar.showCancelledRaces ? 'expand_less' : 'expand_more'}}</mat-icon></button><button class="stat-card upcoming-card next-race-card" type="button" [disabled]="!calendar.nextUpcomingRace" [attr.aria-label]="calendar.nextUpcomingRace ? (&quot;Afficher les détails de &quot; | t) + calendar.nextUpcomingRace.name : (&quot;Aucune prochaine course planifiée&quot; | t)" [attr.aria-describedby]="calendar.nextUpcomingRace ? 'next-race-weather' : null" (click)="calendar.showNextRaceDetails()"><span class="stat-icon mint"><mat-icon>flag</mat-icon></span><div class="next-race-copy">@if (calendar.nextUpcomingRace; as nextRace) { <b>{{nextRace.name}}</b><span>{{nextRace.raceDate | date:'EEE d MMM':undefined:i18n.locale()}}@for (route of calendar.nextUpcomingRaceRoutes; track route.id) { @if (route.startTime) { - {{route.startTime.slice(0, 5)}} } }</span><small>{{nextRace.city || ("Lieu à confirmer" | t)}}</small><small>@for (route of calendar.nextUpcomingRaceRoutes; track route.id) { @if (route.distanceM) { {{route.distanceM / 1000 | number:'1.0-1':i18n.locale()}} km@if (!$last) { / } } }</small> } @else { <b>{{ "À définir" | t }}</b><span>{{ "Aucune prochaine course" | t }}</span> }</div> @if (browser && calendar.nextUpcomingRace; as nextRace) { <app-race-weather id="next-race-weather" [race]="nextRace" [compact]="true" /> }</button><article class="stat-card"><span class="stat-icon blue"><mat-icon>emoji_events</mat-icon></span><div><b>{{selectedYear}}</b><span>{{ "saison sélectionnée" | t }}</span></div></article><article class="stat-card"><span class="stat-icon blue"><mat-icon>route</mat-icon></span><div><b>{{calendar.loading ? '…' : calendar.publishedDistanceKm == null ? '—' : (calendar.publishedDistanceKm | number:'1.0-1':i18n.locale())}}</b><span>{{ "km avalés" | t }}</span></div></article></div>
         <div class="section-head"><div><div class="eyebrow">{{ "À VOS MARQUES" | t }}</div><h2>{{calendar.showPlannedRaces ? ("Courses à venir" | t) : calendar.showCancelledRaces ? ("Courses annulées" | t) : ("Les courses" | t)}} <span>({{calendar.displayedRaces.length}})</span></h2></div><span class="calendar-tag"><mat-icon>calendar_today</mat-icon> {{ "CALENDRIER" | t }} {{selectedYear}}</span></div>
-        @if (calendar.loading || loading) { <div class="loading"><mat-spinner diameter="34"></mat-spinner></div> }
+        @if (calendar.loading || results.loading) { <div class="loading"><mat-spinner diameter="34"></mat-spinner></div> }
         @if (error) { <div class="error-banner"><mat-icon>error_outline</mat-icon>{{error | t}}</div> }
-        @if (!calendar.loading && !loading && calendar.displayedRaces.length) {
+        @if (!calendar.loading && !results.loading && calendar.displayedRaces.length) {
           <div class="race-list">
             @if (calendar.showPlannedRaces) {
               @for (race of calendar.plannedRaces; track race.id) {
@@ -111,19 +111,19 @@
             }
           </ul>
         }
-        @if (!calendar.loading && !loading && !calendar.displayedRaces.length && !error) { <div class="empty">{{calendar.showPlannedRaces ? ("Aucune course planifiée pour cette saison." | t) : calendar.showCancelledRaces ? ("Aucune course annulée pour cette saison." | t) : ("Aucune course publiée pour cette saison." | t)}}</div> }
+        @if (!calendar.loading && !results.loading && !calendar.displayedRaces.length && !error) { <div class="empty">{{calendar.showPlannedRaces ? ("Aucune course planifiée pour cette saison." | t) : calendar.showCancelledRaces ? ("Aucune course annulée pour cette saison." | t) : ("Aucune course publiée pour cette saison." | t)}}</div> }
       }
-      @if (selectedRace) {
+      @if (results.race) {
         <button class="back-link" (click)="backToCalendar()"><mat-icon>arrow_back</mat-icon> {{ "Retour au calendrier" | t }}</button>
-        @let photo = racePhoto | async;
-        <div class="race-hero" [class.race-hero--photo]="photo && !racePhotoFailed">
-          @if (photo && !racePhotoFailed) {
+        @let photo = results.photo | async;
+        <div class="race-hero" [class.race-hero--photo]="photo && !results.photoFailed">
+          @if (photo && !results.photoFailed) {
             <picture class="race-hero-picture">
-              @if (photo.mobileUrl && !mobilePhotoFailed) {
+              @if (photo.mobileUrl && !results.mobilePhotoFailed) {
                 <source media="(max-width: 540px)" [attr.srcset]="photo.mobileUrl">
               }
               <img #heroImage class="race-hero-image" fetchpriority="high" referrerpolicy="no-referrer"
-                   [src]="photo.url" alt="" (error)="photoError(heroImage, photo)">
+                   [src]="photo.url" alt="" (error)="results.photoError(heroImage, photo)">
             </picture>
             @defer (on immediate) {
               <app-race-photo-credit class="race-hero-credit-slot" [photo]="photo" />
@@ -134,22 +134,22 @@
             }
           }
           <div class="race-hero-copy">
-            <div class="eyebrow">{{selectedRace.raceDate | date:'EEEE d MMMM y':undefined:i18n.locale()}} · {{selectedRace.city || 'ACRHO'}}</div>
-            <h1>{{selectedRace.name}}</h1>
-            <p>{{selectedRace.organizer || ("Course du challenge ACRHO" | t)}}</p>
+            <div class="eyebrow">{{results.race.raceDate | date:'EEEE d MMMM y':undefined:i18n.locale()}} · {{results.race.city || 'ACRHO'}}</div>
+            <h1>{{results.race.name}}</h1>
+            <p>{{results.race.organizer || ("Course du challenge ACRHO" | t)}}</p>
           </div>
         </div>
         <div class="section-head"><div><div class="eyebrow">{{ "PARCOURS" | t }}</div><h2>{{ "Choisissez votre distance" | t }}</h2></div></div>
-        <div class="route-cards">@for (route of selectedRace.routes; track route.id) { <button class="route-card" (click)="loadResults(route.id)"><span class="route-type">{{(route.challenge ? 'CHALLENGE' : (route.type || 'COURSE')) | t}}</span><b>{{route.label}}</b><div class="route-details"><span>{{route.distanceM ? (route.distanceM / 1000 | number:'1.1-1':i18n.locale()) + ' km' : ("Distance à confirmer" | t)}}</span>@if (route.startTime) { <span class="route-start"><mat-icon>schedule</mat-icon>{{ "Départ" | t }} {{route.startTime.slice(0, 5)}}</span> }</div></button> }</div>
-        <div class="section-head result-heading"><div><div class="eyebrow">{{ "CLASSEMENT" | t }}</div><h2>{{ "Résultats" | t }} <span>({{resultTotal}})</span></h2></div></div>
-        <div class="filter-toolbar"><button class="filter-toggle" type="button" [attr.aria-expanded]="showResultFilters" aria-controls="results-filter-panel" (click)="showResultFilters = !showResultFilters"><mat-icon>tune</mat-icon><span>{{ "Filtres de recherche" | t }}</span><mat-icon class="filter-chevron">{{showResultFilters ? 'expand_less' : 'expand_more'}}</mat-icon></button><button class="clear-filters action-button" type="button" [attr.aria-label]="&quot;Effacer les filtres&quot; | t" [title]="&quot;Effacer les filtres&quot; | t" (click)="clearResultFilters()"><mat-icon>delete</mat-icon></button></div>
-        @if (showResultFilters) { <div class="filter-panel" id="results-filter-panel">@defer (on immediate) { <app-result-filters [context]="this" /> }</div> }
-        @if (loading) { <div class="loading"><mat-spinner diameter="34"></mat-spinner></div> }
-        <app-race-boosts #boosts="raceBoosts" [raceId]="selectedRace.status === 'PUBLISHED' ? selectedRace.id : null"
+        <div class="route-cards">@for (route of results.race.routes; track route.id) { <button class="route-card" (click)="results.load(route.id)"><span class="route-type">{{(route.challenge ? 'CHALLENGE' : (route.type || 'COURSE')) | t}}</span><b>{{route.label}}</b><div class="route-details"><span>{{route.distanceM ? (route.distanceM / 1000 | number:'1.1-1':i18n.locale()) + ' km' : ("Distance à confirmer" | t)}}</span>@if (route.startTime) { <span class="route-start"><mat-icon>schedule</mat-icon>{{ "Départ" | t }} {{route.startTime.slice(0, 5)}}</span> }</div></button> }</div>
+        <div class="section-head result-heading"><div><div class="eyebrow">{{ "CLASSEMENT" | t }}</div><h2>{{ "Résultats" | t }} <span>({{results.total}})</span></h2></div></div>
+        <div class="filter-toolbar"><button class="filter-toggle" type="button" [attr.aria-expanded]="results.showFilters" aria-controls="results-filter-panel" (click)="results.showFilters = !results.showFilters"><mat-icon>tune</mat-icon><span>{{ "Filtres de recherche" | t }}</span><mat-icon class="filter-chevron">{{results.showFilters ? 'expand_less' : 'expand_more'}}</mat-icon></button><button class="clear-filters action-button" type="button" [attr.aria-label]="&quot;Effacer les filtres&quot; | t" [title]="&quot;Effacer les filtres&quot; | t" (click)="results.clearFilters()"><mat-icon>delete</mat-icon></button></div>
+        @if (results.showFilters) { <div class="filter-panel" id="results-filter-panel">@defer (on immediate) { <app-result-filters [state]="results" [categories]="categories" /> }</div> }
+        @if (results.loading) { <div class="loading"><mat-spinner diameter="34"></mat-spinner></div> }
+        <app-race-boosts #boosts="raceBoosts" [raceId]="results.race.status === 'PUBLISHED' ? results.race.id : null"
                          [senderId]="me?.runnerId ?? null">
-          @if (results.length) {
+          @if (results.items.length) {
             <div class="result-cards">
-              @for (result of results; track result.runner.id) {
+              @for (result of results.items; track result.runner.id) {
                 @let count = boosts.receivedBy(result.runner.id);
                 @let sent = boosts.hasBoosted(result.runner.id);
                 <article class="result-card-shell">
@@ -173,10 +173,10 @@
                 </article>
               }
             </div>
-            @defer (on viewport) { <app-paginator [length]="resultTotal" [pageSize]="resultSize" [pageIndex]="resultPage" [pageSizeOptions]="[20,50,100]" (page)="onResultsPage($event)" /> } @placeholder { <div class="pagination-placeholder"></div> }
+            @defer (on viewport) { <app-paginator [length]="results.total" [pageSize]="results.size" [pageIndex]="results.page" [pageSizeOptions]="[20,50,100]" (page)="results.changePage($event)" /> } @placeholder { <div class="pagination-placeholder"></div> }
           }
         </app-race-boosts>
-        @if (!loading && !results.length && !error) { <div class="empty">{{ "Sélectionnez un parcours pour consulter les résultats." | t }}</div> }
+        @if (!results.loading && !results.items.length && !error) { <div class="empty">{{ "Sélectionnez un parcours pour consulter les résultats." | t }}</div> }
         @if (error) { <div class="error-banner"><mat-icon>info</mat-icon>{{error | t}}</div> }
       }
       @if (activeView === 'runners') {

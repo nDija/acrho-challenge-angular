@@ -174,33 +174,49 @@ describe('App', () => {
     api.race.mockReturnValue(of({...race, photo}));
     const app = start();
     expect(api.racePhoto).not.toHaveBeenCalled();
-    app.racePhoto?.subscribe(value => expect(value).toEqual(photo));
-    app.photoError({currentSrc: photo.mobileUrl} as HTMLImageElement, photo);
-    expect(app.mobilePhotoFailed).toBe(true);
-    expect(app.racePhotoFailed).toBe(false);
-    app.photoError({currentSrc: photo.url} as HTMLImageElement, photo);
-    expect(app.racePhotoFailed).toBe(true);
+    app.results.photo?.subscribe(value => expect(value).toEqual(photo));
+    app.results.photoError({currentSrc: photo.mobileUrl} as HTMLImageElement, photo);
+    expect(app.results.mobilePhotoFailed).toBe(true);
+    expect(app.results.photoFailed).toBe(false);
+    app.results.photoError({currentSrc: photo.url} as HTMLImageElement, photo);
+    expect(app.results.photoFailed).toBe(true);
   });
 
   it('opens a race from its deep link and reloads the route when filters or pagination change', () => {
     history.replaceState(null, '', '/?course=42');
     const app = start();
 
-    expect(app.selectedRace).toEqual(race);
+    expect(app.results.race).toEqual(race);
     expect(scrollToPosition).toHaveBeenCalledWith([0, 0]);
     expect(api.results).toHaveBeenCalledWith(12, 0, 20, '', '', '');
-    expect(app.results).toEqual([result]);
+    expect(app.results.items).toEqual([result]);
     expect(app.pacePerKm(result)).toBe('4:00 /km');
 
-    app.resultQuery = 'Martin';
-    app.category = 'SE';
-    app.gender = 'F';
-    app.applyResultFilters();
-    app.onResultsPage({ pageIndex: 1, pageSize: 50, length: 80 });
+    app.results.query = 'Martin';
+    app.results.category = 'SE';
+    app.results.gender = 'F';
+    app.results.applyFilters();
+    app.results.changePage({ pageIndex: 1, pageSize: 50, length: 80 });
     expect(api.results).toHaveBeenLastCalledWith(12, 1, 50, 'Martin', 'SE', 'F');
 
-    app.clearResultFilters();
+    app.results.clearFilters();
     expect(api.results).toHaveBeenLastCalledWith(12, 0, 50, '', '', '');
+  });
+
+  it('cancels stale results on route changes and when returning to the calendar', () => {
+    const first = new Subject<Page<Result>>();
+    const second = new Subject<Page<Result>>();
+    api.results.mockReturnValueOnce(first).mockReturnValueOnce(second);
+    const app = start();
+    app.openRace(race);
+    expect(first.observed).toBe(true);
+    app.results.load(13);
+    expect(first.observed).toBe(false);
+    expect(second.observed).toBe(true);
+    app.backToCalendar();
+    expect(second.observed).toBe(false);
+    expect(app.results.race).toBeUndefined();
+    expect(app.results.loading).toBe(false);
   });
 
   it('clears stale results and shows the unpublished-results message on HTTP 404', () => {
@@ -208,11 +224,11 @@ describe('App', () => {
     app.openRace(race);
     api.results.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
 
-    app.loadResults(12);
+    app.results.load(12);
 
-    expect(app.results).toEqual([]);
-    expect(app.resultTotal).toBe(0);
-    expect(app.loading).toBe(false);
+    expect(app.results.items).toEqual([]);
+    expect(app.results.total).toBe(0);
+    expect(app.results.loading).toBe(false);
     expect(app.error).toBe('Les résultats ne sont pas publiés pour cette course.');
   });
 

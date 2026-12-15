@@ -1,3 +1,4 @@
+import { RaceResultsState } from './features/results/race-results-state';
 import { AccountState, type RunnerAppearance } from './features/account/account-state';
 import { RunnerProfileState } from './features/runners/runner-profile-state';
 import { RunnerSearchState } from './features/runners/runner-search-state';
@@ -36,17 +37,14 @@ import { Standings } from './features/standings/standings';
 import { TranslatePipe } from './core/i18n/translate.pipe';
 import { ClubNamePipe } from './shared/club-name.pipe';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
-import { CommonModule, DOCUMENT, ViewportScroller } from '@angular/common';
+import { CommonModule, DOCUMENT } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Observable, catchError, exhaustMap, filter, from, merge, of, switchMap, take, timer, timeout } from 'rxjs';
+import { catchError, exhaustMap, filter, from, merge, of, switchMap, take, timer, timeout } from 'rxjs';
 import { SwUpdate } from '@angular/service-worker';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AcrhoApi, Category, Me, Race, RaceDetail, RacePhoto, Result, Runner, Season } from './core/api/acrho-api.service';
-import { MatButtonModule } from '@angular/material/button';
+import { AcrhoApi, Category, Me, Race, Result, Runner, Season } from './core/api/acrho-api.service';
 import { MatIconModule } from '@angular/material/icon';
-import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import type { PageEvent } from '@angular/material/paginator';
 
 @Component({
   selector: 'app-root', standalone: true,
@@ -57,7 +55,6 @@ export class App implements OnInit {
   readonly i18n = inject(LanguageService);
   private readonly api = inject(AcrhoApi);
   private readonly cdr = inject(ChangeDetectorRef);
-  private readonly viewport = inject(ViewportScroller);
   apiOnline = false;
   readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   readonly resultPath = resultPath;
@@ -82,20 +79,14 @@ export class App implements OnInit {
   authChecked = false; avatarFailed = false;
   seasons: Season[] = []; selectedYear = new Date().getFullYear();
   readonly calendar = new CalendarState(this.browser, error => this.fail(error));
-  selectedRace?: RaceDetail; categories: Category[] = []; results: Result[] = [];
-  racePhoto?: Observable<RacePhoto | null>;
-  racePhotoFailed = false;
-  mobilePhotoFailed = false;
-
-  photoError(image: HTMLImageElement, photo: RacePhoto) {
-    if (!this.mobilePhotoFailed && photo.mobileUrl && image.currentSrc === photo.mobileUrl) {
-      this.mobilePhotoFailed = true;
-    } else {
-      this.racePhotoFailed = true;
-    }
-  }
+  categories: Category[] = [];
+  readonly results = new RaceResultsState(
+    this.browser,
+    message => this.error = message,
+    error => this.fail(error),
+  );
   mobileMenuOpen = false;
-  activeView: 'calendar' | 'runners' | 'regulation' | 'settings' | 'favorites' | 'standings' | 'sponsors' | 'photos' | 'tips' | 'registration' | 'credits' | 'stats' | 'administration' = 'calendar'; loading = false; error = '';
+  activeView: 'calendar' | 'runners' | 'regulation' | 'settings' | 'favorites' | 'standings' | 'sponsors' | 'photos' | 'tips' | 'registration' | 'credits' | 'stats' | 'administration' = 'calendar'; error = '';
   readonly favorites = new FavoritesState(
     () => this.me,
     () => this.activeView === 'favorites',
@@ -114,8 +105,6 @@ export class App implements OnInit {
     () => this.error = '',
     error => this.fail(error),
   );
-  resultQuery = ''; category = ''; gender = ''; showResultFilters = false;
-  resultTotal = 0; resultPage = 0; resultSize = 20; selectedRouteId?: number;
   constructor() {
     const updates = inject(SwUpdate, { optional: true });
     if (!updates?.isEnabled) {
@@ -147,7 +136,7 @@ export class App implements OnInit {
       next: (xs) => {
         this.seasons = xs;
         if (xs.length && !xs.some((s) => s.year === this.selectedYear)) this.selectedYear = xs[0].year;
-        if (Number.isSafeInteger(raceId) && raceId > 0) this.openRaceById(raceId);
+        if (Number.isSafeInteger(raceId) && raceId > 0) this.results.open(raceId);
         else if (this.activeView === 'calendar') this.loadRaces();
         this.cdr.markForCheck();
       },
@@ -171,90 +160,37 @@ export class App implements OnInit {
   invalidateCalendar(year: number) {
     if (year !== this.selectedYear) return;
     this.calendar.invalidate();
-    if (this.activeView === 'calendar' && !this.selectedRace) this.loadRaces();
+    if (this.activeView === 'calendar' && !this.results.race) this.loadRaces();
   }
 
   private loadRaces() {
     this.error = '';
-    this.selectedRace = undefined;
+    this.results.close();
     this.calendar.load(this.selectedYear);
   }
 
-  openRace(r: Race) { this.openRaceById(r.id); }
+  openRace(r: Race) { this.results.open(r.id); }
 
-  private openRaceById(id: number) {
-    this.loading = true;
-    this.error = '';
-    this.api.race(id).subscribe({
-      next: (x) => {
-        this.selectedRace = x;
-        this.viewport.scrollToPosition([0, 0]);
-        this.racePhotoFailed = this.mobilePhotoFailed = false;
-        this.racePhoto = x.photo ? of(x.photo) : this.browser
-          ? this.api.racePhoto(x.id).pipe(catchError(() => of(null)))
-          : undefined;
-        this.loading = false;
-        this.results = [];
-        this.resultPage = 0;
-        this.selectedRouteId = undefined;
-        if (x.routes?.length) this.loadResults(x.routes[0].id);
-        this.cdr.markForCheck();
-      },
-      error: (e) => {
-        this.loading = false;
-        this.fail(e);
-        this.cdr.markForCheck();
-      },
-    });
-  }
-  loadResults(routeId: number, page = 0) {
-    this.selectedRouteId = routeId;
-    this.loading = true;
-    this.api.results(routeId, page, this.resultSize, this.resultQuery, this.category, this.gender).subscribe({
-      next: (x) => {
-        this.results = x.content;
-        this.resultTotal = x.total;
-        this.resultPage = x.page;
-        this.loading = false;
-        this.cdr.markForCheck();
-      },
-      error: (e) => {
-        this.loading = false;
-        this.results = [];
-        this.resultTotal = 0;
-        if (e.status === 404) this.error = 'Les résultats ne sont pas publiés pour cette course.';
-        else this.fail(e);
-        this.cdr.markForCheck();
-      },
-    });
-  }
   displayTime(time?: string | null): string {
     if (!time) return '—';
     return time.replace(/^00:(?=\d{2}:\d{2})/, '').replace(/^0([1-9]):(?=\d{2}:\d{2})/, '$1:').replace(/[.,]0+$/, '');
   }
-  pacePerKm(result: Result, distanceM = this.selectedRace?.routes.find(route => route.id === this.selectedRouteId)?.distanceM): string | null {
+  pacePerKm(result: Result, distanceM = this.results.race?.routes.find(route => route.id === this.results.routeId)?.distanceM): string | null {
     if (!result.timeMs || result.timeMs <= 0 || !distanceM || distanceM <= 0) return null;
     const paceSeconds = Math.round(result.timeMs / distanceM);
     const minutes = Math.floor(paceSeconds / 60);
     const seconds = String(paceSeconds % 60).padStart(2, '0');
     return `${minutes}:${seconds} /km`;
   }
-  applyResultFilters() {
-    if (!this.selectedRouteId) return;
-    this.resultPage = 0;
-    this.loadResults(this.selectedRouteId, 0);
-  }
-  clearResultFilters() { this.resultQuery = ''; this.category = ''; this.gender = ''; if (this.selectedRouteId) { this.resultPage = 0; this.loadResults(this.selectedRouteId, 0); } }
-  onResultsPage(e: PageEvent) { this.resultSize = e.pageSize; if (this.selectedRouteId) this.loadResults(this.selectedRouteId, e.pageIndex); }
   showPhotos() {
     this.profile.close();
-    this.selectedRace = undefined;
+    this.results.close();
     this.showDynamicView('photos');
   }
 
   showAdministration() {
     if (this.me?.role !== 'ADMIN') return;
-    this.selectedRace = undefined;
+    this.results.close();
     this.error = '';
     this.showDynamicView('administration');
   }
@@ -266,28 +202,28 @@ export class App implements OnInit {
 
   showStats() {
     this.profile.close();
-    this.selectedRace = undefined;
+    this.results.close();
     this.showDynamicView('stats');
   }
 
   showCredits() {
     this.profile.close();
-    this.selectedRace = undefined;
+    this.results.close();
     this.showDynamicView('credits');
   }
 
   showSponsors() {
     this.profile.close();
-    this.selectedRace = undefined;
+    this.results.close();
     this.showDynamicView('sponsors');
   }
 
   showStandings() {
     this.profile.close();
-    this.selectedRace = undefined;
+    this.results.close();
     this.activeView = 'standings';
   }
-  showRunners() { this.profile.close(); this.showDynamicView('runners'); this.selectedRace = undefined; this.error = ''; }
+  showRunners() { this.profile.close(); this.showDynamicView('runners'); this.results.close(); this.error = ''; }
   categoryLabel(code?: string | null): string {
     if (!code) return '—';
     return this.i18n.t(this.categories.find(category => category.code === code)?.label ?? code);
@@ -300,12 +236,12 @@ export class App implements OnInit {
   }
 
   openRunnerFromResult(result: Result) {
-    const year = this.seasons.find(season => season.id === this.selectedRace?.seasonId)?.year ?? this.selectedYear;
+    const year = this.seasons.find(season => season.id === this.results.race?.seasonId)?.year ?? this.selectedYear;
     this.openRunner(result.runner, year);
   }
   openRunner(runner: Runner, year?: number) {
     this.showDynamicView('runners');
-    this.selectedRace = undefined;
+    this.results.close();
     this.error = '';
     this.account.bannerError = '';
     this.profile.open(runner, year);
@@ -324,19 +260,19 @@ export class App implements OnInit {
   }
   showRegistration() {
     this.profile.close();
-    this.selectedRace = undefined;
+    this.results.close();
     this.showDynamicView('registration');
   }
 
   showTips() {
     this.profile.close();
-    this.selectedRace = undefined;
+    this.results.close();
     this.showDynamicView('tips');
   }
 
   showRegulation() {
     this.showDynamicView('regulation');
-    this.selectedRace = undefined;
+    this.results.close();
     this.error = '';
     if (this.regulationMarkdown || this.regulationLoading) return;
     this.regulationLoading = true;
@@ -360,7 +296,7 @@ export class App implements OnInit {
   backToCalendar() {
     if (this.browser) history.replaceState(null, '', '/calendrier/' + this.selectedYear);
     this.activeView = 'calendar';
-    this.selectedRace = undefined;
+    this.results.close();
     this.error = '';
     if (this.calendar.loadedYear !== this.selectedYear) this.loadRaces();
   }
@@ -378,7 +314,7 @@ export class App implements OnInit {
   }
   showFavorites() {
     this.profile.close();
-    this.selectedRace = undefined;
+    this.results.close();
     this.showDynamicView('favorites');
     this.error = '';
     if (this.me) this.favorites.load();
@@ -406,7 +342,7 @@ export class App implements OnInit {
   }
   showSettings() {
     this.profile.close();
-    this.selectedRace = undefined;
+    this.results.close();
     this.showDynamicView('settings');
     this.account.openSettings();
     this.error = '';
