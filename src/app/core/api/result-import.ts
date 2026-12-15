@@ -12,6 +12,7 @@ export interface ImportedResult {
 
 export interface ImportCandidate {
   id: number;
+  calculatedCategory?: string | null;
   identity: {
     firstName: string;
     lastName: string;

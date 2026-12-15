@@ -3,6 +3,9 @@ export type Language = SupportedLocale | 'art-x-hvy' | 'en-x-tengwar' | 'tlh';
 
 // Columns are French, English, Dutch, German and Spanish.
 export const translations: readonly (readonly [string, string, string, string, string])[] = [
+  ['Catégorie du JSON', 'JSON category', 'JSON-categorie', 'JSON-Kategorie', 'Categoría del JSON'],
+  ['Catégorie calculée', 'Calculated category', 'Berekende categorie', 'Berechnete Kategorie', 'Categoría calculada'],
+  ['Dernière catégorie connue', 'Last known category', 'Laatst bekende categorie', 'Letzte bekannte Kategorie', 'Última categoría conocida'],
   ['Importer un JSON', 'Import JSON', 'JSON importeren', 'JSON importieren', 'Importar JSON'],
   ['Résultats publiés', 'Results published', 'Resultaten gepubliceerd', 'Ergebnisse veröffentlicht', 'Resultados publicados'],
   ['Hors challenge', 'Outside the challenge', 'Buiten de challenge', 'Außer Konkurrenz', 'Fuera del desafío'],

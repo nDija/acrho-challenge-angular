@@ -95,6 +95,23 @@ describe('JSON result import', () => {
     expect(component.confirming()).toBe(false);
   });
 
+  it('distinguishes the calculated race category from the last recorded season', () => {
+    const { component, fixture, host, request } = render();
+    component.resume(12);
+    request('result-imports/12').flush({
+      ...draft, payload: { results: [{ ...draft.payload.results[0], category: 'V3' }] },
+      decisions: [{ status: 'AUTO', reasons: [], candidates: [{
+        ...candidate, identity: { ...candidate.identity, birthYear: 1963 }, calculatedCategory: 'V3',
+        history: [{ year: 2017, category: 'V2', club: null }],
+      }] }],
+    });
+    fixture.detectChanges();
+    expect(host.textContent).toContain('Catégorie du JSON · V3');
+    expect(host.textContent).toContain('Catégorie calculée (2026) · V3');
+    expect(host.textContent).toContain('Dernière catégorie connue (2017) · V2');
+    expect(component.pending()).toBe(0);
+  });
+
   it('rejects invalid files and drafts from another route', async () => {
     const { component, request } = render();
     await component.upload({ text: async () => 'invalid' } as File);

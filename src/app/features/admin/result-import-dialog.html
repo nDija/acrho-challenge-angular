@@ -27,7 +27,8 @@
           <div class="columns">
             <section>
               <b>JSON</b>
-              <p>{{ r.category }} · {{ r.club || '—' }} · {{ r.time }}</p>
+              <p>{{ 'Catégorie du JSON' | t }} · <strong>{{ r.category }}</strong></p>
+              <p>{{ r.club || '—' }} · {{ r.time }}</p>
               {{ 'Dossard' | t }} {{ r.bib ?? '—' }} · {{ 'Points' | t }} {{ r.points ?? '—' }}
               <br />ID ACRHO {{ r.legacyId ?? '—' }}
               @for (reason of row.decision.reasons; track reason) {
@@ -40,12 +41,17 @@
                 <div class="candidate">
                   <strong>{{ c.identity.firstName }} {{ c.identity.lastName }} #{{ c.id }}</strong>
                   <div>{{ c.identity.gender }} · {{ 'Année de naissance' | t }} {{ c.identity.birthYear ?? '—' }} · ID ACRHO {{ c.identity.legacyId ?? '—' }}</div>
-                  @for (h of c.history.slice(0, 3); track $index) {
-                    <div>{{ h.year }} · {{ h.category }} · {{ h.club || '—' }}</div>
+                  <div>{{ 'Catégorie calculée' | t }} ({{ data.year }}) · <strong>{{ c.calculatedCategory || '—' }}</strong>
+                    @if (c.calculatedCategory) {
+                      {{ (c.calculatedCategory === r.category.trim().toUpperCase() ? '✓' : 'Catégorie différente') | t }}
+                    }
+                  </div>
+                  @if (c.history[0]; as last) {
+                    <div>{{ 'Dernière catégorie connue' | t }} ({{ last.year }}) · {{ last.category || '—' }} · {{ last.club || '—' }}</div>
                   }
-                  @if (c.history.length > 3) {
+                  @if (c.history.length > 1) {
                     <details><summary>{{ 'Historique' | t }}</summary>
-                      @for (h of c.history.slice(3); track $index) { <div>{{ h.year }} · {{ h.category }} · {{ h.club || '—' }}</div> }
+                      @for (h of c.history.slice(1); track $index) { <div>{{ h.year }} · {{ h.category }} · {{ h.club || '—' }}</div> }
                     </details>
                   }
                   <button mat-stroked-button [disabled]="busy()" (click)="choose(r.rank, {id: c.id, firstName: c.identity.firstName, lastName: c.identity.lastName})">{{ 'Utiliser cette fiche' | t }}</button>
