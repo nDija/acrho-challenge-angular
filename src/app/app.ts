@@ -1,3 +1,4 @@
+import { AccountState, type RunnerAppearance } from './features/account/account-state';
 import { RunnerProfileState } from './features/runners/runner-profile-state';
 import { RunnerSearchState } from './features/runners/runner-search-state';
 import { FavoritesState } from './features/account/favorites-state';
@@ -37,7 +38,7 @@ import { ClubNamePipe } from './shared/club-name.pipe';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule, DOCUMENT, ViewportScroller } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Observable, catchError, exhaustMap, filter, forkJoin, from, merge, of, switchMap, take, timer, timeout } from 'rxjs';
+import { Observable, catchError, exhaustMap, filter, from, merge, of, switchMap, take, timer, timeout } from 'rxjs';
 import { SwUpdate } from '@angular/service-worker';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AcrhoApi, Category, Me, Race, RaceDetail, RacePhoto, Result, RouteInfo, Runner, Season } from './core/api/acrho-api.service';
@@ -68,7 +69,17 @@ export class App implements OnInit {
     this.apiOnline = health?.status === 'UP';
     this.cdr.markForCheck();
   });
-  me?: Me; authChecked = false; avatarFailed = false;
+  readonly account = new AccountState(
+    (id, patch) => this.updateRunnerAppearance(id, patch),
+    () => {
+      this.clearSession();
+      this.backToCalendar();
+    },
+    error => this.fail(error),
+  );
+
+  get me(): Me | undefined { return this.account.me; }
+  authChecked = false; avatarFailed = false;
   seasons: Season[] = []; selectedYear = new Date().getFullYear(); races: Race[] = []; seasonRaces: Race[] = [];
   showPlannedRaces = false; showCancelledRaces = false;
   nextUpcomingRaceRoutes: RouteInfo[] = [];
@@ -88,44 +99,13 @@ export class App implements OnInit {
   expandedRaceId?: number; expandedRaceDetails?: RaceDetail; practicalInfoLoading = false;
   mobileMenuOpen = false;
   activeView: 'calendar' | 'runners' | 'regulation' | 'settings' | 'favorites' | 'standings' | 'sponsors' | 'photos' | 'tips' | 'registration' | 'credits' | 'stats' | 'administration' = 'calendar'; loading = false; error = '';
-  confirmAccountDeletion = false;
-  deletingAccount = false;
-  accountError = '';
   readonly favorites = new FavoritesState(
     () => this.me,
     () => this.activeView === 'favorites',
     error => this.fail(error),
   );
-  readonly bannerColors = [
-    { value: 'blue', label: 'Bleu', color: '#164e82' },
-    { value: 'teal', label: 'Turquoise', color: '#115e59' },
-    { value: 'green', label: 'Vert', color: '#166534' },
-    { value: 'purple', label: 'Violet', color: '#6b21a8' },
-    { value: 'rose', label: 'Rose', color: '#9d174d' },
-    { value: 'slate', label: 'Ardoise', color: '#334155' },
-    { value: 'black', label: 'Noir', color: '#111111' },
-    { value: 'yellow', label: 'Jaune', color: '#facc15' },
-    { value: 'orange', label: 'Orange', color: '#fb923c' },
-    { value: 'sky', label: 'Bleu ciel', color: '#7dd3fc' },
-    { value: 'gold', label: 'Or', color: '#d4a72c' },
-    { value: 'red', label: 'Rouge', color: '#991b1b' },
-    { value: 'silver', label: 'Argent', color: '#cbd5e1' },
-    { value: 'bronze', label: 'Bronze', color: '#794625' },
-  ];
-  bannerSaving = false;
-  bannerError = '';
-  pictureVisibilitySaving = false;
-  pictureVisibilityError = '';
   failedRunnerPictures = new Set<string>();
-  linkedRunner?: Runner;
   openingLinkedRunner = false;
-  suggestedRunners: Runner[] = [];
-  accountRunnerQuery = '';
-  runnerLinkLoading = false;
-  runnerLinkSaving = false;
-  runnerLinkError = '';
-  runnerLinkMessage = '';
-  private runnerLinkRequestId = 0;
   regulationMarkdown = ''; regulationLoading = false; regulationError = '';
   readonly profile = new RunnerProfileState(
     () => this.me,
@@ -437,61 +417,13 @@ export class App implements OnInit {
     if (!code) return '—';
     return this.i18n.t(this.categories.find(category => category.code === code)?.label ?? code);
   }
-  changeBanner(color: string) {
-    const runnerId = this.linkedRunner?.id;
-    if (runnerId == null || this.me?.runnerId !== runnerId || this.bannerSaving || this.runnerLinkSaving || this.deletingAccount) return;
-    const userId = this.me.id;
-    this.bannerSaving = true;
-    this.bannerError = '';
-    this.api.changeBanner(color).subscribe({
-      next: () => {
-        this.bannerSaving = false;
-        if (this.me?.id !== userId) return;
-        if (this.linkedRunner?.id === runnerId) this.linkedRunner = { ...this.linkedRunner, bannerColor: color };
-        if (this.profile.runner?.id === runnerId) this.profile.runner = { ...this.profile.runner, bannerColor: color };
-        this.runnerSearch.items = this.runnerSearch.items.map(runner => runner.id === runnerId ? { ...runner, bannerColor: color } : runner);
-        this.favorites.items = this.favorites.items.map(runner => runner.id === runnerId ? { ...runner, bannerColor: color } : runner);
-        this.cdr.markForCheck();
-      },
-      error: (error: HttpErrorResponse) => {
-        this.bannerSaving = false;
-        if (this.me?.id !== userId) return;
-        this.bannerError = 'Impossible de changer la couleur de la bannière.';
-        if (error.status === 401) this.fail(error);
-        this.cdr.markForCheck();
-      },
-    });
+  private updateRunnerAppearance(id: number, patch: RunnerAppearance) {
+    const update = (runner: Runner) => runner.id === id ? { ...runner, ...patch } : runner;
+    if (this.profile.runner) this.profile.runner = update(this.profile.runner);
+    this.runnerSearch.items = this.runnerSearch.items.map(update);
+    this.favorites.items = this.favorites.items.map(update);
   }
-  changePictureVisibility(visible: boolean) {
-    if (!this.me || this.pictureVisibilitySaving || this.runnerLinkSaving || this.deletingAccount) return;
-    const userId = this.me.id;
-    this.pictureVisibilitySaving = true;
-    this.pictureVisibilityError = '';
-    this.api.changePictureVisibility(visible).subscribe({
-      next: () => {
-        this.pictureVisibilitySaving = false;
-        if (this.me?.id !== userId) return;
-        this.me = { ...this.me, showPicture: visible };
-        // Keep the pages already loaded in step with the choice (the next load will confirm it).
-        const runnerId = this.me.runnerId;
-        const pictureUrl = visible ? this.me.pictureUrl ?? null : null;
-        if (runnerId != null) {
-          if (this.linkedRunner?.id === runnerId) this.linkedRunner = { ...this.linkedRunner, pictureUrl };
-          if (this.profile.runner?.id === runnerId) this.profile.runner = { ...this.profile.runner, pictureUrl };
-          this.runnerSearch.items = this.runnerSearch.items.map(runner => runner.id === runnerId ? { ...runner, pictureUrl } : runner);
-          this.favorites.items = this.favorites.items.map(runner => runner.id === runnerId ? { ...runner, pictureUrl } : runner);
-        }
-        this.cdr.markForCheck();
-      },
-      error: (error: HttpErrorResponse) => {
-        this.pictureVisibilitySaving = false;
-        if (this.me?.id !== userId) return;
-        this.pictureVisibilityError = 'Impossible de modifier l’affichage de la photo. Réessaie dans un instant.';
-        if (error.status === 401) this.fail(error);
-        this.cdr.markForCheck();
-      },
-    });
-  }
+
   openRunnerFromResult(result: Result) {
     const year = this.seasons.find(season => season.id === this.selectedRace?.seasonId)?.year ?? this.selectedYear;
     this.openRunner(result.runner, year);
@@ -500,7 +432,7 @@ export class App implements OnInit {
     this.showDynamicView('runners');
     this.selectedRace = undefined;
     this.error = '';
-    this.bannerError = '';
+    this.account.bannerError = '';
     this.profile.open(runner, year);
   }
   changeYear(value: string) {
@@ -560,13 +492,13 @@ export class App implements OnInit {
   private loadMe() {
     this.api.me().subscribe({
       next: me => {
-        this.me = me;
+        this.account.me = me;
         this.authChecked = true;
         if (me.runnerId == null) this.showSettings();
         this.favorites.load();
         this.cdr.markForCheck();
       },
-      error: () => { this.me = undefined; this.favorites.reset(); this.authChecked = true; this.cdr.markForCheck(); }
+      error: () => { this.account.me = undefined; this.favorites.reset(); this.authChecked = true; this.cdr.markForCheck(); }
     });
   }
   showFavorites() {
@@ -592,7 +524,7 @@ export class App implements OnInit {
         this.openingLinkedRunner = false;
         if (this.me?.id !== userId || this.me.runnerId !== runnerId) return;
         if (error.status === 401) this.fail(error);
-        else { this.showSettings(); this.runnerLinkError = 'Impossible d’ouvrir la fiche du coureur lié.'; }
+        else { this.showSettings(); this.account.runnerLinkError = 'Impossible d’ouvrir la fiche du coureur lié.'; }
         this.cdr.markForCheck();
       },
     });
@@ -601,109 +533,21 @@ export class App implements OnInit {
     this.profile.close();
     this.selectedRace = undefined;
     this.showDynamicView('settings');
-    this.accountRunnerQuery = '';
-    this.bannerError = '';
-    this.runnerLinkMessage = '';
-    this.loadAccountRunners();
-    this.confirmAccountDeletion = false;
-    this.accountError = '';
+    this.account.openSettings();
     this.error = '';
   }
-  private findAccountCandidates(query: string) {
-    if (query.length < 2) return this.api.runnerSuggestions();
-    return this.api.runners(query, 0, 5).pipe(switchMap(page => of(page.content)));
-  }
-  loadAccountRunners() {
-    if (!this.me) return;
-    const userId = this.me.id;
-    const requestId = ++this.runnerLinkRequestId;
-    this.runnerLinkLoading = true;
-    this.runnerLinkError = '';
-    this.suggestedRunners = [];
-    this.linkedRunner = undefined;
-    const query = this.accountRunnerQuery.trim();
-    const candidates = this.me.runnerId ? of([]) : this.findAccountCandidates(query);
-    forkJoin({
-      candidates,
-      linked: this.me.runnerId ? this.api.runner(this.me.runnerId).pipe(catchError(() => of(null))) : of(null),
-    }).subscribe({
-      next: ({ candidates, linked }) => {
-        if (this.me?.id !== userId || requestId !== this.runnerLinkRequestId) return;
-        this.suggestedRunners = candidates;
-        this.linkedRunner = linked ?? undefined;
-        this.runnerLinkLoading = false;
-        this.cdr.markForCheck();
-      },
-      error: (error: HttpErrorResponse) => {
-        if (this.me?.id !== userId || requestId !== this.runnerLinkRequestId) return;
-        this.runnerLinkLoading = false;
-        this.runnerLinkError = 'Impossible de charger les coureurs.';
-        if (error.status === 401) this.fail(error);
-        this.cdr.markForCheck();
-      },
-    });
-  }
-  saveRunnerLink(runner?: Runner) {
-    if (!this.me || this.runnerLinkSaving || this.deletingAccount) return;
-    const userId = this.me.id;
-    this.runnerLinkSaving = true;
-    this.runnerLinkError = '';
-    this.runnerLinkMessage = '';
-    const request = runner ? this.api.linkRunner(runner.id) : this.api.unlinkRunner();
-    request.subscribe({
-      next: () => {
-        this.runnerLinkSaving = false;
-        if (this.me?.id !== userId) return;
-        this.runnerLinkRequestId++;
-        this.runnerLinkLoading = false;
-        this.me = { ...this.me, runnerId: runner?.id ?? null };
-        this.linkedRunner = runner;
-        this.runnerLinkMessage = runner ? 'Ton compte est lié à ce coureur.' : 'La liaison a été retirée.';
-        if (!runner) {
-          this.accountRunnerQuery = '';
-          this.loadAccountRunners();
-        }
-        this.cdr.markForCheck();
-      },
-      error: (error: HttpErrorResponse) => {
-        this.runnerLinkSaving = false;
-        if (this.me?.id !== userId) return;
-        this.runnerLinkError = error.status === 409 ? 'Ce coureur est déjà lié à un autre compte Google.' : 'Impossible de modifier la liaison. Réessaie dans un instant.';
-        if (error.status === 401) this.fail(error);
-        this.cdr.markForCheck();
-      },
-    });
-  }
-  deleteAccount() {
-    if (!this.me || !this.confirmAccountDeletion || this.deletingAccount || this.runnerLinkSaving) return;
-    this.deletingAccount = true;
-    this.accountError = '';
-    this.api.deleteAccount().subscribe({
-      next: () => {
-        this.deletingAccount = false;
-        this.confirmAccountDeletion = false;
-        this.profile.close();
-        this.me = undefined; this.favorites.reset();
-        this.runnerSearch.reset();
-        this.backToCalendar();
-        this.cdr.markForCheck();
-      },
-      error: (error: HttpErrorResponse) => {
-        this.deletingAccount = false;
-        this.accountError = 'Impossible de supprimer le compte. Réessaie dans un instant.';
-        if (error.status === 401) this.fail(error);
-        this.cdr.markForCheck();
-      },
-    });
-  }
   login() { globalThis.location.href = this.api.loginUrl(); }
+  private clearSession() {
+    this.profile.close();
+    this.account.me = undefined;
+    this.favorites.reset();
+    this.runnerSearch.reset();
+  }
+
   logout() {
     this.api.logout().subscribe({
       next: () => {
-        this.profile.close();
-        this.me = undefined;
-        this.favorites.reset();
-        this.runnerSearch.reset();
+        this.clearSession();
         this.error = '';
         if (
           this.activeView === 'settings' ||
@@ -721,32 +565,5 @@ export class App implements OnInit {
     const parts = name.split(/[\s@.]+/).filter(Boolean);
     return ((parts[0]?.[0] ?? '?') + (parts.length > 1 ? parts[1][0] : '')).toUpperCase();
   }
-  private fail(e: HttpErrorResponse) { if (e.status === 401) { this.me = undefined; this.favorites.reset(); this.error = 'Connecte-toi avec Google pour accéder à cette fonction.'; return; } if (e.status === 403) { this.error = 'Accès refusé.'; return; } this.error = e.status === 0 ? 'Impossible de joindre l’API ACRHO. Vérifie que le serveur est démarré et accessible sur le réseau.' : `Erreur API (${e.status}) : ${e.error?.message ?? e.message}`; }
+  private fail(e: HttpErrorResponse) { if (e.status === 401) { this.account.me = undefined; this.favorites.reset(); this.error = 'Connecte-toi avec Google pour accéder à cette fonction.'; return; } if (e.status === 403) { this.error = 'Accès refusé.'; return; } this.error = e.status === 0 ? 'Impossible de joindre l’API ACRHO. Vérifie que le serveur est démarré et accessible sur le réseau.' : `Erreur API (${e.status}) : ${e.error?.message ?? e.message}`; }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

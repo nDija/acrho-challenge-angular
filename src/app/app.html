@@ -1,13 +1,13 @@
 <app-site-info #siteInfo />
 
 <ng-template #headerActions>
-  @if (me) { <button class="avatar profile-button" type="button" (click)="openLinkedRunner()" [disabled]="openingLinkedRunner || deletingAccount || runnerLinkSaving" [title]="me.runnerId ? (&quot;Mes résultats&quot; | t) : (&quot;Lier mon compte à un coureur&quot; | t)" [attr.aria-label]="me.runnerId ? (&quot;Mes résultats&quot; | t) : (&quot;Lier mon compte à un coureur&quot; | t)">@if (me.pictureUrl && !avatarFailed) { <img [src]="me.pictureUrl" alt="" referrerpolicy="no-referrer" (error)="avatarFailed = true"> } @else { {{initials}} }</button> }
+  @if (me) { <button class="avatar profile-button" type="button" (click)="openLinkedRunner()" [disabled]="openingLinkedRunner || account.deletingAccount || account.runnerLinkSaving" [title]="me.runnerId ? (&quot;Mes résultats&quot; | t) : (&quot;Lier mon compte à un coureur&quot; | t)" [attr.aria-label]="me.runnerId ? (&quot;Mes résultats&quot; | t) : (&quot;Lier mon compte à un coureur&quot; | t)">@if (me.pictureUrl && !avatarFailed) { <img [src]="me.pictureUrl" alt="" referrerpolicy="no-referrer" (error)="avatarFailed = true"> } @else { {{initials}} }</button> }
   <button class="auth-btn auth-icon-btn" type="button" (click)="showSettings()" [title]="&quot;Paramètres&quot; | t" [attr.aria-label]="&quot;Paramètres&quot; | t"><mat-icon>settings</mat-icon></button>
   <button class="auth-btn auth-icon-btn" type="button" aria-haspopup="dialog" (click)="siteInfo.showModal()"
           [title]="'À propos de ce site' | t" [attr.aria-label]="'À propos de ce site' | t">
     <mat-icon aria-hidden="true">info</mat-icon>
   </button>
-  @if (me) { <button class="auth-btn auth-icon-btn" type="button" (click)="logout()" [disabled]="deletingAccount || runnerLinkSaving" [title]="&quot;Se déconnecter&quot; | t" [attr.aria-label]="&quot;Se déconnecter&quot; | t"><mat-icon>logout</mat-icon></button> } @else if (authChecked) { <button class="auth-btn auth-login-btn" type="button" (click)="login()" [title]="&quot;Se connecter avec Google&quot; | t">{{ 'Connexion' | t }}</button> }
+  @if (me) { <button class="auth-btn auth-icon-btn" type="button" (click)="logout()" [disabled]="account.deletingAccount || account.runnerLinkSaving" [title]="&quot;Se déconnecter&quot; | t" [attr.aria-label]="&quot;Se déconnecter&quot; | t"><mat-icon>logout</mat-icon></button> } @else if (authChecked) { <button class="auth-btn auth-login-btn" type="button" (click)="login()" [title]="&quot;Se connecter avec Google&quot; | t">{{ 'Connexion' | t }}</button> }
 </ng-template>
 
 <div class="shell">
@@ -403,7 +403,8 @@
       }
       @if (activeView === 'settings') {
         @defer (on immediate) {
-          <app-account-settings [context]="this" />
+          <app-account-settings [state]="account" [apiOnline]="apiOnline" [categories]="categories"
+            (runnerSelected)="openRunner($event)" (languageSelected)="changeLanguage($event)" (loginRequested)="login()" />
         }
       }
     </section>

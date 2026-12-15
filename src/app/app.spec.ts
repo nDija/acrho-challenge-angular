@@ -235,7 +235,7 @@ describe('App', () => {
 
     api.runners.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 401 })));
     app.runnerSearch.search();
-    expect(app.me).toBeUndefined();
+    expect(app.account.me).toBeUndefined();
     expect(app.error).toContain('Connecte-toi avec Google');
     expect(app.runnerSearch.loading).toBe(false);
   });
@@ -279,7 +279,7 @@ describe('App', () => {
     app.profile.load();
     expect(app.profile.runner).toBeUndefined();
     expect(app.profile.results).toEqual([]);
-    expect(app.me).toBeUndefined();
+    expect(app.account.me).toBeUndefined();
   });
 
   it('loads runner history for the available season and totals finished distances and unique race boosts', () => {
@@ -328,14 +328,14 @@ describe('App', () => {
 
     app.showAdministration();
     expect(app.activeView).toBe('calendar');
-    app.me = { ...member, role: 'ADMIN' };
+    app.account.me = { ...member, role: 'ADMIN' };
     app.showAdministration();
     expect(app.activeView).toBe('administration');
 
     app.logout();
     expect(api.logout).toHaveBeenCalledOnce();
     expect(app.activeView).toBe('calendar');
-    expect(app.me).toBeUndefined();
+    expect(app.account.me).toBeUndefined();
     expect(app.favorites.items).toEqual([]);
   });
 
@@ -393,35 +393,35 @@ describe('App', () => {
     const app = start();
 
     expect(app.activeView).toBe('settings');
-    expect(app.suggestedRunners).toEqual([runner]);
+    expect(app.account.suggestedRunners).toEqual([runner]);
     api.runners.mockReturnValue(of({ content: [runner], page: 0, size: 5, total: 1 }));
-    app.accountRunnerQuery = '  Martin ';
-    app.loadAccountRunners();
+    app.account.accountRunnerQuery = '  Martin ';
+    app.account.loadAccountRunners();
     expect(api.runners).toHaveBeenCalledWith('Martin', 0, 5);
 
-    app.saveRunnerLink(runner);
+    app.account.saveRunnerLink(runner);
     expect(api.linkRunner).toHaveBeenCalledWith(runner.id);
-    expect(app.me?.runnerId).toBe(runner.id);
-    expect(app.linkedRunner).toEqual(runner);
+    expect(app.account.me?.runnerId).toBe(runner.id);
+    expect(app.account.linkedRunner).toEqual(runner);
 
-    app.saveRunnerLink();
+    app.account.saveRunnerLink();
     expect(api.unlinkRunner).toHaveBeenCalledOnce();
-    expect(app.me?.runnerId).toBeNull();
-    expect(app.linkedRunner).toBeUndefined();
-    expect(app.accountRunnerQuery).toBe('');
-    expect(app.suggestedRunners).toEqual([runner]);
-    expect(app.runnerLinkMessage).toBe('La liaison a été retirée.');
+    expect(app.account.me?.runnerId).toBeNull();
+    expect(app.account.linkedRunner).toBeUndefined();
+    expect(app.account.accountRunnerQuery).toBe('');
+    expect(app.account.suggestedRunners).toEqual([runner]);
+    expect(app.account.runnerLinkMessage).toBe('La liaison a été retirée.');
   });
 
   it('preserves the existing runner link on an account-link conflict', () => {
     api.linkRunner.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
     const app = start();
 
-    app.saveRunnerLink(runner);
+    app.account.saveRunnerLink(runner);
 
-    expect(app.me?.runnerId).toBe(member.runnerId);
-    expect(app.runnerLinkSaving).toBe(false);
-    expect(app.runnerLinkError).toBe('Ce coureur est déjà lié à un autre compte Google.');
+    expect(app.account.me?.runnerId).toBe(member.runnerId);
+    expect(app.account.runnerLinkSaving).toBe(false);
+    expect(app.account.runnerLinkError).toBe('Ce coureur est déjà lié à un autre compte Google.');
   });
 
   it('updates the banner and picture on already loaded copies of the linked runner', () => {
@@ -437,14 +437,14 @@ describe('App', () => {
     app.runnerSearch.items = [linked, runner];
     app.favorites.items = [linked];
 
-    app.changeBanner('teal');
-    app.changePictureVisibility(false);
+    app.account.changeBanner('teal');
+    app.account.changePictureVisibility(false);
 
     expect(api.changeBanner).toHaveBeenCalledWith('teal');
     expect(api.changePictureVisibility).toHaveBeenCalledWith(false);
-    expect(app.me?.showPicture).toBe(false);
+    expect(app.account.me?.showPicture).toBe(false);
     const updated = { ...linked, bannerColor: 'teal', pictureUrl: null };
-    expect(app.linkedRunner).toEqual(updated);
+    expect(app.account.linkedRunner).toEqual(updated);
     expect(app.profile.runner).toEqual(updated);
     expect(app.runnerSearch.items).toEqual([updated, runner]);
     expect(app.favorites.items).toEqual([updated]);
@@ -469,21 +469,38 @@ describe('App', () => {
     expect(app.favorites.items).toEqual([]);
   });
 
+  it('ignores a late deletion response after switching accounts', () => {
+    const pending = new Subject<void>();
+    api.deleteAccount.mockReturnValue(pending);
+    const app = start();
+    app.account.confirmAccountDeletion = true;
+    app.account.deleteAccount();
+    app.account.deleteAccount();
+    expect(api.deleteAccount).toHaveBeenCalledOnce();
+
+    const nextUser = { ...member, id: member.id + 1 };
+    app.account.me = nextUser;
+    pending.next();
+    pending.complete();
+    expect(app.me).toEqual(nextUser);
+    expect(app.account.deletingAccount).toBe(false);
+  });
+
   it('requires deletion confirmation and clears account state after a successful deletion', () => {
     api.deleteAccount.mockReturnValue(of(undefined));
     api.favorites.mockReturnValue(of([runner]));
     const app = start();
 
-    app.deleteAccount();
+    app.account.deleteAccount();
     expect(api.deleteAccount).not.toHaveBeenCalled();
-    app.confirmAccountDeletion = true;
+    app.account.confirmAccountDeletion = true;
     app.activeView = 'settings';
-    app.deleteAccount();
+    app.account.deleteAccount();
 
     expect(api.deleteAccount).toHaveBeenCalledOnce();
-    expect(app.me).toBeUndefined();
+    expect(app.account.me).toBeUndefined();
     expect(app.favorites.items).toEqual([]);
-    expect(app.confirmAccountDeletion).toBe(false);
+    expect(app.account.confirmAccountDeletion).toBe(false);
     expect(app.activeView).toBe('calendar');
   });
 

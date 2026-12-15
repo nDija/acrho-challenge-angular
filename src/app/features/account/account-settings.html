@@ -1,4 +1,4 @@
-@let account = context();
+@let account = state();
 <div class="page-heading"><div><h1>{{ "Paramètres" | t }}</h1></div></div>
 @if (account.me; as user) {
   <section class="account-panel account-runner-panel" aria-labelledby="account-runner-heading">
@@ -8,7 +8,7 @@
     <div class="account-runner-body">
     @if (user.runnerId) {
       <p><strong>{{account.linkedRunner ? account.linkedRunner.firstName + ' ' + account.linkedRunner.lastName : ("Coureur lié au compte" | t)}}</strong>@if (account.linkedRunner?.club | clubName; as club) { · {{club}} }</p>
-      <div class="account-actions">@if (account.linkedRunner; as runner) { <button mat-stroked-button class="account-runner-results" type="button" (click)="account.openRunner(runner)">{{ "Voir mes résultats" | t }}</button> }<button mat-icon-button class="delete-account-button" type="button" [title]="&quot;Retirer la liaison&quot; | t" [attr.aria-label]="&quot;Retirer la liaison avec le coureur&quot; | t" [disabled]="account.runnerLinkSaving || account.deletingAccount" (click)="account.saveRunnerLink()"><mat-icon>delete</mat-icon></button></div>
+      <div class="account-actions">@if (account.linkedRunner; as runner) { <button mat-stroked-button class="account-runner-results" type="button" (click)="runnerSelected.emit(runner)">{{ "Voir mes résultats" | t }}</button> }<button mat-icon-button class="delete-account-button" type="button" [title]="&quot;Retirer la liaison&quot; | t" [attr.aria-label]="&quot;Retirer la liaison avec le coureur&quot; | t" [disabled]="account.runnerLinkSaving || account.deletingAccount" (click)="account.saveRunnerLink()"><mat-icon>delete</mat-icon></button></div>
       <p>{{ "Tu peux aussi cliquer sur ton avatar pour accéder à ta fiche coureur." | t }}</p>
       <label class="picture-toggle">
         <input #picture type="checkbox" name="show-picture" [checked]="user.showPicture !== false"
@@ -53,7 +53,7 @@
         </div>
       }
       @for (runner of account.suggestedRunners; track runner.id) {
-        <div class="account-runner-option"><div><strong>{{runner.firstName}} {{runner.lastName}}</strong><p>{{(runner.club | clubName) || ("Indépendant" | t)}}@if (runner.category) { · {{account.categoryLabel(runner.category)}} ({{runner.categoryYear}}) }</p></div><button mat-stroked-button type="button" [disabled]="account.runnerLinkSaving || account.deletingAccount || user.runnerId === runner.id" aria-describedby="runner-link-warning" (click)="account.saveRunnerLink(runner)">{{user.runnerId === runner.id ? ("Lié" | t) : ("Lier mon compte" | t)}}</button></div>
+        <div class="account-runner-option"><div><strong>{{runner.firstName}} {{runner.lastName}}</strong><p>{{(runner.club | clubName) || ("Indépendant" | t)}}@if (runner.category) { · {{categoryLabel(runner.category)}} ({{runner.categoryYear}}) }</p></div><button mat-stroked-button type="button" [disabled]="account.runnerLinkSaving || account.deletingAccount || user.runnerId === runner.id" aria-describedby="runner-link-warning" (click)="account.saveRunnerLink(runner)">{{user.runnerId === runner.id ? ("Lié" | t) : ("Lier mon compte" | t)}}</button></div>
       } @empty { <p>{{ 'Aucun coureur trouvé. Essaie une recherche avec ton nom ou ton prénom.' | t }}</p> }
     }
     </div>
@@ -69,11 +69,11 @@
 <section class="account-panel" aria-labelledby="settings-language-heading">
   <h2 id="settings-language-heading">{{ 'Langue' | t }}</h2>
   <div class="language-cards" role="radiogroup" aria-labelledby="settings-language-heading">
-    @for (language of account.i18n.languages; track language.value) {
+    @for (language of i18n.languages; track language.value) {
       <label class="language-card">
         <input type="radio" name="settings-language" [value]="language.value"
-               [checked]="account.i18n.language() === language.value"
-               (change)="account.changeLanguage(language.value)">
+               [checked]="i18n.language() === language.value"
+               (change)="languageSelected.emit(language.value)">
         <span class="language-flag" [attr.data-language]="language.value" aria-hidden="true">
           @if (language.value === 'art-x-hvy') {
             <img src="assets/high-valyrian-flag.png" alt="">
@@ -91,9 +91,9 @@
 <section class="account-panel" aria-labelledby="settings-theme-heading">
   <h2 id="settings-theme-heading">{{ 'Thème' | t }}</h2>
   <div class="theme-picker">
-    <select [ngModel]="account.i18n.theme()" (ngModelChange)="account.i18n.setTheme($event)"
+    <select [ngModel]="i18n.theme()" (ngModelChange)="i18n.setTheme($event)"
             aria-labelledby="settings-theme-heading">
-      @for (theme of account.i18n.themes; track theme.value) {
+      @for (theme of i18n.themes; track theme.value) {
         <option [ngValue]="theme.value">{{ theme.label | t }}</option>
       }
     </select>
@@ -101,15 +101,15 @@
 </section>
 <section class="account-panel" aria-labelledby="settings-connection-heading">
   <h2 id="settings-connection-heading">{{ 'Connexion' | t }}</h2>
-  <output class="api-status" [class.online]="account.apiOnline">
+  <output class="api-status" [class.online]="apiOnline()">
     <i aria-hidden="true"></i>
-    {{ (account.apiOnline ? 'API connectée' : 'API indisponible') | t }}
+    {{ (apiOnline() ? 'API connectée' : 'API indisponible') | t }}
   </output>
 </section>
 @if (account.me; as user) {
   <section class="account-panel" aria-labelledby="account-profile-heading">
     <h2 id="account-profile-heading">{{ "Profil" | t }}</h2>
-    <dl class="account-details"><div><dt>{{ "Nom" | t }}</dt><dd>{{user.displayName || ("Non renseigné" | t)}}</dd></div><div><dt>{{ "Adresse e-mail" | t }}</dt><dd>{{user.email}}</dd></div>@if (user.role !== 'USER') { <div><dt>{{ "Rôle" | t }}</dt><dd>{{user.role === 'ADMIN' ? ("Administrateur" | t) : (user.role | t)}}</dd></div> }<div><dt>{{ "Connexion" | t }}</dt><dd>Google</dd></div><div><dt>{{ "Date de création" | t }}</dt><dd>{{user.createdAt ? (user.createdAt | date:'dd MMMM yyyy':undefined:account.i18n.locale()) : '—'}}</dd></div></dl>
+    <dl class="account-details"><div><dt>{{ "Nom" | t }}</dt><dd>{{user.displayName || ("Non renseigné" | t)}}</dd></div><div><dt>{{ "Adresse e-mail" | t }}</dt><dd>{{user.email}}</dd></div>@if (user.role !== 'USER') { <div><dt>{{ "Rôle" | t }}</dt><dd>{{user.role === 'ADMIN' ? ("Administrateur" | t) : (user.role | t)}}</dd></div> }<div><dt>{{ "Connexion" | t }}</dt><dd>Google</dd></div><div><dt>{{ "Date de création" | t }}</dt><dd>{{user.createdAt ? (user.createdAt | date:'dd MMMM yyyy':undefined:i18n.locale()) : '—'}}</dd></div></dl>
     <p>{{ "Le nom et la photo de profil sont récupérés à chaque connexion Google." | t }}</p>
     <a href="https://myaccount.google.com/personal-info" target="_blank" rel="noopener noreferrer">{{ "Gérer mon profil Google ↗" | t }}</a>
   </section>
@@ -125,5 +125,5 @@
     }
   </section>
 } @else {
-  <div class="empty">{{ "Connecte-toi pour accéder aux paramètres de ton compte." | t }}<br><button class="auth-btn auth-login-btn" type="button" (click)="account.login()" [title]="&quot;Se connecter avec Google&quot; | t">{{ 'Connexion' | t }}</button></div>
+  <div class="empty">{{ "Connecte-toi pour accéder aux paramètres de ton compte." | t }}<br><button class="auth-btn auth-login-btn" type="button" (click)="loginRequested.emit()" [title]="&quot;Se connecter avec Google&quot; | t">{{ 'Connexion' | t }}</button></div>
 }
