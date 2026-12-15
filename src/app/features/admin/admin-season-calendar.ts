@@ -11,6 +11,8 @@ import { AcrhoApi, type AdminRace, type CalendarRoute, type RouteInfo } from '..
 import { LanguageService } from '../../core/i18n/language.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { formatPracticalValue, PRACTICAL_SECTION_LABELS } from '../races/race-practical-info';
+import type { ImportPublished } from '../../core/api/result-import';
+import { ResultImportDialog } from './result-import-dialog';
 import { AdminRacePhoto } from './admin-race-photo';
 
 type CalendarDraft = { id?: number; name: string; raceDate: string; city: string; calendarNotes: string };
@@ -250,6 +252,29 @@ export class AdminSeasonCalendar {
 
   routeDistanceM(distanceKm: number | null): number {
     return Math.round((distanceKm ?? 0) * 1000);
+  }
+
+  canImport(route: RouteInfo) {
+    const race = this.selectedRace();
+    return !!race && race.status !== 'CANCELLED' &&
+      (race.status === 'PUBLISHED' || !race.statusManuallySet) &&
+      (this.seasonStatus() !== 'CLOSED' || (!route.challenge && race.status === 'PUBLISHED'));
+  }
+
+  importResults(route: RouteInfo) {
+    const race = this.selectedRace();
+    const year = this.selectedYear();
+    if (!race || !year || !this.canImport(route) || this.saving() || this.routeDraft()) return;
+    this.dialog.open<ResultImportDialog, unknown, ImportPublished>(ResultImportDialog, {
+      data: { race: race.name, year, route }, width: '1040px', maxWidth: '96vw', maxHeight: '94dvh',
+      autoFocus: 'first-heading',
+    }).afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(result => {
+      if (!result) return;
+      this.routeNotice.set(`${this.i18n.t('Résultats publiés')} · ${result.results} — ${this.i18n.t('Nouveaux coureurs')} · ${result.newRunners}`);
+      this.reload.update(n => n + 1);
+      this.reloadDetails.update(n => n + 1);
+      this.calendarChanged.emit(year);
+    });
   }
 
   saveRoute(draft: RouteDraft) {

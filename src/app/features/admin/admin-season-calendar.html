@@ -227,6 +227,10 @@
                   <a [href]="link" target="_blank" rel="noopener noreferrer">{{ 'Voir le parcours sur OpenRunner ↗' | t }}</a>
                 }
               </div>
+              <button mat-stroked-button type="button" (click)="importResults(route)"
+                      [disabled]="saving() || !!routeDraft() || !canImport(route)">
+                {{ 'Importer un JSON' | t }}
+              </button>
               <button mat-button type="button" (click)="editRoute(route)" [disabled]="saving() || !!routeDraft()">
                 {{ 'Modifier' | t }}
               </button>

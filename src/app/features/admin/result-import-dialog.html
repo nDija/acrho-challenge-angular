@@ -1,0 +1,98 @@
+<h2 mat-dialog-title>{{ 'Importer un JSON' | t }} · {{ data.race }} {{ data.year }}</h2>
+<mat-dialog-content #body>
+  <strong>{{ data.route.label }} · {{ data.route.distanceM }} m · {{ (data.route.challenge ? 'Challenge' : 'Hors challenge') | t }}</strong>
+  @if (preview(); as draft) {
+    <p>{{ 'Brouillon' | t }} #{{ draft.importId }} · {{ draft.payload.race }} · {{ rows().length }} {{ 'Résultats' | t }}
+      · {{ 'Nouveaux coureurs' | t }} {{ newCount() }} · {{ 'À vérifier' | t }} {{ pending() }}</p>
+    @if (confirming()) {
+      <p>{{ 'La course et ses résultats seront publics. Confirmer la publication ?' | t }}</p>
+    } @else {
+      <div class="bar">
+        <label><input type="checkbox" [ngModel]="reviewOnly()" (ngModelChange)="reviewOnly.set($event); go(0)" />
+          {{ 'Validations manuelles et doublons' | t }} ({{ filtered().length }})</label>
+        <button mat-button [disabled]="busy()" (click)="resume(draft.importId)">{{ 'Actualiser' | t }}</button>
+      </div>
+      <p>{{ 'Fermer ou actualiser après une modification en base efface les choix non publiés.' | t }}</p>
+      @for (row of visible(); track row.source.rank) {
+        @let r = row.source;
+        <article [class.pending]="!row.runner || row.duplicate">
+          <div class="bar">
+            <strong>#{{ r.rank }} · {{ r.firstName }} {{ r.lastName }}</strong>
+            <b>{{ (row.selected ? 'Choix manuel' : row.runner === 'local' ? 'Nouvelle fiche' : row.runner ? 'Automatique' : 'À vérifier') | t }}</b>
+            @if (row.runner && row.runner !== 'local') { #{{ row.runner.id }} }
+            @if (row.selected && row.selected !== 'local') { {{ row.selected.firstName }} {{ row.selected.lastName }} }
+            @if (row.selected === 'local') { {{ 'Nouvelle fiche' | t }} }
+            @if (row.duplicate) { <b role="alert">{{ 'Fiche utilisée plusieurs fois' | t }}</b> }
+          </div>
+          <div class="columns">
+            <section>
+              <b>JSON</b>
+              <p>{{ r.category }} · {{ r.club || '—' }} · {{ r.time }}</p>
+              {{ 'Dossard' | t }} {{ r.bib ?? '—' }} · {{ 'Points' | t }} {{ r.points ?? '—' }}
+              <br />ID ACRHO {{ r.legacyId ?? '—' }}
+              @for (reason of row.decision.reasons; track reason) {
+                <div><strong>{{ (reasons[reason] || reason) | t }}</strong></div>
+              }
+            </section>
+            <section>
+              <b>{{ 'Fiches en base' | t }}</b>
+              @for (c of row.decision.candidates; track c.id) {
+                <div class="candidate">
+                  <strong>{{ c.identity.firstName }} {{ c.identity.lastName }} #{{ c.id }}</strong>
+                  <div>{{ c.identity.gender }} · {{ 'Année de naissance' | t }} {{ c.identity.birthYear ?? '—' }} · ID ACRHO {{ c.identity.legacyId ?? '—' }}</div>
+                  @for (h of c.history.slice(0, 3); track $index) {
+                    <div>{{ h.year }} · {{ h.category }} · {{ h.club || '—' }}</div>
+                  }
+                  @if (c.history.length > 3) {
+                    <details><summary>{{ 'Historique' | t }}</summary>
+                      @for (h of c.history.slice(3); track $index) { <div>{{ h.year }} · {{ h.category }} · {{ h.club || '—' }}</div> }
+                    </details>
+                  }
+                  <button mat-stroked-button [disabled]="busy()" (click)="choose(r.rank, {id: c.id, firstName: c.identity.firstName, lastName: c.identity.lastName})">{{ 'Utiliser cette fiche' | t }}</button>
+                </div>
+              } @empty { — }
+            </section>
+          </div>
+          <div class="bar">
+            <button mat-button [disabled]="busy()" (click)="choose(r.rank, 'local')">{{ 'Créer une fiche locale' | t }}</button>
+            @if (row.selected) { <button mat-button [disabled]="busy()" (click)="choose(r.rank)">{{ 'Réinitialiser' | t }}</button> }
+            <form (submit)="$event.preventDefault(); search(r.rank, query.value)">
+              <input #query [attr.aria-label]="('Rechercher' | t) + ' #' + r.rank" required minlength="2" [placeholder]="'Nom' | t" />
+              <button mat-button [disabled]="busy()">{{ 'Rechercher' | t }}</button>
+            </form>
+          </div>
+          @if (searchRank() === r.rank && matches(); as hits) {
+            @for (hit of hits; track hit.id) {
+              <button mat-button (click)="choose(r.rank, hit)">#{{ hit.id }} {{ hit.firstName }} {{ hit.lastName }} · {{ hit.category }} {{ hit.categoryYear }} · {{ hit.club }}</button>
+            } @empty { {{ 'Aucun résultat' | t }} }
+          }
+        </article>
+      }
+    }
+  } @else {
+    <p>{{ 'Le dépôt crée un brouillon sans publier de résultat.' | t }}</p>
+    <input type="file" accept=".json,application/json" #file [disabled]="busy()" aria-label="JSON"
+           (change)="upload(file.files?.[0]); file.value = ''" />
+    <hr />
+    <label>{{ 'Brouillon' | t }} # <input type="number" min="1" [(ngModel)]="draftId" /></label>
+    <button mat-button [disabled]="busy() || !draftId" (click)="resume(draftId)">{{ 'Reprendre' | t }}</button>
+  }
+</mat-dialog-content>
+<mat-dialog-actions>
+  @if (error()) { <div role="alert">{{ error() | t }}</div> }
+  @if (busy()) { <span role="status">{{ 'Chargement…' | t }}</span> }
+  @if (confirming()) {
+    <button mat-button [disabled]="busy()" (click)="confirming.set(false)">{{ 'Retour' | t }}</button>
+    <button mat-flat-button [disabled]="busy()" (click)="publish()">{{ 'Confirmer la publication' | t }}</button>
+  } @else {
+    <button mat-button mat-dialog-close [disabled]="busy()">{{ 'Fermer' | t }}</button>
+    @if (preview()) {
+      @if (pages() > 1) {
+        <button mat-button [disabled]="busy() || !current()" (click)="go(current()-1); body.scrollTop=0">{{ 'Précédent' | t }}</button>
+        {{ current()+1 }} / {{ pages() }}
+        <button mat-button [disabled]="busy() || current()+1 >= pages()" (click)="go(current()+1); body.scrollTop=0">{{ 'Suivant' | t }}</button>
+      }
+      <button mat-flat-button [disabled]="busy() || pending() > 0" (click)="confirming.set(true); error.set('')">{{ 'Publier' | t }} ({{ rows().length }})</button>
+    }
+  }
+</mat-dialog-actions>

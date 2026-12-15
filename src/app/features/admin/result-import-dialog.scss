@@ -1,0 +1,10 @@
+:host { display: flex; flex-direction: column; min-height: 0; overflow-wrap: anywhere; }
+article { padding: 14px; border: 1px solid var(--acrho-border); border-radius: 12px; margin-block: 12px; }
+.pending { border-inline-start: 4px solid #e46525; }
+.bar, form { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.bar { justify-content: space-between; }
+.columns { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,290px),1fr)); gap: 12px; margin-block: 12px; }
+.candidate, hr { margin-block: 8px; border: 0; border-top: 1px solid var(--acrho-border); padding-top: 8px; }
+input { max-width: 100%; padding: 8px; box-sizing: border-box; }
+[role=alert] { color: var(--mat-sys-error); flex-basis: 100%; }
+mat-dialog-actions { overflow: auto; }
