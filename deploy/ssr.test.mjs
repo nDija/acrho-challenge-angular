@@ -1,0 +1,86 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { publicServer } from './ssr.mjs';
+
+test('anonymous SSR, cache, legacy links and maintenance', async t => {
+  const temp = await mkdtemp(join(tmpdir(), 'acrho-'));
+  const maintenance = join(temp, 'maintenance.json');
+  t.after(() => rm(temp, {recursive:true}));
+  await writeFile(maintenance, '{"enabled":false}');
+  const listen = async server => {
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    t.after(() => server.close());
+    return 'http://127.0.0.1:' + server.address().port;
+  };
+  const race = {id:12, name:'La Foulée', status:'PUBLISHED', raceDate:'2026-03-01', city:'Tournai'};
+  const categories = [{code:'V1', label:'Vétérans'}];
+  const runner = {firstName:'Alice', lastName:'Test', category:'V1', score:{participations:12, resultPoints:80, bonusPoints:2}};
+  const data = {
+    'standings/revision':1, seasons:[{year:2026,status:'OPEN'}], categories,
+    'seasons/year/2026/races':[race, {...race,id:13,status:'PLANNED',name:'Prochaine Course'}], 'races/12':{...race,
+      photo:{url:'https://thumb.wikimedia.org/960.jpg',mobileUrl:'https://thumb.wikimedia.org/500.jpg',
+        sourceUrl:'https://commons.wikimedia.org/wiki/File:Scene.jpg',author:'Example',license:'CC0'},
+      routes:[{id:7,label:'10 km'}]},
+    'routes/7/results':{content:[{overallRank:1,runner,time:'00:42:00'}], total:1,page:0},
+    'standings/year/2026':{year:2026,categories,entries:[{...runner,runnerId:1},{...runner,runnerId:2,firstName:'Bob',category:'V2'}]},
+  };
+  let reads = 0;
+  const api = await listen(createServer((req,res) => {
+    assert.equal(req.headers.cookie, undefined);
+    const key = req.url.split('?')[0].slice('/api/v1/'.length);
+    if (key === 'seasons') reads++;
+    res.end(JSON.stringify(data[key]));
+  }));
+  const base = await listen(publicServer({api,maintenance}));
+  async function html(path, status = 200) {
+    const response = await fetch(base + path,{headers:{cookie:'private=secret'}});
+    assert.equal(response.status,status,path);
+    return response.text();
+  }
+  assert.match(await html('/'), /href="\/resultats\/2026\/12-la-foulee"/);
+  await html('/');
+  assert.equal(reads,1);
+  data['standings/revision']++;
+  await html('/');
+  assert.equal(reads,2);
+  const calendar = await html('/calendrier/2026');
+  assert.match(calendar, /La Foulée/);
+  assert.match(calendar, /Prochaine Course/);
+  assert.match(calendar, /rel="canonical" href="https:\/\/acrho.run\/calendrier\/2026"/);
+  assert.match(calendar, /<title>Calendrier ACRHO 2026/);
+  await html('/resultats/2026/13-prochaine-course',404);
+  assert.match(await html('/classements/2026'), /Bob/);
+  const category = await html('/classements/2026/v1');
+  assert.match(category, /Alice/);
+  const stateTag = category.match(/<script[^>]+id="ng-state"[^>]*>(.*?)<\/script>/s);
+  assert.ok(stateTag);
+  assert.doesNotMatch(category.replace(stateTag[0], ''), /Bob/);
+  const transferred = JSON.parse(stateTag[1]);
+  assert.deepEqual(transferred['/api/v1/standings/year/2026'].rows.map(row => row[0]), [1, 2]);
+  assert.equal(transferred['/api/v1/seasons/year/2026/races'], undefined);
+  const results = await html('/resultats/2026/12-la-foulee');
+  for (const page of [calendar, category, results]) {
+    assert.match(page, /<app-root[^>]* ngh="/);
+    assert.match(page, /"__nghData__"/);
+  }
+  assert.match(results, /Alice/);
+  assert.match(results, /SportsEvent/);
+  assert.match(results, /<meta name="viewport"[^>]*>.*?<link rel="preload" as="image"/s);
+  assert.match(results, /<link rel="preconnect" href="https:\/\/thumb.wikimedia.org"/);
+  assert.match(results, /<link rel="preload" as="image"[^>]* media="\(max-width: 540px\)" href="https:\/\/thumb.wikimedia.org\/500.jpg"/);
+  assert.match(results, /<link rel="preload" as="image"[^>]* media="not all and \(max-width: 540px\)" href="https:\/\/thumb.wikimedia.org\/960.jpg"/);
+  assert.doesNotMatch(calendar, /rel="preload" as="image"[^>]*wikimedia/);
+  assert.match(results, /<source[^>]*srcset="https:\/\/thumb.wikimedia.org\/500.jpg"/);
+  assert.match(results, /<img[^>]*fetchpriority="high"[^>]*src="https:\/\/thumb.wikimedia.org\/960.jpg"/);
+  assert.match(results, /Example · CC0/);
+  assert.match(await html('/sitemap.xml'), /12-la-foulee/);
+  await html('/resultats/2026/40-absente',404);
+  await html('/classements/2026/inconnu',404);
+  assert.match(await html('/?course=12'), /<app-root><\/app-root>/);
+  await writeFile(maintenance, '{"enabled":true}');
+  await html('/',503);
+});

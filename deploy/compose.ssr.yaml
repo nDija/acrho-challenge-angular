@@ -1,0 +1,15 @@
+services:
+  ssr:
+    image: ${ACRHO_IMAGE:-ghcr.io/ndija/acrho-challenge-angular:latest}
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    ports:
+      - "127.0.0.1:4000:4000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      API_ORIGIN: ${API_ORIGIN:?Set the backend origin reachable from the SSR container}
+      MAINTENANCE_FILE: /config/maintenance.json
+    volumes:
+      - /mnt/datas/services/acrho-challenge/front:/config:ro

@@ -21,7 +21,7 @@ export interface SeasonReport {
   awarded: number;
   removed: number;
 }
-export interface Race { id: number; seasonId: number; name: string; raceDate: string; city?: string; coefficient?: number; status?: string; participantCount?: number | null; }
+export interface Race { id: number; totalDistanceM?: number | null; seasonId: number; name: string; raceDate: string; city?: string; coefficient?: number; status?: string; participantCount?: number | null; }
 export interface RouteInfo { id: number; label: string; distanceM?: number; startTime?: string | null; type?: string; challenge?: boolean; openRunnerUrl?: string | null; }
 export interface CalendarRoute {
   label: string;
@@ -33,6 +33,7 @@ export interface CalendarRoute {
 }
 export interface RacePracticalInfo { details?: Record<string, unknown>; sourceUrl?: string | null; }
 export interface RacePhoto {
+  mobileUrl?: string | null;
   url: string;
   sourceUrl: string;
   author: string;
@@ -54,7 +55,7 @@ export interface GooglePlacesPhotoPreview {
   sourceUrl: string | null;
   authors: { name: string; url: string | null }[];
 }
-export interface RaceDetail extends Race { organizer?: string; routes: RouteInfo[]; practicalInfo?: RacePracticalInfo | null; }
+export interface RaceDetail extends Race { photo?: RacePhoto | null; organizer?: string; routes: RouteInfo[]; practicalInfo?: RacePracticalInfo | null; }
 export interface Runner { id: number; firstName: string; lastName: string; gender?: string; club?: string; category?: string | null; categoryYear?: number | null; pictureUrl?: string | null; bannerColor?: string; }
 export interface Me { showPicture?: boolean; id: number; email: string; displayName?: string; role: 'USER' | 'ADMIN'; pictureUrl?: string | null; createdAt?: string | null; runnerId?: number | null; }
 export type RaceStatus = 'PLANNED' | 'RESULTS_RECEIVED' | 'PUBLISHED' | 'CANCELLED';
@@ -285,7 +286,8 @@ export class AcrhoApi {
     return this.http.get<ImportReport[]>(this.apiUrl('/api/v1/legacy/import-reports'), { params: { year, includeReviewed: true } });
   }
 
-  currentStandings() {
+  currentStandings(year?: number) {
+    if (year) return this.http.get<SeasonStandings>(this.apiUrl(`/api/v1/standings/year/${year}`));
     return this.http.get<SeasonStandings>(this.apiUrl('/api/v1/standings/current'));
   }
   /** The signed-in person; answers 401 when nobody is signed in. */

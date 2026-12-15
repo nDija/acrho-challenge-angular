@@ -85,17 +85,20 @@ export class LanguageService {
       const { code: language, dictionary } = this.activeLanguage();
       const root = this.document.documentElement;
       const slogan = dictionary.get('Courir ensemble') ?? dictionary.get('COURIR ENSEMBLE') ?? 'Courir ensemble';
-      this.document.title = `ACRHO — ${slogan}`;
+      if (!this.document.querySelector('link[rel="canonical"]')) this.document.title = `ACRHO — ${slogan}`;
       root.lang = language === 'en-x-tengwar' ? 'en' : language;
-      root.dataset['acrhoLanguage'] = language;
+      root.setAttribute('data-acrho-language', language);
       const preference = this.theme();
       const activeTheme = preference === 'auto' ? languageThemes[language] ?? 'azure-blue' : preference;
-      root.dataset['acrhoTheme'] = activeTheme;
+      root.setAttribute('data-acrho-theme', activeTheme);
       const fallbackTheme = activeTheme === 'valyrian-red' ? 'cyan-orange' : 'azure-blue';
       const materialTheme = materialThemes.has(activeTheme) ? activeTheme : fallbackTheme;
       const stylesheet = this.document.getElementById('material-theme');
       const href = `assets/material-themes/${materialTheme}.css`;
-      if (stylesheet && stylesheet.getAttribute('href') !== href) stylesheet.setAttribute('href', href);
+      const embedded = this.document.getElementById('default-material-theme');
+      if (embedded) embedded.setAttribute('media', materialTheme === 'azure-blue' ? 'all' : 'not all');
+      if (embedded && materialTheme === 'azure-blue') stylesheet?.removeAttribute('href');
+      else if (stylesheet && stylesheet.getAttribute('href') !== href) stylesheet.setAttribute('href', href);
     });
   }
 

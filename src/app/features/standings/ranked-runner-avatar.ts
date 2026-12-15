@@ -1,9 +1,9 @@
 import { Component, computed, input } from '@angular/core';
 
 const podiumMedals = new Map([
-  [1, 'assets/podium/gold.png'],
-  [2, 'assets/podium/silver.png'],
-  [3, 'assets/podium/bronze.png'],
+  [1, 'assets/podium/gold.webp'],
+  [2, 'assets/podium/silver.webp'],
+  [3, 'assets/podium/bronze.webp'],
 ]);
 
 @Component({

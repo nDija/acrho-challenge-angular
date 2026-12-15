@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /api/
+Disallow: /administration
+Sitemap: https://acrho.run/sitemap.xml

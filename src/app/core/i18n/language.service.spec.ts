@@ -40,6 +40,21 @@ describe('LanguageService', () => {
     expect(stylesheet.getAttribute('href')).toBe('assets/material-themes/rose-red.css');
   });
 
+  it('switches back to the embedded default theme without fetching it again', () => {
+    const embedded = page.createElement('style');
+    embedded.id = 'default-material-theme';
+    page.head.prepend(embedded);
+    const service = TestBed.inject(LanguageService);
+    service.setTheme('rose-red');
+    TestBed.tick();
+    expect(embedded.media).toBe('not all');
+    expect(stylesheet.getAttribute('href')).toBe('assets/material-themes/rose-red.css');
+    service.setTheme('azure-blue');
+    TestBed.tick();
+    expect(embedded.media).toBe('all');
+    expect(stylesheet.hasAttribute('href')).toBe(false);
+  });
+
   it.each([
     ['art-x-hvy', 'fr', 'art-x-hvy', 'valyrian-red', 'cyan-orange'],
     ['tlh', 'en', 'tlh', 'klingon-red', 'azure-blue'],

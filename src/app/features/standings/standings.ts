@@ -1,22 +1,22 @@
+import { parsePath, PUBLIC_PATH, slug } from '../../public-path';
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import type { PageEvent } from '@angular/material/paginator';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { Subject, catchError, of, startWith, switchMap } from 'rxjs';
 import { AcrhoApi, Runner, StandingEntry } from '../../core/api/acrho-api.service';
-import { localizedPaginatorProvider } from '../../shared/paginator-intl';
+import { Paginator } from '../../shared/paginator';
 import { LanguageService } from '../../core/i18n/language.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { RankedRunnerAvatar } from './ranked-runner-avatar';
 
 @Component({
   selector: 'app-standings',
-  providers: [localizedPaginatorProvider],
-  imports: [RankedRunnerAvatar, DecimalPipe, TranslatePipe, MatButtonModule, MatFormFieldModule, MatSelectModule, MatProgressSpinnerModule, MatPaginatorModule],
+  imports: [RankedRunnerAvatar, DecimalPipe, TranslatePipe, MatButtonModule, MatFormFieldModule, MatSelectModule, MatProgressSpinnerModule, Paginator],
   template: `
     <h1 id="standings-title">{{ 'Classement de la saison' | t }} @if (standings(); as data) { {{ data.year }} }</h1>
     @if (standings(); as data) {
@@ -34,7 +34,7 @@ import { RankedRunnerAvatar } from './ranked-runner-avatar';
         {{ 'Inclure les provisoires' | t }}
       </label>
       @if (includeProvisional()) { <p>{{ 'Classement indicatif' | t }}</p> }
-      @if (rows().length) {
+      @if (entries().length) {
         <ul class="standing-cards" aria-labelledby="standings-title">
           @for (row of visibleRows(); track row.entry.runnerId) {
             <li class="standing-card" [class.provisional]="row.provisional">
@@ -59,9 +59,11 @@ import { RankedRunnerAvatar } from './ranked-runner-avatar';
             </li>
           }
         </ul>
-        <mat-paginator [attr.aria-label]="'Classement de la saison' | t" [length]="rows().length"
-                       [pageIndex]="page().pageIndex" [pageSize]="page().pageSize" [pageSizeOptions]="[20, 50, 100]"
-                       (page)="changePage($event)" />
+        @defer (on viewport; hydrate on viewport) {
+          <app-paginator [label]="'Classement de la saison' | t" [length]="entries().length"
+                         [pageIndex]="page().pageIndex" [pageSize]="page().pageSize" [pageSizeOptions]="[20, 50, 100]"
+                         (page)="changePage($event)" />
+        } @placeholder { <div style="min-height: 56px"></div> }
       } @else {
         <p role="status">{{ (category() ? 'Aucun résultat pour cette catégorie.' : 'Aucun classement pour cette saison.') | t }}</p>
       }
@@ -193,7 +195,10 @@ export class Standings {
   }
   protected readonly i18n = inject(LanguageService);
   protected readonly failedPictures = new Set<string>();
-  protected readonly category = signal('');
+  private readonly route = parsePath(inject(PUBLIC_PATH));
+  private readonly selected = signal<string | undefined>(undefined);
+  protected readonly category = computed(() => this.selected() ??
+    (this.standings()?.categories.find(c => slug(c.code) === this.route?.category)?.code ?? ''));
   protected readonly includeProvisional = signal(false);
 
   protected setIncludeProvisional(include: boolean) {
@@ -203,7 +208,9 @@ export class Standings {
   protected readonly page = signal({ pageIndex: 0, pageSize: 20 });
 
   protected selectCategory(category: string) {
-    this.category.set(category);
+    this.selected.set(category);
+    const year = this.standings()?.year;
+    if (year) history.replaceState(null, '', '/classements/' + year + (category ? '/' + slug(category) : ''));
     this.page.update(page => ({ ...page, pageIndex: 0 }));
   }
 
@@ -214,45 +221,52 @@ export class Standings {
   private readonly api = inject(AcrhoApi);
   protected readonly standings = toSignal(this.reload.pipe(
     startWith(undefined),
-    switchMap(() => this.api.currentStandings().pipe(
+    switchMap(() => this.api.currentStandings(this.route?.year).pipe(
       catchError(() => of(null)),
       startWith(undefined),
     )),
   ));
 
-  protected readonly rows = computed(() => {
+  private total(entry: StandingEntry) {
+    return entry.score.resultPoints + entry.score.bonusPoints;
+  }
+
+  protected readonly entries = computed(() => {
     const data = this.standings();
-    const category = this.category();
     if (!data) return [];
-
-    const labels = new Map(data.categories.map(item => [item.code, item.label]));
-    const includeProvisional = this.includeProvisional();
-    const entries = data.entries.filter(entry => !category || entry.category === category)
-      .map(entry => ({
-        entry,
-        total: entry.score.resultPoints + entry.score.bonusPoints,
-        provisional: entry.score.participations < data.minimumParticipations,
-      }));
-
-    if (includeProvisional) entries.sort((a, b) => b.total - a.total);
-    let ranked = 0;
-    let rank = 0;
-    let previousTotal: number | undefined;
-    return entries.map(row => {
-      const hasRank = includeProvisional || !row.provisional;
-      if (hasRank) {
-        ranked++;
-        if (row.total !== previousTotal) rank = ranked;
-        previousTotal = row.total;
-      }
-      const { category } = row.entry;
-      return { ...row, categoryLabel: category ? labels.get(category) ?? category : '—', rank: hasRank ? rank : null };
-    });
+    const category = this.category();
+    const entries = category ? data.entries.filter(entry => entry.category === category) : data.entries;
+    return this.includeProvisional() ? [...entries].sort((a, b) => this.total(b) - this.total(a)) : entries;
   });
 
   protected readonly visibleRows = computed(() => {
+    const data = this.standings();
+    if (!data) return [];
+    const entries = this.entries();
     const { pageIndex, pageSize } = this.page();
     const start = pageIndex * pageSize;
-    return this.rows().slice(start, start + pageSize);
+    const end = Math.min(start + pageSize, entries.length);
+    const labels = new Map(data.categories.map(item => [item.code, item.label]));
+    const includeProvisional = this.includeProvisional();
+    const rows = [];
+    let ranked = 0;
+    let rank = 0;
+    let previousTotal: number | undefined;
+    // Earlier entries affect ties and ranks, but only visible rows need view models.
+    for (let i = 0; i < end; i++) {
+      const entry = entries[i];
+      const total = this.total(entry);
+      const provisional = entry.score.participations < data.minimumParticipations;
+      const hasRank = includeProvisional || !provisional;
+      if (hasRank) {
+        ranked++;
+        if (total !== previousTotal) rank = ranked;
+        previousTotal = total;
+      }
+      if (i < start) continue;
+      const categoryLabel = entry.category ? labels.get(entry.category) ?? entry.category : '—';
+      rows.push({ entry, total, provisional, categoryLabel, rank: hasRank ? rank : null });
+    }
+    return rows;
   });
 }

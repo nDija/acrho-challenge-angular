@@ -86,7 +86,10 @@ def main(tag):
         image = docker("image", "inspect", "--format", "{{.Id}}", reference)
         description = describe_image(image)
         marker = state / "image"
-        if marker.exists() and marker.read_text() == image:
+        # Opt in only once the operator has configured the backend and Caddy.
+        compose = ROOT / "compose.ssr.yaml"
+        mode = image + ("-ssr" if compose.is_file() else "")
+        if marker.exists() and marker.read_text() == mode:
             print(f"{description} · déjà installé")
             return
         with tempfile.TemporaryDirectory(dir=state) as directory:
@@ -97,7 +100,13 @@ def main(tag):
             finally:
                 docker("rm", container)
             publish(site, front)
-            marker.write_text(image)
+            if compose.is_file():
+                subprocess.run(
+                    ["docker", "compose", "-p", "acrho-ssr", "-f", str(compose),
+                     "up", "-d", "--pull", "never", "ssr"],
+                    env={**os.environ, "ACRHO_IMAGE": reference}, check=True,
+                )
+            marker.write_text(mode)
             print(f"{description} · déploiement terminé")
 
 

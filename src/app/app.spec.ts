@@ -13,7 +13,7 @@ describe('App', () => {
   const member: Me = { id: 1, email: 'member@example.test', role: 'USER', runnerId: 7 };
   const race: RaceDetail = {
     id: 42, seasonId: 3, name: 'Les Collines', raceDate: '2025-05-10',
-    status: 'PUBLISHED', routes: [{ id: 12, label: '10 km', distanceM: 10_000 }],
+    status: 'PUBLISHED', totalDistanceM: 10000, routes: [{ id: 12, label: '10 km', distanceM: 10_000 }],
   };
   const result: Result = { runner, overallRank: 2, timeMs: 2_400_000, status: 'FINISHED' };
   const entry: RunnerResult = {
@@ -70,6 +70,18 @@ describe('App', () => {
     vi.useRealTimers();
   });
 
+  it.each(['/calendrier/2025', '/classements/2025/a1', '/resultats/2025/42-les-collines', '/?course=42'])(
+    'clears the public URL when opening stats from %s', path => {
+      history.replaceState(null, '', path);
+      const app = start();
+      app.showStats();
+      expect(app.activeView).toBe('stats');
+      expect(location.pathname + location.search + location.hash).toBe('/');
+      app.showRunners();
+      expect(location.pathname).toBe('/');
+    },
+  );
+
   function start() {
     const app = TestBed.runInInjectionContext(() => new App());
     app.ngOnInit();
@@ -77,7 +89,7 @@ describe('App', () => {
   }
 
   it('loads the calendar, separates race statuses and totals the published route distances', () => {
-    const early = { ...race, id: 41, raceDate: '2025-04-12', status: 'published' };
+    const early = { ...race, id: 41, totalDistanceM: 5000, raceDate: '2025-04-12', status: 'published' };
     const planned = { ...race, id: 43, raceDate: '2099-06-01', status: 'PLANNED' };
     const cancelled = { ...race, id: 44, status: 'CANCELLED' };
     api.races.mockReturnValue(of([early, planned, cancelled, race]));
@@ -93,7 +105,7 @@ describe('App', () => {
     expect(app.publishedDistanceKm).toBe(15);
     expect(app.participantCount).toBe(186);
     expect(app.nextUpcomingRace?.id).toBe(43);
-    expect(api.race).toHaveBeenCalledWith(43);
+    expect(api.race).toHaveBeenCalledExactlyOnceWith(43);
     expect(app.distanceLoading).toBe(false);
     app.togglePlannedRaces();
     expect(app.displayedRaces).toEqual([planned]);
@@ -102,6 +114,24 @@ describe('App', () => {
     app.showPublishedRaces();
     expect(app.displayedRaces).toEqual([race, early]);
   });
+
+  it.each(['/classements/2025', '/resultats/2025/42-les-collines', '/?course=42'])(
+    'waits for calendar navigation before loading season races from %s', path => {
+      history.replaceState(null, '', path);
+      const app = start();
+      expect(api.races).not.toHaveBeenCalled();
+      expect(api.participantCount).not.toHaveBeenCalled();
+      app.backToCalendar();
+      app.showStats();
+      app.backToCalendar();
+      expect(api.races).toHaveBeenCalledExactlyOnceWith(2025);
+      app.showStats();
+      app.invalidateCalendar(2025);
+      expect(api.races).toHaveBeenCalledTimes(1);
+      app.backToCalendar();
+      expect(api.races).toHaveBeenCalledTimes(2);
+    },
+  );
 
   it('keeps the current calendar when a previous season responds late', () => {
     const previous = new Subject<Race[]>();
@@ -120,6 +150,21 @@ describe('App', () => {
     expect(app.seasonRaces).toEqual([]);
     expect(app.participantCount).toBe(25);
     expect(app.loading).toBe(false);
+  });
+
+  it('reuses the photo from the race detail and falls back from mobile to desktop to local', () => {
+    history.replaceState(null, '', '/resultats/2025/42-les-collines');
+    const photo = {url: 'https://thumb.wikimedia.org/960.jpg', mobileUrl: 'https://thumb.wikimedia.org/500.jpg',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Scene.jpg', author: 'Test', license: 'CC0', licenseUrl: null};
+    api.race.mockReturnValue(of({...race, photo}));
+    const app = start();
+    expect(api.racePhoto).not.toHaveBeenCalled();
+    app.racePhoto?.subscribe(value => expect(value).toEqual(photo));
+    app.photoError({currentSrc: photo.mobileUrl} as HTMLImageElement, photo);
+    expect(app.mobilePhotoFailed).toBe(true);
+    expect(app.racePhotoFailed).toBe(false);
+    app.photoError({currentSrc: photo.url} as HTMLImageElement, photo);
+    expect(app.racePhotoFailed).toBe(true);
   });
 
   it('opens a race from its deep link and reloads the route when filters or pagination change', () => {

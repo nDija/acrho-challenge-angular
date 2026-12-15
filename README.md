@@ -2,7 +2,36 @@
 
 Interface web Angular autonome pour consulter les saisons ACRHO, leur calendrier, les parcours et les résultats publiés, ainsi que rechercher des coureurs.
 
+[Notes de version en français et en anglais](docs/RELEASES.md)
+
+## Rendu public de la v1.3.0 en préparation
+
+| URL | Contenu du HTML initial |
+|---|---|
+| `/` ou `/calendrier/2026` | Calendrier et liens vers les résultats publiés |
+| `/classements/2026` | Première page du classement général |
+| `/classements/2026/v1` | Classement de la catégorie de code V1 |
+| `/resultats/2026/12-la-foulee` | Exemple de course avec identifiant, nom et première page du premier parcours |
+
+Les exemples supposent que les données correspondantes existent. Les anciens liens `/?course=ID`,
+les fiches coureurs, les statistiques et l’administration restent gérés dans le navigateur.
+Le serveur produit aussi `/sitemap.xml`. Caddy sert `/robots.txt` et les fichiers statiques.
+
+Angular hydrate les pages publiques en réutilisant le HTML du serveur. Le classement affiche 20 coureurs au départ et reçoit toute la saison sous forme compacte. Les changements de page, de catégorie et l’inclusion des provisoires se font dans le navigateur sans nouvel appel au classement. Les résultats des courses conservent leur propre pagination par API.
+
+Le serveur de développement Angular utilise le rendu client. Pour vérifier le HTML sans
+JavaScript avec Node 24, exécuter `npm run build` puis `node --test deploy/ssr.test.mjs`.
+Le [guide SSR](deploy/SSR.md) décrit le test avec le backend local, la configuration
+de Docker Compose et de Caddy et le retour au mode statique.
+
 ## Démarrage en développement
+
+Avec Node 24 et Docker Desktop, choisissez le mode adapté.
+
+- **Développement Angular sur le port 4200** avec rechargement automatique. Le fichier `public/maintenance.json` livré active la maintenance. Pour les étapes ci-dessous, passez temporairement `enabled` à `false` et rétablissez sa valeur avant de committer.
+- **[Aperçu SSR complet sur le port 4300](deploy/SSR.md#aperçu-complet-avec-docker-desktop)** avec Caddy, les fichiers de production et le backend local. Le réglage de maintenance est indépendant. Inutile de lancer `npm run start:dev` pour cet aperçu.
+
+### Développement en rendu client
 
 1. Démarrer PostgreSQL et le back Spring Boot sur le port 8080 en suivant le [guide de démarrage du back](https://github.com/nDija/acrho-challenge#run-locally).
 2. Dans un second terminal, depuis le dossier du front, lancer les commandes suivantes. `npm ci` installe les dépendances lors du premier démarrage ou après une mise à jour du fichier de verrouillage.
@@ -25,9 +54,9 @@ Modifiez `maintenance.json` à la racine du site déployé (`/srv/front/maintena
 - Pour activer la maintenance, enregistrez `{ "enabled": true }`.
 - Pour rétablir le site, enregistrez `{ "enabled": false }`. Sur la page de maintenance, cliquez sur **Réessayer**.
 
-Après le premier déploiement de cette fonctionnalité, aucun nouveau build ni redémarrage du backend n’est nécessaire pour changer le réglage. Un déploiement qui remplace tout le dossier du site rétablit la valeur du fichier livré, désactivée par défaut.
+Après le premier déploiement de cette fonctionnalité, aucun nouveau build ni redémarrage du backend n’est nécessaire pour changer le réglage. Un déploiement qui remplace tout le dossier du site rétablit la valeur du fichier livré, actuellement activée dans le dépôt.
 
-Le navigateur vérifie le fichier avant de démarrer Angular, puis toutes les minutes dans les onglets visibles et au retour sur un onglet. Une activation redirige aussi les administrateurs et peut interrompre une saisie. La page statique `maintenance.html` fonctionne sans API. Si le fichier JSON est absent, invalide ou inaccessible, le site démarre normalement. Le réglage concerne l’interface et laisse les accès directs à l’API inchangés.
+Le navigateur vérifie le fichier avant de démarrer Angular, puis toutes les minutes dans les onglets visibles et au retour sur un onglet. Une activation redirige aussi les administrateurs et peut interrompre une saisie. La page statique `maintenance.html` fonctionne sans API. Si le fichier JSON est absent, invalide ou inaccessible, le navigateur tente de démarrer Angular. Le serveur SSR renvoie HTTP 503 en cas d’erreur de lecture ou de décodage. Quand la maintenance est active, il sert la page de maintenance avec HTTP 503. Le réglage concerne l’interface et laisse les accès directs à l’API inchangés.
 
 ## Tests et couverture SonarQube
 
@@ -44,7 +73,9 @@ Le fichier `sonar-project.properties` indique au scanner quel rapport importer e
 
 ## Déploiement sur le PiLab
 
-GitHub Actions teste et compile les pull requests. Sur `main`, après validation, le workflow publie les fichiers statiques dans `ghcr.io/ndija/acrho-challenge-angular` avec les tags `latest` et le SHA du commit. Le Pi vérifie le registre toutes les cinq minutes. Aucun port SSH public ni secret de connexion au Pi dans GitHub Actions n’est nécessaire.
+GitHub Actions teste et compile les pull requests. Sur `main`, après validation, le workflow publie les fichiers statiques et le serveur Node dans `ghcr.io/ndija/acrho-challenge-angular` avec les tags `latest` et le SHA du commit. Le Pi vérifie le registre toutes les cinq minutes. Aucun port SSH public ni secret de connexion au Pi dans GitHub Actions n’est nécessaire.
+
+Le déploiement statique fonctionne seul. Pour activer le SSR, déployer d’abord le backend compatible, mettre à jour le script PiLab et suivre le [guide SSR](deploy/SSR.md).
 
 ### Installation initiale
 
@@ -58,13 +89,17 @@ GitHub Actions teste et compile les pull requests. Sur `main`, après validation
 - Journal en direct sur le Pi via `journalctl -u acrho-front.service -n 30 -f`. Chaque vérification réussie affiche la version, le commit et l’identifiant de l’image, même si le front est déjà à jour. Relancer `./deploy/install.ps1` pour mettre à jour le script installé. Les anciennes images sans métadonnées affichent « version inconnue ».
 - Mise à jour immédiate via `sudo systemctl start acrho-front.service`.
 - Retour arrière depuis le compte `dijax` via `sudo systemctl stop acrho-front.timer`, puis `/usr/local/bin/acrho-front-update SHA_COMPLET` en remplaçant le dernier argument par le SHA d’un build publié. Relancer le minuteur avec `sudo systemctl start acrho-front.timer` quand la version courante est prête.
-- Le script extrait les fichiers sans démarrer le conteneur, vérifie les empreintes Angular, remplace les fichiers individuellement et publie index.html puis ngsw.json en dernier. Les anciens fichiers restent disponibles pour les onglets ouverts. Surveiller périodiquement l’espace occupé par les fichiers et les images Docker.
+- Le script extrait les fichiers depuis un conteneur arrêté, vérifie les empreintes Angular, remplace les fichiers individuellement et publie index.html puis ngsw.json en dernier. Les anciens fichiers restent disponibles pour les onglets ouverts. Surveiller périodiquement l’espace occupé par les fichiers et les images Docker.
 
 ## Angular Material
 
 Angular Material et Angular CDK sont installés. Le thème Material `azure-blue` est chargé dans `src/styles.scss`.
 
 ## API consommée
+
+- `GET /api/v1/standings/current`
+- `GET /api/v1/standings/year/{year}`
+- `GET /api/v1/standings/revision` pour le cache SSR
 
 - `GET /api/v1/seasons`
 - `GET /api/v1/seasons/year/{year}/races`

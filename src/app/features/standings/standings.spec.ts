@@ -38,6 +38,18 @@ describe('Standings', () => {
     return Array.from(page.querySelectorAll('.result-rank'), rank => rank.getAttribute('aria-label'));
   }
 
+  it('keeps ties across page boundaries and skips provisional ranks', () => {
+    const fixture = TestBed.createComponent(Standings);
+    fixture.detectChanges();
+    fixture.componentInstance['changePage']({ pageIndex: 1, pageSize: 1, length: 4 });
+    fixture.detectChanges();
+    expect(rankLabels(fixture.nativeElement)).toEqual(['Rang 1']);
+    expect(fixture.nativeElement.textContent).toContain('Morgan');
+    fixture.componentInstance['changePage']({ pageIndex: 1, pageSize: 2, length: 4 });
+    fixture.detectChanges();
+    expect(rankLabels(fixture.nativeElement)).toEqual(['Rang 3', null]);
+  });
+
   it('shares ranks for tied totals and leaves provisional runners unranked', () => {
     const fixture = TestBed.createComponent(Standings);
     fixture.detectChanges();

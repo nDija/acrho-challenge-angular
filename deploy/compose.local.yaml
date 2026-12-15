@@ -1,0 +1,21 @@
+name: acrho-local-preview
+services:
+  ssr:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    environment:
+      API_ORIGIN: http://host.docker.internal:8080
+      MAINTENANCE_FILE: /settings/maintenance.json
+    volumes:
+      - ../dist/local-settings:/settings:ro
+  proxy:
+    image: caddy:2-alpine
+    depends_on: [ssr]
+    ports:
+      - "127.0.0.1:4300:80"
+      - "127.0.0.1:4200:4200"
+    volumes:
+      - ./Caddyfile.local:/etc/caddy/Caddyfile:ro
+      - ../dist/acrho-challenge-angular/browser:/site:ro
+      - ../dist/local-settings:/settings:ro

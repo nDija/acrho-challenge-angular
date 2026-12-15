@@ -1,0 +1,47 @@
+# Keep the registered callback on localhost:4200. Only Spring handles the code.
+:4200 {
+    handle /login/oauth2/code/google {
+        reverse_proxy host.docker.internal:8080 {
+            header_up Host localhost:4200
+            header_down Location "^https?://localhost:4200/" "http://localhost:4300/"
+            header_down Location "^/([^/].*)?$" "http://localhost:4300/$1"
+        }
+    }
+    handle {
+        redir http://localhost:4300/ 302
+    }
+}
+
+:80 {
+    root * /site
+    encode zstd gzip
+    @bundles {
+        path_regexp bundles ^/[^/]+-[a-zA-Z0-9_-]{8,}\.(js|css)$
+        file {path}
+    }
+    header @bundles Cache-Control "public, max-age=31536000, immutable"
+    @resources {
+        path /assets/*.webp /assets/*.woff2 /assets/*.png /assets/*.css
+        file {path}
+    }
+    header @resources Cache-Control "public, max-age=86400"
+    # The login and callback must share the same cookie host.
+    @ip host 127.0.0.1
+    redir @ip http://localhost:4300{uri} 302
+    handle /maintenance.json {
+        root * /settings
+        file_server
+    }
+    @backend path /api/* /actuator/health /oauth2/* /login/* /logout
+    handle @backend {
+        reverse_proxy host.docker.internal:8080
+    }
+    @public path / /calendrier/* /classements/* /resultats/* /sitemap.xml
+    handle @public {
+        reverse_proxy ssr:4000
+    }
+    handle {
+        try_files {path} /index.html
+        file_server
+    }
+}

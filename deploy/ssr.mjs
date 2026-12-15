@@ -1,0 +1,151 @@
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { parsePath, render, resultPath, slug } from '../dist/acrho-challenge-angular/server/server.mjs';
+
+const origin = 'https://acrho.run';
+const dir = new URL(process.env.SITE_URL ?? '../dist/acrho-challenge-angular/browser/', import.meta.url);
+const template = await readFile(new URL('index.csr.html', dir), 'utf8');
+const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+
+function photoHints(photo) {
+  const allowed = value => {
+    if (!value || !URL.canParse(value)) return false;
+    const url = new URL(value);
+    return ['https://thumb.wikimedia.org', 'https://upload.wikimedia.org'].includes(url.origin)
+      && !url.username && !url.password && url.protocol === 'https:';
+  };
+  if (!allowed(photo?.url)) return '';
+  const preload = (url, media) => '<link rel="preload" as="image" fetchpriority="high" referrerpolicy="no-referrer"' +
+    (media ? ' media="' + media + '"' : '') + ' href="' + escape(url) + '">';
+  const connect = '<link rel="preconnect" href="' + new URL(photo.url).origin + '">';
+  if (!photo.mobileUrl) return connect + preload(photo.url);
+  // Match the picture source exactly, including fractional viewport widths.
+  return connect + (allowed(photo.mobileUrl) ? preload(photo.mobileUrl, '(max-width: 540px)') : '') +
+    preload(photo.url, 'not all and (max-width: 540px)');
+}
+
+export function publicServer({api = 'http://127.0.0.1:8080', maintenance = new URL('maintenance.json', dir)} = {}) {
+  const cache = new Map();
+  const pending = new Map();
+  let revision;
+  async function get(path) {
+    const response = await fetch(api + '/api/v1/' + path, {signal: AbortSignal.timeout(10000), redirect: 'error'});
+    if (!response.ok) throw new Error('Public API ' + response.status);
+    return response.json();
+  }
+
+  async function page(path) {
+    const route = parsePath(path);
+    const seasons = (await get('seasons')).filter(s => s.status !== 'DRAFT');
+    const categories = await get('categories');
+    if (path === '/sitemap.xml') {
+      const urls = ['/'];
+      for (const {year} of seasons) {
+        urls.push('/calendrier/' + year, '/classements/' + year);
+        for (const c of categories) urls.push('/classements/' + year + '/' + slug(c.code));
+        const races = await get('seasons/year/' + year + '/races?status=PUBLISHED');
+        for (const race of races) if (race.status === 'PUBLISHED') urls.push(resultPath(year, race));
+      }
+      return {xml: true, ttl: 3600, body: '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+        urls.map(url => '<url><loc>' + origin + escape(url) + '</loc></url>').join('') + '</urlset>'};
+    }
+    const current = Number(new Intl.DateTimeFormat('fr', {year: 'numeric', timeZone: 'Europe/Brussels'}).format());
+    const year = route?.year ?? seasons.find(s => s.year === current)?.year ?? seasons[0]?.year;
+    const season = seasons.find(s => s.year === year);
+    if (!season) return {status: path === '/' ? 503 : 404};
+    const data = new Map([['/api/v1/seasons', seasons], ['/api/v1/categories', categories]]);
+    async function load(key, params = '') {
+      const value = await get(key + params);
+      data.set('/api/v1/' + key, value);
+      return value;
+    }
+    let hints = '';
+    let title = 'Calendrier ACRHO ' + year;
+    let description = 'Dates, lieux et résultats des courses du challenge ACRHO ' + year + '.';
+    let schema = {'@context':'https://schema.org', '@type':'CollectionPage'};
+    if (route?.view === 'classements') {
+      const category = categories.find(c => slug(c.code) === route.category);
+      if (route.category && !category) return {status: 404};
+      title = 'Classement ACRHO ' + year + (category ? ' · ' + category.label : ' · Général');
+      description = title + ' avec les participations, points et bonus des coureurs.';
+      await load('standings/year/' + year);
+    } else {
+      const races = await load('seasons/year/' + year + '/races');
+      if (route?.raceId != null) {
+        const race = races.find(r => r.id === route.raceId && r.status === 'PUBLISHED');
+        if (!race) return {status:404};
+        const canonical = resultPath(year, race);
+        if (path !== canonical) return {status:301, location:canonical};
+        const detail = await load('races/' + race.id);
+        hints = photoHints(detail.photo);
+        if (detail.routes.length) await load('routes/' + detail.routes[0].id + '/results', '?page=0&size=20&sort=overallRank,asc');
+        title = 'Résultats · ' + race.name + ' ' + year;
+        description = 'Classement, temps et points de la course ' + race.name + ' du ' + race.raceDate + '.';
+        schema = {...schema, '@type':'SportsEvent', name:race.name, startDate:race.raceDate, sport:'Running',
+          location:race.city ? {'@type':'Place', name:race.city} : undefined};
+      }
+    }
+    const url = origin + path;
+    title += ' | acrho.run';
+    const tags = hints + '<title>' + escape(title) + '</title><link rel="canonical" href="' + url + '">' +
+      '<meta name="description" content="' + escape(description) + '">' +
+      Object.entries({title, description, url}).map(([key,value]) => '<meta property="og:' + key + '" content="' + escape(value) + '">').join('') +
+      '<script type="application/ld+json">' + JSON.stringify({name:title, ...schema, url}).replaceAll('<', '\\u003c') + '</script>';
+    const document = template.replace(/<meta\s+property="og:(title|description|url)"[^>]*>/g, '')
+      .replace(/<title>.*?<\/title>/, () => tags);
+    const body = await render(document, path, data);
+    return {body, ttl:season.status === 'CLOSED' ? 86400 : route?.view === 'classements' ? 300 : 3600};
+  }
+
+  async function cached(path) {
+    const rev = await get('standings/revision');
+    if (revision !== rev) {
+      cache.clear();
+      revision = rev;
+    }
+    const hit = cache.get(path);
+    if (hit?.expires > Date.now()) return hit;
+    const key = rev + ':' + path;
+    if (pending.has(key)) return pending.get(key);
+    if (pending.size >= 8) return {status:503};
+    const task = page(path).then(result => {
+      if (result.ttl && rev === revision) {
+        if (cache.size >= 128) cache.delete(cache.keys().next().value);
+        cache.set(path, {...result, expires:Date.now() + result.ttl * 1000});
+      }
+      return result;
+    }).finally(() => pending.delete(key));
+    pending.set(key, task);
+    return task;
+  }
+
+  return createServer(async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    try {
+      if (!['GET','HEAD'].includes(req.method)) return res.writeHead(405).end();
+      const url = new URL(req.url, origin);
+      const path = url.pathname;
+      if (JSON.parse(await readFile(maintenance, 'utf8')).enabled) {
+        return res.writeHead(503, {'Retry-After':'300'}).end(await readFile(new URL('maintenance.html', dir)));
+      }
+      if (path === '/' && url.searchParams.has('course')) return res.end(template);
+      if (path !== '/' && path !== '/sitemap.xml' && !parsePath(path)) {
+        return res.writeHead(404).end('Page introuvable');
+      }
+      const result = await cached(path);
+      if (result.xml) res.setHeader('Content-Type','application/xml; charset=utf-8');
+      if (result.location) res.setHeader('Location', result.location);
+      res.writeHead(result.status ?? 200).end(result.body ?? 'Page indisponible');
+    } catch (error) {
+      console.error(error);
+      if (!res.headersSent) res.writeHead(503, {'Retry-After':'60'});
+      res.end(template);
+    }
+  });
+}
+
+if (import.meta.main) {
+  publicServer({api:process.env.API_ORIGIN, maintenance:process.env.MAINTENANCE_FILE})
+    .listen(Number(process.env.PORT ?? 4000), process.env.HOST ?? '127.0.0.1');
+}

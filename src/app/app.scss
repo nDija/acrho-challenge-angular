@@ -1,3 +1,4 @@
+a.nav-item, a.race-row { text-decoration: none; }
 :host { display:block; min-height:100vh; }
 .shell { min-height:100vh; display:flex; }
 .sidebar { width:244px; background:var(--acrho-sidebar); color:var(--acrho-sidebar-text); display:flex; flex-direction:column; padding:30px 18px 20px; flex-shrink:0; }
@@ -217,8 +218,13 @@
 .runner-meta-row .favorite-toggle { display:inline-flex; align-items:center; justify-content:center; align-self:center; flex-shrink:0; padding:0; width:48px; height:48px; }
 .runner-meta-row .favorite-toggle mat-icon { margin:0; line-height:24px; }
 
-.race-hero-image { position:absolute; inset:0; z-index:-2; width:100%; height:100%; object-fit:cover; visibility:hidden; }
-.race-hero-image.is-loaded { visibility:visible; }
+.race-hero-image { position:absolute; inset:0; z-index:-2; width:100%; height:100%; object-fit:cover; }
+.race-hero-picture { display: contents; }
+.race-hero-source { color: white; background: #000a; font-size: 12px; max-width: 12em; overflow-wrap: anywhere; }
+.race-hero:not(.race-hero--photo)::after {
+  content: ""; flex: 0 0 54px; height: 54px; margin-left: 12px;
+  background: url("/assets/acrho-logo.webp") center / contain no-repeat;
+}
 .race-hero--photo { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:8px; }
 @media (width > 700px) {
   .race-hero--photo { aspect-ratio:2 / 1; }
@@ -243,3 +249,5 @@
   &:hover:enabled { background: var(--acrho-soft); }
   &:disabled { cursor: default; opacity: .55; }
 }
+
+.pagination-placeholder { min-height: 56px; }

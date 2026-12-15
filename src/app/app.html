@@ -17,7 +17,7 @@
             (click)="mobileMenuOpen = !mobileMenuOpen">
       <mat-icon aria-hidden="true">{{ mobileMenuOpen ? 'close' : 'menu' }}</mat-icon>
     </button>
-    <a class="brand" (click)="backToCalendar()"><img class="brand-mark" src="assets/acrho-logo.png" alt="Logo acrho.run"><span>acrho<span class="brand-light">.run</span><small>{{ "COURIR ENSEMBLE" | t }}</small></span></a>
+    <a class="brand" href="/" (click)="$event.preventDefault(); backToCalendar()"><img class="brand-mark" src="assets/acrho-logo.webp" alt="Logo acrho.run"><span>acrho<span class="brand-light">.run</span><small>{{ "COURIR ENSEMBLE" | t }}</small></span></a>
     <div class="mobile-header-actions">
       <ng-container [ngTemplateOutlet]="headerActions" />
     </div>
@@ -26,8 +26,8 @@
          [attr.aria-label]="'Menu de navigation' | t"
          (click)="closeMobileMenu()"
          (keydown.escape)="closeMobileMenu(); mobileMenuButton.focus()">
-      <button class="nav-item" [class.active]="activeView === 'calendar'" (click)="activeView='calendar'; backToCalendar()" [attr.aria-label]="'Courses' | t"><mat-icon>calendar_month</mat-icon><span class="nav-item-label">{{ 'Courses' | t }}</span></button>
-      <button class="nav-item" type="button" [class.active]="activeView === 'standings'" [attr.aria-current]="activeView === 'standings' ? 'page' : null" (click)="showStandings()" [attr.aria-label]="'CLASSEMENT' | t | titlecase"><mat-icon>leaderboard</mat-icon><span class="nav-item-label">{{ 'CLASSEMENT' | t | titlecase }}</span></button>
+      <a [href]="'/calendrier/' + selectedYear" class="nav-item" [class.active]="activeView === 'calendar'" [attr.aria-label]="'Courses' | t"><mat-icon>calendar_month</mat-icon><span class="nav-item-label">{{ 'Courses' | t }}</span></a>
+      <a [href]="'/classements/' + selectedYear" class="nav-item" [class.active]="activeView === 'standings'" [attr.aria-current]="activeView === 'standings' ? 'page' : null" [attr.aria-label]="'CLASSEMENT' | t | titlecase"><mat-icon>leaderboard</mat-icon><span class="nav-item-label">{{ 'CLASSEMENT' | t | titlecase }}</span></a>
       <button class="nav-item" type="button" [class.active]="activeView === 'stats'" [attr.aria-current]="activeView === 'stats' ? 'page' : null"
               (click)="showStats()" [attr.aria-label]="'Stats' | t"><mat-icon aria-hidden="true">bar_chart</mat-icon><span class="nav-item-label">{{ 'Stats' | t }}</span></button>
       <button class="nav-item" [class.active]="activeView === 'runners'" (click)="showRunners()" [attr.aria-label]="'Recherche' | t"><mat-icon>search</mat-icon><span class="nav-item-label">{{ 'Recherche' | t }}</span></button>
@@ -75,7 +75,7 @@
             </select>
           </label>
         </div>
-        <div class="stats-row"><button class="stat-card upcoming-card" [class.selected]="!showPlannedRaces && !showCancelledRaces" type="button" [attr.aria-pressed]="!showPlannedRaces && !showCancelledRaces" (click)="showPublishedRaces()"><span class="stat-icon orange"><mat-icon>directions_run</mat-icon></span><div><b>{{races.length}}</b><span>{{ "Courses dans le rétro" | t }}</span>@if (participantCount != null) { <span>{{ participantCount | number:'1.0-0':i18n.locale() }} {{ (participantCount === 1 ? "participant" : "participants") | t }}</span> }</div><mat-icon class="card-action-icon">{{showPlannedRaces || showCancelledRaces ? 'expand_more' : 'expand_less'}}</mat-icon></button><button class="stat-card upcoming-card" [class.selected]="showPlannedRaces" type="button" [attr.aria-pressed]="showPlannedRaces" (click)="togglePlannedRaces()"><span class="stat-icon mint"><mat-icon>event_available</mat-icon></span><div><b>{{upcomingCount}}</b><span>{{ "Courses à venir" | t }}</span></div><mat-icon class="card-action-icon">{{showPlannedRaces ? 'expand_less' : 'expand_more'}}</mat-icon></button><button class="stat-card upcoming-card" [class.selected]="showCancelledRaces" type="button" [attr.aria-pressed]="showCancelledRaces" (click)="toggleCancelledRaces()"><span class="stat-icon cancelled"><mat-icon>event_busy</mat-icon></span><div><b>{{cancelledRaces.length}}</b><span>{{ "Courses annulées" | t }}</span></div><mat-icon class="card-action-icon">{{showCancelledRaces ? 'expand_less' : 'expand_more'}}</mat-icon></button><button class="stat-card upcoming-card next-race-card" type="button" [disabled]="!nextUpcomingRace" [attr.aria-label]="nextUpcomingRace ? (&quot;Afficher les détails de &quot; | t) + nextUpcomingRace.name : (&quot;Aucune prochaine course planifiée&quot; | t)" [attr.aria-describedby]="nextUpcomingRace ? 'next-race-weather' : null" (click)="showNextRaceDetails()"><span class="stat-icon mint"><mat-icon>flag</mat-icon></span><div class="next-race-copy">@if (nextUpcomingRace; as nextRace) { <b>{{nextRace.name}}</b><span>{{nextRace.raceDate | date:'EEE d MMM':undefined:i18n.locale()}}@for (route of nextUpcomingRaceRoutes; track route.id) { @if (route.startTime) { - {{route.startTime.slice(0, 5)}} } }</span><small>{{nextRace.city || ("Lieu à confirmer" | t)}}</small><small>@for (route of nextUpcomingRaceRoutes; track route.id) { @if (route.distanceM) { {{route.distanceM / 1000 | number:'1.0-1':i18n.locale()}} km@if (!$last) { / } } }</small> } @else { <b>{{ "À définir" | t }}</b><span>{{ "Aucune prochaine course" | t }}</span> }</div> @if (nextUpcomingRace; as nextRace) { <app-race-weather id="next-race-weather" [race]="nextRace" [compact]="true" /> }</button><article class="stat-card"><span class="stat-icon blue"><mat-icon>emoji_events</mat-icon></span><div><b>{{selectedYear}}</b><span>{{ "saison sélectionnée" | t }}</span></div></article><article class="stat-card"><span class="stat-icon blue"><mat-icon>route</mat-icon></span><div><b>{{distanceLoading ? '…' : (publishedDistanceKm | number:'1.0-1':i18n.locale())}}</b><span>{{ "km avalés" | t }}</span></div></article></div>
+        <div class="stats-row"><button class="stat-card upcoming-card" [class.selected]="!showPlannedRaces && !showCancelledRaces" type="button" [attr.aria-pressed]="!showPlannedRaces && !showCancelledRaces" (click)="showPublishedRaces()"><span class="stat-icon orange"><mat-icon>directions_run</mat-icon></span><div><b>{{races.length}}</b><span>{{ "Courses dans le rétro" | t }}</span>@if (participantCount != null) { <span>{{ participantCount | number:'1.0-0':i18n.locale() }} {{ (participantCount === 1 ? "participant" : "participants") | t }}</span> }</div><mat-icon class="card-action-icon">{{showPlannedRaces || showCancelledRaces ? 'expand_more' : 'expand_less'}}</mat-icon></button><button class="stat-card upcoming-card" [class.selected]="showPlannedRaces" type="button" [attr.aria-pressed]="showPlannedRaces" (click)="togglePlannedRaces()"><span class="stat-icon mint"><mat-icon>event_available</mat-icon></span><div><b>{{upcomingCount}}</b><span>{{ "Courses à venir" | t }}</span></div><mat-icon class="card-action-icon">{{showPlannedRaces ? 'expand_less' : 'expand_more'}}</mat-icon></button><button class="stat-card upcoming-card" [class.selected]="showCancelledRaces" type="button" [attr.aria-pressed]="showCancelledRaces" (click)="toggleCancelledRaces()"><span class="stat-icon cancelled"><mat-icon>event_busy</mat-icon></span><div><b>{{cancelledRaces.length}}</b><span>{{ "Courses annulées" | t }}</span></div><mat-icon class="card-action-icon">{{showCancelledRaces ? 'expand_less' : 'expand_more'}}</mat-icon></button><button class="stat-card upcoming-card next-race-card" type="button" [disabled]="!nextUpcomingRace" [attr.aria-label]="nextUpcomingRace ? (&quot;Afficher les détails de &quot; | t) + nextUpcomingRace.name : (&quot;Aucune prochaine course planifiée&quot; | t)" [attr.aria-describedby]="nextUpcomingRace ? 'next-race-weather' : null" (click)="showNextRaceDetails()"><span class="stat-icon mint"><mat-icon>flag</mat-icon></span><div class="next-race-copy">@if (nextUpcomingRace; as nextRace) { <b>{{nextRace.name}}</b><span>{{nextRace.raceDate | date:'EEE d MMM':undefined:i18n.locale()}}@for (route of nextUpcomingRaceRoutes; track route.id) { @if (route.startTime) { - {{route.startTime.slice(0, 5)}} } }</span><small>{{nextRace.city || ("Lieu à confirmer" | t)}}</small><small>@for (route of nextUpcomingRaceRoutes; track route.id) { @if (route.distanceM) { {{route.distanceM / 1000 | number:'1.0-1':i18n.locale()}} km@if (!$last) { / } } }</small> } @else { <b>{{ "À définir" | t }}</b><span>{{ "Aucune prochaine course" | t }}</span> }</div> @if (browser && nextUpcomingRace; as nextRace) { <app-race-weather id="next-race-weather" [race]="nextRace" [compact]="true" /> }</button><article class="stat-card"><span class="stat-icon blue"><mat-icon>emoji_events</mat-icon></span><div><b>{{selectedYear}}</b><span>{{ "saison sélectionnée" | t }}</span></div></article><article class="stat-card"><span class="stat-icon blue"><mat-icon>route</mat-icon></span><div><b>{{distanceLoading ? '…' : publishedDistanceKm == null ? '—' : (publishedDistanceKm | number:'1.0-1':i18n.locale())}}</b><span>{{ "km avalés" | t }}</span></div></article></div>
         <div class="section-head"><div><div class="eyebrow">{{ "À VOS MARQUES" | t }}</div><h2>{{showPlannedRaces ? ("Courses à venir" | t) : showCancelledRaces ? ("Courses annulées" | t) : ("Les courses" | t)}} <span>({{displayedRaces.length}})</span></h2></div><span class="calendar-tag"><mat-icon>calendar_today</mat-icon> {{ "CALENDRIER" | t }} {{selectedYear}}</span></div>
         @if (loading) { <div class="loading"><mat-spinner diameter="34"></mat-spinner></div> }
         @if (error) { <div class="error-banner"><mat-icon>error_outline</mat-icon>{{error | t}}</div> }
@@ -99,22 +99,38 @@
             } @else if (showCancelledRaces) {
               @for (race of cancelledRaces; track race.id) { <button class="race-row cancelled-race-row" type="button" (click)="openRace(race)"><div class="date-tile"><b>{{race.raceDate | date:'dd':undefined:i18n.locale()}}</b><span>{{race.raceDate | date:'MMM':undefined:i18n.locale()}}</span></div><div class="race-info"><strong>{{race.name}}</strong><span><mat-icon>location_on</mat-icon>{{race.city || ("Lieu à confirmer" | t)}}</span></div><div class="race-meta"><span class="race-state cancelled-state">{{ "ANNULÉE" | t }}</span></div><mat-icon class="row-arrow">arrow_forward</mat-icon></button> }
             } @else {
-              @for (race of races; track race.id) { <button class="race-row" type="button" (click)="openRace(race)"><div class="date-tile"><b>{{race.raceDate | date:'dd':undefined:i18n.locale()}}</b><span>{{race.raceDate | date:'MMM':undefined:i18n.locale()}}</span></div><div class="race-info"><strong>{{race.name}}</strong><span><mat-icon>location_on</mat-icon>{{race.city || ("Lieu à confirmer" | t)}}</span>@if (race.participantCount != null) { <span><mat-icon aria-hidden="true">groups</mat-icon>{{ race.participantCount | number:'1.0-0':i18n.locale() }} {{ (race.participantCount === 1 ? "participant" : "participants") | t }}</span> }</div><div class="race-meta"><span class="race-coef">{{ "COEF." | t }} {{race.coefficient ?? '—'}}</span><span class="race-state">{{(race.status || 'AU CALENDRIER') | t}}</span></div><mat-icon class="row-arrow">arrow_forward</mat-icon></button> }
+              @for (race of races; track race.id) { <a [href]="resultPath(selectedYear, race)" class="race-row"><div class="date-tile"><b>{{race.raceDate | date:'dd':undefined:i18n.locale()}}</b><span>{{race.raceDate | date:'MMM':undefined:i18n.locale()}}</span></div><div class="race-info"><strong>{{race.name}}</strong><span><mat-icon>location_on</mat-icon>{{race.city || ("Lieu à confirmer" | t)}}</span>@if (race.participantCount != null) { <span><mat-icon aria-hidden="true">groups</mat-icon>{{ race.participantCount | number:'1.0-0':i18n.locale() }} {{ (race.participantCount === 1 ? "participant" : "participants") | t }}</span> }</div><div class="race-meta"><span class="race-coef">{{ "COEF." | t }} {{race.coefficient ?? '—'}}</span><span class="race-state">{{(race.status || 'AU CALENDRIER') | t}}</span></div><mat-icon class="row-arrow">arrow_forward</mat-icon></a> }
             }
           </div>
+        }
+        @if (!browser && plannedRaces.length) {
+          <h2>Courses à venir</h2>
+          <ul>
+            @for (race of plannedRaces; track race.id) {
+              <li>{{ race.raceDate | date:'longDate':undefined:'fr' }} · {{ race.name }} · {{ race.city }}</li>
+            }
+          </ul>
         }
         @if (!loading && !displayedRaces.length && !error) { <div class="empty">{{showPlannedRaces ? ("Aucune course planifiée pour cette saison." | t) : showCancelledRaces ? ("Aucune course annulée pour cette saison." | t) : ("Aucune course publiée pour cette saison." | t)}}</div> }
       }
       @if (selectedRace) {
         <button class="back-link" (click)="backToCalendar()"><mat-icon>arrow_back</mat-icon> {{ "Retour au calendrier" | t }}</button>
         @let photo = racePhoto | async;
-        @let showPhoto = !!photo && racePhotoLoaded === photo.url;
-        <div class="race-hero" [class.race-hero--photo]="showPhoto">
-          @if (photo) {
-            <img class="race-hero-image" [class.is-loaded]="showPhoto" [src]="photo.url" alt=""
-              referrerpolicy="no-referrer" (load)="racePhotoLoaded = photo.url">
-            @if (showPhoto) {
-              @defer (on immediate) { <app-race-photo-credit class="race-hero-credit-slot" [photo]="photo" /> }
+        <div class="race-hero" [class.race-hero--photo]="photo && !racePhotoFailed">
+          @if (photo && !racePhotoFailed) {
+            <picture class="race-hero-picture">
+              @if (photo.mobileUrl && !mobilePhotoFailed) {
+                <source media="(max-width: 540px)" [attr.srcset]="photo.mobileUrl">
+              }
+              <img #heroImage class="race-hero-image" fetchpriority="high" referrerpolicy="no-referrer"
+                   [src]="photo.url" alt="" (error)="photoError(heroImage, photo)">
+            </picture>
+            @defer (on immediate) {
+              <app-race-photo-credit class="race-hero-credit-slot" [photo]="photo" />
+            } @placeholder {
+              <a class="race-hero-credit-slot race-hero-source" [href]="photo.sourceUrl" rel="noopener noreferrer">
+                {{photo.author}} · {{photo.license}}
+              </a>
             }
           }
           <div class="race-hero-copy">
@@ -137,7 +153,7 @@
                 @let count = boosts.receivedBy(result.runner.id);
                 @let sent = boosts.hasBoosted(result.runner.id);
                 <article class="result-card-shell">
-                  <button class="result-card result-card-link" type="button" (click)="openRunnerFromResult(result)" [attr.aria-label]="(&quot;Voir les résultats de &quot; | t) + result.runner.firstName + ' ' + result.runner.lastName"><div class="result-rank">{{result.overallRank ?? '—'}}</div><div class="result-person"><app-ranked-runner-avatar [runner]="result.runner" [rank]="result.overallRank" [failedPictures]="failedRunnerPictures" /><div class="result-person-copy"><strong>{{result.runner.firstName}} {{result.runner.lastName}}</strong><span>{{(result.runner.club | clubName) || ("Indépendant" | t)}}</span></div></div><div class="result-details"><span class="category-pill">{{categoryLabel(result.category)}}</span><span class="result-time-wrap"><small class="result-points">{{result.points != null ? (result.points + ' pts') : '— pts'}}</small><b class="result-time">{{displayTime(result.time)}}</b>@if (pacePerKm(result); as pace) { <small class="result-pace">{{pace}}</small> }</span></div></button>
+                  <button class="result-card result-card-link" type="button" (click)="openRunnerFromResult(result)"><div class="result-rank">{{result.overallRank ?? '—'}}</div><div class="result-person"><app-ranked-runner-avatar [runner]="result.runner" [rank]="result.overallRank" [failedPictures]="failedRunnerPictures" /><div class="result-person-copy"><strong>{{result.runner.firstName}} {{result.runner.lastName}}</strong><span>{{(result.runner.club | clubName) || ("Indépendant" | t)}}</span></div></div><div class="result-details"><span class="category-pill">{{categoryLabel(result.category)}}</span><span class="result-time-wrap"><small class="result-points">{{result.points != null ? (result.points + ' pts') : '— pts'}}</small><b class="result-time">{{displayTime(result.time)}}</b>@if (pacePerKm(result); as pace) { <small class="result-pace">{{pace}}</small> }</span></div></button>
                   <div class="result-boost">
                     @if (count !== undefined || sent) {
                       @if (result.runner.id !== me?.runnerId) {
@@ -146,7 +162,7 @@
                                 [attr.aria-pressed]="sent" [title]="action"
                                 [attr.aria-label]="action + ' · ' + result.runner.firstName + ' ' + result.runner.lastName"
                                 (click)="boosts.toggle(result.runner.id)">
-                          <img [src]="sent ? 'assets/boost-sent.png' : 'assets/boost-send.png'" alt="" width="26" height="26">
+                          <img [src]="sent ? 'assets/boost-sent.webp' : 'assets/boost-send.webp'" alt="" width="26" height="26">
                         </button>
                       }
                       @if (count !== undefined) {
@@ -157,7 +173,7 @@
                 </article>
               }
             </div>
-            @defer (on immediate) { <app-paginator [length]="resultTotal" [pageSize]="resultSize" [pageIndex]="resultPage" [pageSizeOptions]="[20,50,100]" (page)="onResultsPage($event)" /> }
+            @defer (on viewport) { <app-paginator [length]="resultTotal" [pageSize]="resultSize" [pageIndex]="resultPage" [pageSizeOptions]="[20,50,100]" (page)="onResultsPage($event)" /> } @placeholder { <div class="pagination-placeholder"></div> }
           }
         </app-race-boosts>
         @if (!loading && !results.length && !error) { <div class="empty">{{ "Sélectionnez un parcours pour consulter les résultats." | t }}</div> }
@@ -185,7 +201,7 @@
                 @let boostTotal = runnerDetailLoading ? '…' : (runnerSeasonBoosts | number:'1.0-0':i18n.locale());
                 <div class="runner-season-boosts"
                      [title]="('Boosts reçus' | t) + ' · ' + runnerYear">
-                  <img src="assets/boost-sent.png" alt="" width="26" height="26">
+                  <img src="assets/boost-sent.webp" alt="" width="26" height="26">
                   <strong><span class="visually-hidden">{{ 'Boosts reçus' | t }} · {{ runnerYear }} · </span>{{ boostTotal }}</strong>
                 </div>
               }
@@ -263,7 +279,7 @@
                             [disabled]="pendingRunnerBoosts.has(key)" [attr.aria-pressed]="entry.boostedByViewer"
                             [attr.aria-label]="action + ' · ' + entry.raceName" [title]="action"
                             (click)="toggleRunnerBoost(entry, runner.id)">
-                      <img [src]="entry.boostedByViewer ? 'assets/boost-sent.png' : 'assets/boost-send.png'" alt="" width="26" height="26">
+                      <img [src]="entry.boostedByViewer ? 'assets/boost-sent.webp' : 'assets/boost-send.webp'" alt="" width="26" height="26">
                     </button>
                   }
                 </header>
@@ -271,10 +287,12 @@
                   <div class="error-banner" role="alert">{{ 'Impossible de mettre à jour les Boosts.' | t }}</div>
                 }
                 <div class="runner-history-body"><div><p>{{entry.raceDate | date:'dd MMMM yyyy':undefined:i18n.locale()}}@if (entry.city) { · {{entry.city}} }</p><p>{{entry.routeLabel}}@if (entry.distanceM) { · {{entry.distanceM / 1000 | number:'1.0-2':i18n.locale()}} km }</p></div>
-                <app-runner-result-details
-                  [entry]="entry" [category]="categoryLabel(entry.result.category)"
-                  [time]="displayTime(entry.result.time)" [pace]="pacePerKm(entry.result, entry.distanceM) || '—'"
-                  [showBoosts]="$index === 0 || runnerResults[$index - 1].raceId !== entry.raceId" />
+                @defer (on immediate) {
+                  <app-runner-result-details
+                    [entry]="entry" [category]="categoryLabel(entry.result.category)"
+                    [time]="displayTime(entry.result.time)" [pace]="pacePerKm(entry.result, entry.distanceM) || '—'"
+                    [showBoosts]="$index === 0 || runnerResults[$index - 1].raceId !== entry.raceId" />
+                }
                 </div>
               </article>
             }
@@ -290,7 +308,7 @@
         }
       }
       @if (activeView === 'standings') {
-        @defer (on immediate) {
+        @defer (on immediate; hydrate on immediate) {
           <app-standings (runnerSelected)="openRunner($event.runner, $event.year)" />
         }
       }
@@ -379,8 +397,8 @@
       }
       @if (activeView === 'administration' && me?.role === 'ADMIN') {
         @defer (on immediate) {
-          <app-administration (seasonChanged)="onSeasonChanged($event)" (statusChanged)="$event === selectedYear && loadRaces()"
-                              (calendarChanged)="$event === selectedYear && loadRaces()" />
+          <app-administration (seasonChanged)="onSeasonChanged($event)" (statusChanged)="invalidateCalendar($event)"
+                              (calendarChanged)="invalidateCalendar($event)" />
         }
       }
       @if (activeView === 'settings') {
