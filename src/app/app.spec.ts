@@ -263,6 +263,25 @@ describe('App', () => {
     expect(search.query).toBe('');
   });
 
+  it('ignores late results from a previous season and clears the profile on session expiry', () => {
+    const pending = new Subject<RunnerResult[]>();
+    api.runner.mockReturnValue(of(runner));
+    api.runnerSeasons.mockReturnValue(of([2025, 2024]));
+    api.runnerResults.mockReturnValueOnce(pending).mockReturnValueOnce(of([entry]));
+    const app = start();
+    app.openRunner(runner, 2025);
+    app.profile.selectYear(2024);
+    pending.next([]);
+    pending.complete();
+    expect(app.profile.year).toBe(2024);
+    expect(app.profile.results).toEqual([entry]);
+    api.runnerResults.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 401 })));
+    app.profile.load();
+    expect(app.profile.runner).toBeUndefined();
+    expect(app.profile.results).toEqual([]);
+    expect(app.me).toBeUndefined();
+  });
+
   it('loads runner history for the available season and totals finished distances and unique race boosts', () => {
     api.runner.mockReturnValue(of(runner));
     api.runnerSeasons.mockReturnValue(of([2025, 2024]));
@@ -275,13 +294,13 @@ describe('App', () => {
     app.openRunner(runner, 2020);
 
     expect(api.runnerResults).toHaveBeenCalledWith(runner.id, 2025);
-    expect(app.runnerYear).toBe(2025);
-    expect(app.runnerVdotSeasonId).toBe(3);
-    expect(app.runnerDistanceKm).toBe(10);
-    expect(app.runnerSeasonBoosts).toBe(4);
-    app.closeRunner();
-    expect(app.selectedRunner).toBeUndefined();
-    expect(app.runnerResults).toEqual([]);
+    expect(app.profile.year).toBe(2025);
+    expect(app.profile.season?.id).toBe(3);
+    expect(app.profile.distanceKm).toBe(10);
+    expect(app.profile.seasonBoosts).toBe(4);
+    app.profile.close();
+    expect(app.profile.runner).toBeUndefined();
+    expect(app.profile.results).toEqual([]);
   });
 
   it('adds and removes a favorite while blocking duplicate saves', () => {
@@ -414,7 +433,7 @@ describe('App', () => {
     api.changePictureVisibility.mockReturnValue(of(undefined));
     const app = start();
     app.showSettings();
-    app.selectedRunner = linked;
+    app.profile.runner = linked;
     app.runnerSearch.items = [linked, runner];
     app.favorites.items = [linked];
 
@@ -426,7 +445,7 @@ describe('App', () => {
     expect(app.me?.showPicture).toBe(false);
     const updated = { ...linked, bannerColor: 'teal', pictureUrl: null };
     expect(app.linkedRunner).toEqual(updated);
-    expect(app.selectedRunner).toEqual(updated);
+    expect(app.profile.runner).toEqual(updated);
     expect(app.runnerSearch.items).toEqual([updated, runner]);
     expect(app.favorites.items).toEqual([updated]);
   });
@@ -479,21 +498,21 @@ describe('App', () => {
     const app = start();
     app.openRunner(runner, 2025);
 
-    app.toggleRunnerBoost(entry, runner.id);
-    app.toggleRunnerBoost(boosted, member.runnerId!);
+    app.profile.toggleBoost(entry, runner.id);
+    app.profile.toggleBoost(boosted, member.runnerId!);
     expect(api.toggleRaceBoost).not.toHaveBeenCalled();
 
-    app.toggleRunnerBoost(boosted, runner.id);
-    app.toggleRunnerBoost(boosted, runner.id);
+    app.profile.toggleBoost(boosted, runner.id);
+    app.profile.toggleBoost(boosted, runner.id);
     expect(api.toggleRaceBoost).toHaveBeenCalledExactlyOnceWith(42, runner.id, true);
     pending.next({ sentTo: [runner.id], participants: [{ runnerId: runner.id, received: 3 }] });
     pending.complete();
 
-    expect(app.runnerResults.map(row => [row.boostsReceived, row.boostedByViewer]))
+    expect(app.profile.results.map(row => [row.boostsReceived, row.boostedByViewer]))
       .toEqual([[3, true], [3, true], [2, false]]);
-    app.toggleRunnerBoost(app.runnerResults[0], runner.id);
+    app.profile.toggleBoost(app.profile.results[0], runner.id);
     expect(api.toggleRaceBoost).toHaveBeenLastCalledWith(42, runner.id, false);
-    expect(app.runnerResults[0]).toMatchObject({ boostsReceived: 0, boostedByViewer: false });
+    expect(app.profile.results[0]).toMatchObject({ boostsReceived: 0, boostedByViewer: false });
   });
 
   it('allows retrying a failed boost and ignores a response after closing the runner profile', () => {
@@ -502,16 +521,16 @@ describe('App', () => {
     api.toggleRaceBoost.mockReturnValueOnce(throwError(() => new Error('Boost unavailable')));
     api.toggleRaceBoost.mockReturnValueOnce(pending);
     const app = start();
-    app.toggleRunnerBoost(boosted, runner.id);
-    expect(app.failedRunnerBoosts.has('8:42')).toBe(true);
+    app.profile.toggleBoost(boosted, runner.id);
+    expect(app.profile.failedBoosts.has('8:42')).toBe(true);
 
-    app.toggleRunnerBoost(boosted, runner.id);
-    expect(app.failedRunnerBoosts.has('8:42')).toBe(false);
-    app.closeRunner();
+    app.profile.toggleBoost(boosted, runner.id);
+    expect(app.profile.failedBoosts.has('8:42')).toBe(false);
+    app.profile.close();
     pending.next({ sentTo: [runner.id], participants: [] });
     pending.complete();
-    expect(app.pendingRunnerBoosts.size).toBe(0);
-    expect(app.runnerResults).toEqual([]);
+    expect(app.profile.pendingBoosts.size).toBe(0);
+    expect(app.profile.results).toEqual([]);
   });
 
   it('reloads the last available suggestions page and refreshes after adding a favorite', () => {

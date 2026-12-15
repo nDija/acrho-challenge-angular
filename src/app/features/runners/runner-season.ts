@@ -1,9 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
-import type { App } from '../../app';
-
-type ViewContext = Pick<App, 'runnerYear' | 'runnerDetailLoading' | 'runnerSeasons' | 'loadRunnerResults'>;
+import type { RunnerProfileState } from './runner-profile-state';
 
 @Component({
   selector: 'app-runner-season',
@@ -15,5 +13,5 @@ type ViewContext = Pick<App, 'runnerYear' | 'runnerDetailLoading' | 'runnerSeaso
   `,
 })
 export class RunnerSeason {
-  readonly context = input.required<ViewContext>();
+  readonly profile = input.required<RunnerProfileState>();
 }

@@ -1,3 +1,4 @@
+import { RunnerProfileState } from './features/runners/runner-profile-state';
 import { RunnerSearchState } from './features/runners/runner-search-state';
 import { FavoritesState } from './features/account/favorites-state';
 import { isPlatformBrowser } from '@angular/common';
@@ -39,7 +40,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, exhaustMap, filter, forkJoin, from, merge, of, switchMap, take, timer, timeout } from 'rxjs';
 import { SwUpdate } from '@angular/service-worker';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AcrhoApi, Category, Me, Race, RaceDetail, RacePhoto, Result, RouteInfo, Runner, RunnerResult, Season } from './core/api/acrho-api.service';
+import { AcrhoApi, Category, Me, Race, RaceDetail, RacePhoto, Result, RouteInfo, Runner, Season } from './core/api/acrho-api.service';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
@@ -126,26 +127,11 @@ export class App implements OnInit {
   runnerLinkMessage = '';
   private runnerLinkRequestId = 0;
   regulationMarkdown = ''; regulationLoading = false; regulationError = '';
-  selectedRunner?: Runner;
-  runnerYear?: number;
-  showRunnerVdot = false;
-  showRunnerRankHistory = false;
-
-  get runnerSeason() {
-    return this.seasons.find(season => season.year === this.runnerYear);
-  }
-
-  get runnerVdotSeasonId(): number | undefined {
-    return this.runnerSeason?.id;
-  }
-
-  runnerSeasons: number[] = [];
-  runnerResults: RunnerResult[] = [];
-  readonly pendingRunnerBoosts = new Set<string>();
-  readonly failedRunnerBoosts = new Set<string>();
-  runnerDetailLoading = false;
-  runnerDetailError = '';
-  private runnerDetailRequestId = 0;
+  readonly profile = new RunnerProfileState(
+    () => this.me,
+    () => this.seasons,
+    error => this.fail(error),
+  );
   readonly runnerSearch = new RunnerSearchState(
     () => !!this.me,
     () => this.error = '',
@@ -406,7 +392,7 @@ export class App implements OnInit {
   clearResultFilters() { this.resultQuery = ''; this.category = ''; this.gender = ''; if (this.selectedRouteId) { this.resultPage = 0; this.loadResults(this.selectedRouteId, 0); } }
   onResultsPage(e: PageEvent) { this.resultSize = e.pageSize; if (this.selectedRouteId) this.loadResults(this.selectedRouteId, e.pageIndex); }
   showPhotos() {
-    this.closeRunner();
+    this.profile.close();
     this.selectedRace = undefined;
     this.showDynamicView('photos');
   }
@@ -424,29 +410,29 @@ export class App implements OnInit {
   }
 
   showStats() {
-    this.closeRunner();
+    this.profile.close();
     this.selectedRace = undefined;
     this.showDynamicView('stats');
   }
 
   showCredits() {
-    this.closeRunner();
+    this.profile.close();
     this.selectedRace = undefined;
     this.showDynamicView('credits');
   }
 
   showSponsors() {
-    this.closeRunner();
+    this.profile.close();
     this.selectedRace = undefined;
     this.showDynamicView('sponsors');
   }
 
   showStandings() {
-    this.closeRunner();
+    this.profile.close();
     this.selectedRace = undefined;
     this.activeView = 'standings';
   }
-  showRunners() { this.closeRunner(); this.showDynamicView('runners'); this.selectedRace = undefined; this.error = ''; }
+  showRunners() { this.profile.close(); this.showDynamicView('runners'); this.selectedRace = undefined; this.error = ''; }
   categoryLabel(code?: string | null): string {
     if (!code) return '—';
     return this.i18n.t(this.categories.find(category => category.code === code)?.label ?? code);
@@ -462,7 +448,7 @@ export class App implements OnInit {
         this.bannerSaving = false;
         if (this.me?.id !== userId) return;
         if (this.linkedRunner?.id === runnerId) this.linkedRunner = { ...this.linkedRunner, bannerColor: color };
-        if (this.selectedRunner?.id === runnerId) this.selectedRunner = { ...this.selectedRunner, bannerColor: color };
+        if (this.profile.runner?.id === runnerId) this.profile.runner = { ...this.profile.runner, bannerColor: color };
         this.runnerSearch.items = this.runnerSearch.items.map(runner => runner.id === runnerId ? { ...runner, bannerColor: color } : runner);
         this.favorites.items = this.favorites.items.map(runner => runner.id === runnerId ? { ...runner, bannerColor: color } : runner);
         this.cdr.markForCheck();
@@ -491,7 +477,7 @@ export class App implements OnInit {
         const pictureUrl = visible ? this.me.pictureUrl ?? null : null;
         if (runnerId != null) {
           if (this.linkedRunner?.id === runnerId) this.linkedRunner = { ...this.linkedRunner, pictureUrl };
-          if (this.selectedRunner?.id === runnerId) this.selectedRunner = { ...this.selectedRunner, pictureUrl };
+          if (this.profile.runner?.id === runnerId) this.profile.runner = { ...this.profile.runner, pictureUrl };
           this.runnerSearch.items = this.runnerSearch.items.map(runner => runner.id === runnerId ? { ...runner, pictureUrl } : runner);
           this.favorites.items = this.favorites.items.map(runner => runner.id === runnerId ? { ...runner, pictureUrl } : runner);
         }
@@ -506,51 +492,6 @@ export class App implements OnInit {
       },
     });
   }
-  toggleRunnerBoost(entry: RunnerResult, runnerId: number) {
-    const senderId = this.me?.runnerId;
-    const raceId = entry.raceId;
-    const key = runnerId + ':' + raceId;
-    const sent = entry.boostedByViewer;
-    if (senderId == null || senderId === runnerId || sent === undefined || this.pendingRunnerBoosts.has(key)) return;
-    const requestId = this.runnerDetailRequestId;
-    this.pendingRunnerBoosts.add(key);
-    this.failedRunnerBoosts.delete(key);
-    this.api.toggleRaceBoost(raceId, runnerId, !sent).subscribe({
-      next: state => {
-        this.pendingRunnerBoosts.delete(key);
-        if (this.runnerDetailRequestId === requestId && this.me?.runnerId === senderId) {
-          const boostsReceived = state.participants.find(participant => participant.runnerId === runnerId)?.received ?? 0;
-          const boostedByViewer = state.sentTo.includes(runnerId);
-          this.runnerResults = this.runnerResults.map(result => result.raceId === raceId
-            ? { ...result, boostsReceived, boostedByViewer }
-            : result);
-        }
-        this.cdr.markForCheck();
-      },
-      error: () => {
-        this.pendingRunnerBoosts.delete(key);
-        if (this.runnerDetailRequestId === requestId && this.me?.runnerId === senderId) {
-          this.failedRunnerBoosts.add(key);
-        }
-        this.cdr.markForCheck();
-      },
-    });
-  }
-  get runnerBibNumber() {
-    return this.runnerResults.find(entry => entry.result.bibNumber != null)?.result.bibNumber;
-  }
-  get runnerSeasonBoosts() {
-    const receivedByRace = new Map<number, number>();
-    for (const entry of this.runnerResults) {
-      if (entry.boostsReceived != null) receivedByRace.set(entry.raceId, entry.boostsReceived);
-    }
-    return [...receivedByRace.values()].reduce((total, count) => total + count, 0);
-  }
-  get runnerDistanceKm() {
-    return this.runnerResults
-      .filter(entry => entry.result.status === 'FINISHED')
-      .reduce((meters, entry) => meters + (entry.distanceM ?? 0), 0) / 1000;
-  }
   openRunnerFromResult(result: Result) {
     const year = this.seasons.find(season => season.id === this.selectedRace?.seasonId)?.year ?? this.selectedYear;
     this.openRunner(result.runner, year);
@@ -559,59 +500,8 @@ export class App implements OnInit {
     this.showDynamicView('runners');
     this.selectedRace = undefined;
     this.error = '';
-    this.selectedRunner = runner;
-    this.showRunnerVdot = false;
-    this.showRunnerRankHistory = false;
     this.bannerError = '';
-    this.runnerYear = year;
-    this.runnerSeasons = [];
-    this.loadRunnerResults();
-  }
-  closeRunner() {
-    this.runnerDetailRequestId++;
-    this.selectedRunner = undefined;
-    this.runnerSeasons = [];
-    this.runnerYear = undefined;
-    this.runnerResults = [];
-    this.runnerDetailLoading = false;
-    this.runnerDetailError = '';
-  }
-  loadRunnerResults() {
-    if (!this.selectedRunner || !this.me) return;
-    const requestId = ++this.runnerDetailRequestId;
-    this.runnerDetailLoading = true;
-    this.runnerDetailError = '';
-    this.failedRunnerBoosts.clear();
-    this.runnerResults = [];
-    forkJoin({
-      runner: this.api.runner(this.selectedRunner.id),
-      years: this.api.runnerSeasons(this.selectedRunner.id),
-    }).pipe(
-      switchMap(({ runner, years }) => {
-        const year = years.find(year => year === this.runnerYear) ?? years[0];
-        return forkJoin({
-          runner: of(runner), years: of(years), year: of(year),
-          results: year === undefined ? of([] as RunnerResult[]) : this.api.runnerResults(runner.id, year),
-        });
-      }),
-    ).subscribe({
-      next: ({ runner, results, years, year }) => {
-        if (requestId !== this.runnerDetailRequestId) return;
-        this.selectedRunner = runner;
-        this.runnerSeasons = years;
-        this.runnerYear = year;
-        this.runnerResults = results;
-        this.runnerDetailLoading = false;
-        this.cdr.markForCheck();
-      },
-      error: (error: HttpErrorResponse) => {
-        if (requestId !== this.runnerDetailRequestId) return;
-        this.runnerDetailLoading = false;
-        this.runnerDetailError = 'Impossible de charger les résultats de ce coureur.';
-        if (error.status === 401) { this.closeRunner(); this.fail(error); }
-        this.cdr.markForCheck();
-      },
-    });
+    this.profile.open(runner, year);
   }
   changeYear(value: string) {
     this.selectedYear = Number(value);
@@ -626,13 +516,13 @@ export class App implements OnInit {
     if (this.activeView === 'regulation') this.showRegulation();
   }
   showRegistration() {
-    this.closeRunner();
+    this.profile.close();
     this.selectedRace = undefined;
     this.showDynamicView('registration');
   }
 
   showTips() {
-    this.closeRunner();
+    this.profile.close();
     this.selectedRace = undefined;
     this.showDynamicView('tips');
   }
@@ -680,7 +570,7 @@ export class App implements OnInit {
     });
   }
   showFavorites() {
-    this.closeRunner();
+    this.profile.close();
     this.selectedRace = undefined;
     this.showDynamicView('favorites');
     this.error = '';
@@ -708,7 +598,7 @@ export class App implements OnInit {
     });
   }
   showSettings() {
-    this.closeRunner();
+    this.profile.close();
     this.selectedRace = undefined;
     this.showDynamicView('settings');
     this.accountRunnerQuery = '';
@@ -792,7 +682,7 @@ export class App implements OnInit {
       next: () => {
         this.deletingAccount = false;
         this.confirmAccountDeletion = false;
-        this.closeRunner();
+        this.profile.close();
         this.me = undefined; this.favorites.reset();
         this.runnerSearch.reset();
         this.backToCalendar();
@@ -810,7 +700,7 @@ export class App implements OnInit {
   logout() {
     this.api.logout().subscribe({
       next: () => {
-        this.closeRunner();
+        this.profile.close();
         this.me = undefined;
         this.favorites.reset();
         this.runnerSearch.reset();

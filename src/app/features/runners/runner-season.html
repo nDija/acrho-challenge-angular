@@ -1,9 +1,9 @@
-@let app = context();
+@let state = profile();
 <label class="season-field">
   {{ 'Saison' | t }}
-  <select [ngModel]="app.runnerYear" [disabled]="app.runnerDetailLoading || !app.runnerSeasons.length"
-          (ngModelChange)="app.runnerYear = $event; app.loadRunnerResults()">
-    @for (year of app.runnerSeasons; track year) {
+  <select [ngModel]="state.year" [disabled]="state.loading || !state.years.length"
+          (ngModelChange)="state.selectYear($event)">
+    @for (year of state.years; track year) {
       <option [ngValue]="year">{{ year }}</option>
     }
   </select>

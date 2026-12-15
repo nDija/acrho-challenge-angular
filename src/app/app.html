@@ -180,77 +180,77 @@
         @if (error) { <div class="error-banner"><mat-icon>info</mat-icon>{{error | t}}</div> }
       }
       @if (activeView === 'runners') {
-        @if (!selectedRunner || !me) {
+        @if (!profile.runner || !me) {
         <div class="page-heading"><h1>{{ 'Recherche' | t }}</h1></div>
         }
         @if (me) {
-        @if (selectedRunner; as runner) {
-          <button class="back-link" type="button" (click)="closeRunner()"><mat-icon>arrow_back</mat-icon> {{ "Retour aux coureurs" | t }}</button>
+        @if (profile.runner; as runner) {
+          <button class="back-link" type="button" (click)="profile.close()"><mat-icon>arrow_back</mat-icon> {{ "Retour aux coureurs" | t }}</button>
           <div class="page-heading">
             <div class="runner-profile-heading runner-profile-banner" [attr.data-banner-color]="runner.bannerColor || 'blue'"><div class="runner-avatar runner-profile-avatar">@if (runner.pictureUrl && !failedRunnerPictures.has(runner.pictureUrl)) { <img [src]="runner.pictureUrl" alt="" referrerpolicy="no-referrer" (error)="failedRunnerPictures.add(runner.pictureUrl)"> } @else { {{runner.firstName?.[0]}}{{runner.lastName?.[0]}} }</div><div class="runner-profile-info">
               <h1>
                 {{runner.firstName}} {{runner.lastName}}
-                @let bib = runnerBibNumber;
+                @let bib = profile.bibNumber;
                 @if (bib != null) {
                   <span class="runner-profile-bib"><span class="visually-hidden">{{ 'Dossard' | t }} </span>({{bib}})</span>
                 }
               </h1>
               <div class="runner-meta-row"><div><p>{{(runner.club | clubName) || ("Indépendant" | t)}}</p>@if (runner.category) { <p>{{categoryLabel(runner.category)}} ({{runner.categoryYear}})</p> }
               </div><button class="favorite-toggle action-button" [class.is-favorite]="favorites.has(runner.id)" type="button" [disabled]="favorites.loading || !!favorites.error || favorites.saving.has(runner.id)" [attr.aria-pressed]="favorites.has(runner.id)" [attr.aria-label]="favorites.has(runner.id) ? (&quot;Retirer des favoris&quot; | t) : (&quot;Ajouter aux favoris&quot; | t)" [title]="favorites.has(runner.id) ? (&quot;Retirer des favoris&quot; | t) : (&quot;Ajouter aux favoris&quot; | t)" (click)="favorites.toggle(runner)"><mat-icon>{{favorites.has(runner.id) ? 'favorite' : 'favorite_border'}}</mat-icon></button></div></div>
-              @if (runnerYear && !runnerDetailError) {
-                @let boostTotal = runnerDetailLoading ? '…' : (runnerSeasonBoosts | number:'1.0-0':i18n.locale());
+              @if (profile.year && !profile.error) {
+                @let boostTotal = profile.loading ? '…' : (profile.seasonBoosts | number:'1.0-0':i18n.locale());
                 <div class="runner-season-boosts"
-                     [title]="('Boosts reçus' | t) + ' · ' + runnerYear">
+                     [title]="('Boosts reçus' | t) + ' · ' + profile.year">
                   <img src="assets/boost-sent.webp" alt="" width="26" height="26">
-                  <strong><span class="visually-hidden">{{ 'Boosts reçus' | t }} · {{ runnerYear }} · </span>{{ boostTotal }}</strong>
+                  <strong><span class="visually-hidden">{{ 'Boosts reçus' | t }} · {{ profile.year }} · </span>{{ boostTotal }}</strong>
                 </div>
               }
             </div>
           </div>
 
           @if (favorites.error) { <div class="error-banner" role="alert">{{favorites.error | t}}<button class="action-button" type="button" (click)="favorites.load()">{{ "Réessayer" | t }}</button></div> }
-          @let vdotSeasonId = runnerVdotSeasonId;
+          @let vdotSeasonId = profile.season?.id;
           <div class="runner-season-summary">
             <article class="stat-card runner-season-card">
               @defer (on immediate) {
-                <app-runner-season [context]="this" />
+                <app-runner-season [profile]="profile" />
               }
             </article>
-            @if (!runnerDetailError) {
+            @if (!profile.error) {
               <article class="stat-card">
                 <span class="stat-icon blue"><mat-icon>route</mat-icon></span>
-                <div><b>{{runnerDetailLoading ? '…' : (runnerDistanceKm | number:'1.0-2':i18n.locale())}}</b><span>{{ "km avalés" | t }}@if (runnerYear) { {{ "· saison" | t }} {{runnerYear}} }</span></div>
+                <div><b>{{profile.loading ? '…' : (profile.distanceKm | number:'1.0-2':i18n.locale())}}</b><span>{{ "km avalés" | t }}@if (profile.year) { {{ "· saison" | t }} {{profile.year}} }</span></div>
               </article>
             }
             @defer (on immediate) {
-              <app-runner-standing-card class="stat-card" [runnerId]="runner.id" [year]="runnerYear"
-                [expanded]="showRunnerRankHistory" (historyToggled)="showRunnerRankHistory = !showRunnerRankHistory"
+              <app-runner-standing-card class="stat-card" [runnerId]="runner.id" [year]="profile.year"
+                [expanded]="profile.showRankHistory" (historyToggled)="profile.showRankHistory = !profile.showRankHistory"
                 aria-labelledby="runner-standing-title">
                 <span class="stat-icon blue"><mat-icon aria-hidden="true">leaderboard</mat-icon></span>
               </app-runner-standing-card>
             }
-            <button class="stat-card upcoming-card runner-vdot-toggle" [class.selected]="showRunnerVdot"
-              type="button" aria-controls="runner-vdot-panel" [attr.aria-expanded]="showRunnerVdot"
-              [disabled]="vdotSeasonId == null" (click)="showRunnerVdot = !showRunnerVdot">
+            <button class="stat-card upcoming-card runner-vdot-toggle" [class.selected]="profile.showVdot"
+              type="button" aria-controls="runner-vdot-panel" [attr.aria-expanded]="profile.showVdot"
+              [disabled]="vdotSeasonId == null" (click)="profile.showVdot = !profile.showVdot">
               <span class="stat-icon blue"><mat-icon aria-hidden="true">show_chart</mat-icon></span>
               <strong>VDOT</strong>
-              <mat-icon class="card-action-icon" aria-hidden="true">{{showRunnerVdot ? 'expand_less' : 'expand_more'}}</mat-icon>
+              <mat-icon class="card-action-icon" aria-hidden="true">{{profile.showVdot ? 'expand_less' : 'expand_more'}}</mat-icon>
             </button>
           </div>
-          <div id="runner-rank-history-panel" [hidden]="!showRunnerRankHistory">
-            @if (showRunnerRankHistory && runnerYear != null) {
-              @defer (when showRunnerRankHistory) {
-                <app-runner-rank-history [runnerId]="runner.id" [year]="runnerYear" />
+          <div id="runner-rank-history-panel" [hidden]="!profile.showRankHistory">
+            @if (profile.showRankHistory && profile.year != null) {
+              @defer (when profile.showRankHistory) {
+                <app-runner-rank-history [runnerId]="runner.id" [year]="profile.year" />
               } @loading {
                 <p><output>{{ 'Chargement du classement…' | t }}</output></p>
               }
             }
           </div>
-          <div id="runner-vdot-panel" [hidden]="!showRunnerVdot">
-            @if (showRunnerVdot && vdotSeasonId != null) {
-              @defer (when showRunnerVdot) {
-                <app-runner-vdot-chart [runnerId]="runner.id" [year]="runnerYear"
-                  [seasonId]="vdotSeasonId" [results]="runnerResults" />
+          <div id="runner-vdot-panel" [hidden]="!profile.showVdot">
+            @if (profile.showVdot && vdotSeasonId != null) {
+              @defer (when profile.showVdot) {
+                <app-runner-vdot-chart [runnerId]="runner.id" [year]="profile.year"
+                  [seasonId]="vdotSeasonId" [results]="profile.results" />
               } @loading {
                 <p><output>{{ 'Chargement du VDOT…' | t }}</output></p>
               }
@@ -258,16 +258,16 @@
           </div>
           @if (vdotSeasonId != null) {
             @defer (on immediate) {
-              <app-runner-achievements [runnerId]="runner.id" [seasonId]="vdotSeasonId" [year]="runnerYear"
-                [seasonStatus]="runnerSeason?.status" [results]="runnerResults" />
+              <app-runner-achievements [runnerId]="runner.id" [seasonId]="vdotSeasonId" [year]="profile.year"
+                [seasonStatus]="profile.season?.status" [results]="profile.results" />
             }
           }
-          <div class="section-head"><h2>{{ "Résultats" | t }} {{runnerYear}} @if (!runnerDetailLoading && !runnerDetailError) { <span>({{runnerResults.length}})</span> }</h2></div>
-          @if (runnerDetailLoading) { <div class="loading"><mat-spinner diameter="34"></mat-spinner></div> }
-          @if (runnerDetailError) { <div class="error-banner" role="alert">{{runnerDetailError | t}}<button class="action-button" type="button" (click)="loadRunnerResults()">{{ "Réessayer" | t }}</button></div> }
-          @if (!runnerDetailLoading && !runnerDetailError && !runnerResults.length) { <div class="empty">{{ "Aucun résultat publié pour ce coureur." | t }}</div> }
+          <div class="section-head"><h2>{{ "Résultats" | t }} {{profile.year}} @if (!profile.loading && !profile.error) { <span>({{profile.results.length}})</span> }</h2></div>
+          @if (profile.loading) { <div class="loading"><mat-spinner diameter="34"></mat-spinner></div> }
+          @if (profile.error) { <div class="error-banner" role="alert">{{profile.error | t}}<button class="action-button" type="button" (click)="profile.load()">{{ "Réessayer" | t }}</button></div> }
+          @if (!profile.loading && !profile.error && !profile.results.length) { <div class="empty">{{ "Aucun résultat publié pour ce coureur." | t }}</div> }
           <div class="runner-history">
-            @for (entry of runnerResults; track entry.routeId) {
+            @for (entry of profile.results; track entry.routeId) {
               <article class="runner-history-card" [attr.data-banner-color]="runner.bannerColor || 'blue'">
                 <header class="runner-race-banner">
                   <h3>{{entry.raceName}}</h3>
@@ -276,14 +276,14 @@
                     @let key = runner.id + ':' + entry.raceId;
                     @let action = (entry.boostedByViewer ? 'Retirer le Boost' : 'Envoyer un Boost') | t;
                     <button type="button" class="boost-button action-button"
-                            [disabled]="pendingRunnerBoosts.has(key)" [attr.aria-pressed]="entry.boostedByViewer"
+                            [disabled]="profile.pendingBoosts.has(key)" [attr.aria-pressed]="entry.boostedByViewer"
                             [attr.aria-label]="action + ' · ' + entry.raceName" [title]="action"
-                            (click)="toggleRunnerBoost(entry, runner.id)">
+                            (click)="profile.toggleBoost(entry, runner.id)">
                       <img [src]="entry.boostedByViewer ? 'assets/boost-sent.webp' : 'assets/boost-send.webp'" alt="" width="26" height="26">
                     </button>
                   }
                 </header>
-                @if (failedRunnerBoosts.has(runner.id + ':' + entry.raceId)) {
+                @if (profile.failedBoosts.has(runner.id + ':' + entry.raceId)) {
                   <div class="error-banner" role="alert">{{ 'Impossible de mettre à jour les Boosts.' | t }}</div>
                 }
                 <div class="runner-history-body"><div><p>{{entry.raceDate | date:'dd MMMM yyyy':undefined:i18n.locale()}}@if (entry.city) { · {{entry.city}} }</p><p>{{entry.routeLabel}}@if (entry.distanceM) { · {{entry.distanceM / 1000 | number:'1.0-2':i18n.locale()}} km }</p></div>
@@ -291,7 +291,7 @@
                   <app-runner-result-details
                     [entry]="entry" [category]="categoryLabel(entry.result.category)"
                     [time]="displayTime(entry.result.time)" [pace]="pacePerKm(entry.result, entry.distanceM) || '—'"
-                    [showBoosts]="$index === 0 || runnerResults[$index - 1].raceId !== entry.raceId" />
+                    [showBoosts]="$index === 0 || profile.results[$index - 1].raceId !== entry.raceId" />
                 }
                 </div>
               </article>
