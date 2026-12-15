@@ -40,6 +40,15 @@ describe('LanguageService', () => {
     expect(stylesheet.getAttribute('href')).toBe('assets/material-themes/rose-red.css');
   });
 
+  it('persists the acrho.org palette and reuses the default Material stylesheet', () => {
+    const service = TestBed.inject(LanguageService);
+    service.setTheme('acrho-org');
+    TestBed.tick();
+    expect(localStorage.getItem('acrho-theme')).toBe('acrho-org');
+    expect(page.documentElement.dataset['acrhoTheme']).toBe('acrho-org');
+    expect(stylesheet.getAttribute('href')).toBe('assets/material-themes/azure-blue.css');
+  });
+
   it('switches back to the embedded default theme without fetching it again', () => {
     const embedded = page.createElement('style');
     embedded.id = 'default-material-theme';

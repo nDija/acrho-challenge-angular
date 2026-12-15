@@ -34,6 +34,41 @@ html[data-acrho-theme] {
   --mat-sys-title-small-font: 'DM Sans';
 }
 
+html[data-acrho-theme='acrho-org'] {
+  --acrho-official-blue: #1899cf;
+  --acrho-sidebar: #161616;
+  --acrho-sidebar-active: #064e69;
+  --acrho-sidebar-text: #eee;
+  --acrho-accent: #086e97;
+  --acrho-accent-dark: #064e69;
+  --acrho-page: #f6f6f6;
+  --acrho-soft: #e5f5fb;
+  --acrho-heading: #191919;
+  --acrho-text: #333;
+  --acrho-muted: #565656;
+  --acrho-border: #ddd;
+  --mat-sys-primary: var(--acrho-accent);
+  --mat-sys-primary-container: var(--acrho-soft);
+  --mat-sys-on-primary-container: var(--acrho-accent-dark);
+
+  .sidebar .brand-light { color: var(--acrho-official-blue); }
+  :is(.runner-profile-banner, .runner-history-card)[data-banner-color='blue'] {
+    --runner-banner-start: #064e69;
+    --runner-banner-end: var(--acrho-official-blue);
+  }
+  .sidebar .nav-item.active {
+    background: var(--acrho-official-blue);
+    color: #000;
+  }
+  app-administration {
+    --mat-tab-active-indicator-color: var(--acrho-official-blue);
+    --mat-tab-active-focus-indicator-color: var(--acrho-official-blue);
+    --mat-tab-active-hover-indicator-color: var(--acrho-official-blue);
+  }
+  .sidebar .nav-item:hover:not(.active) { background: #242424; }
+  .sidebar .nav-item:focus-visible { outline: 2px solid #eb7429; }
+}
+
 @font-face {
   font-family: 'High Valyrian Regular';
   src: url('/assets/fonts/ValyrianAdvanced.ttf') format('truetype');

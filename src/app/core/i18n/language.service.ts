@@ -34,6 +34,7 @@ async function loadDictionary(language: Language): Promise<ReadonlyMap<string, s
 
 const themes = [
   { value: 'auto', label: 'Thème automatique' },
+  { value: 'acrho-org', label: 'acrho.org' },
   { value: 'azure-blue', label: 'Bleu azur' },
   { value: 'dark', label: 'Sombre' },
   { value: 'very-dark', label: 'Très sombre' },
