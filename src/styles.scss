@@ -52,6 +52,18 @@ html[data-acrho-theme='acrho-org'] {
   --mat-sys-on-primary-container: var(--acrho-accent-dark);
 
   .sidebar .brand-light { color: var(--acrho-official-blue); }
+  .auth-btn.auth-icon-btn {
+    background: #e46525;
+    border-color: #e46525;
+    color: #fff;
+
+    &:hover:not(:disabled) {
+      background: #ff884d;
+      border-color: #ff884d;
+    }
+
+    &:focus-visible { outline: 2px solid var(--acrho-sidebar); outline-offset: 2px; }
+  }
   :is(.runner-profile-banner, .runner-history-card)[data-banner-color='blue'] {
     --runner-banner-start: #064e69;
     --runner-banner-end: var(--acrho-official-blue);
