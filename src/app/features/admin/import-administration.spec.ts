@@ -8,7 +8,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 describe('ImportAdministration', () => {
   const issue: ImportReport['issues'][number] = {
     id: 11, code: 'CLUB_TRUNCATED', message: 'Club à vérifier', reviewed: false,
-    canModifyGender: false, proposedCategory: null, canCorrectClub: true,
+    canModifyGender: false, proposedCategory: null, canCorrectClub: true, originalBib: null, proposedBib: null,
   };
   const report: ImportReport = {
     id: 1, legacyRunId: 21, runName: 'Course des Collines', runDate: '2025-05-03',
@@ -45,6 +45,21 @@ describe('ImportAdministration', () => {
     fixture.detectChanges();
     return fixture;
   }
+
+  it.each(['KEEP_BIB', 'MODIFY_BIB'] as const)('shows both bibs and submits %s only on click', action => {
+    api.importReports.mockReturnValue(of([{ ...report, issues: [
+      { ...issue, code: 'BIB_MISMATCH', originalBib: 123, proposedBib: 457 },
+    ] }]));
+    api.reviewImportIssue.mockReturnValue(of(undefined));
+    const fixture = createComponent();
+    fixture.detectChanges();
+    const buttons = fixture.nativeElement.querySelectorAll('.issue-actions button');
+    expect(buttons[0].textContent).toContain('123');
+    expect(buttons[1].textContent).toContain('457');
+    expect(api.reviewImportIssue).not.toHaveBeenCalled();
+    buttons[action === 'KEEP_BIB' ? 0 : 1].click();
+    expect(api.reviewImportIssue).toHaveBeenCalledWith(11, action);
+  });
 
   it('sorts races, includes failed reports, and filters reviewed issues and races', () => {
     const { componentInstance: imports } = createComponent();

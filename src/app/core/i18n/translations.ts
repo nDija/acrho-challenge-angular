@@ -119,6 +119,8 @@ export const translations: readonly (readonly [string, string, string, string, s
   ["Nom du club", "Club name", "Clubnaam", "Vereinsname", "Nombre del club"],
   ["Suggestions indisponibles. Saisissez le nom du club.", "Suggestions unavailable. Enter the club name.", "Suggesties niet beschikbaar. Voer de clubnaam in.", "Vorschläge nicht verfügbar. Gib den Vereinsnamen ein.", "Sugerencias no disponibles. Introduce el nombre del club."],
   ["Modifier la catégorie", "Update category", "Categorie wijzigen", "Kategorie ändern", "Cambiar la categoría"],
+  ["Conserver le dossard", "Keep bib", "Startnummer behouden", "Startnummer behalten", "Conservar el dorsal"],
+  ["Adopter le dossard", "Use bib", "Startnummer gebruiken", "Startnummer übernehmen", "Usar el dorsal"],
   ["Modifier le genre", "Update gender", "Geslacht wijzigen", "Geschlecht ändern", "Cambiar el género"],
   ["Valider le changement", "Confirm change", "Wijziging bevestigen", "Änderung bestätigen", "Confirmar el cambio"],
   ["Afficher les erreurs traitées", "Show reviewed issues", "Afgehandelde fouten tonen", "Erledigte Fehler anzeigen", "Mostrar las incidencias revisadas"],

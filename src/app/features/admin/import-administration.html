@@ -108,6 +108,17 @@
                                   (click)="openClubCorrection(issue.id)">{{ 'Corriger le club' | t }}</button>
                         </div>
                       }
+                    } @else if (issue.code === 'BIB_MISMATCH') {
+                      <div class="issue-actions">
+                        <button mat-stroked-button type="button" [disabled]="reviewing()"
+                                (click)="reviewIssue(issue.id, 'KEEP_BIB')">
+                          {{ 'Conserver le dossard' | t }} {{ issue.originalBib }}
+                        </button>
+                        <button mat-flat-button type="button" [disabled]="reviewing()"
+                                (click)="reviewIssue(issue.id, 'MODIFY_BIB')">
+                          {{ 'Adopter le dossard' | t }} {{ issue.proposedBib }} (acrho.org)
+                        </button>
+                      </div>
                     } @else if (issue.code === 'CLUB_CHANGED') {
                       <div class="issue-actions">
                         <button mat-flat-button type="button" [disabled]="reviewing()"

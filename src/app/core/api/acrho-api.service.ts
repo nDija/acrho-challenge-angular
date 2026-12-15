@@ -79,7 +79,8 @@ export interface ImportReport {
   runDate: string | null;
   status: 'IMPORTED' | 'FAILED';
   error: string | null;
-  issues: { id: number; code: string; message: string; reviewed: boolean; canModifyGender: boolean; proposedCategory: string | null; canCorrectClub: boolean }[];
+  issues: { id: number; code: string; message: string; reviewed: boolean; canModifyGender: boolean;
+    proposedCategory: string | null; canCorrectClub: boolean; originalBib: number | null; proposedBib: number | null }[];
 }
 
 export interface RaceBoostState {
@@ -276,7 +277,7 @@ export class AcrhoApi {
     return this.http.get<number[]>(this.apiUrl('/api/v1/legacy/import-reports/seasons'));
   }
 
-  reviewImportIssue(id: number, action: 'MODIFY' | 'MODIFY_CATEGORY' | 'REVIEW') {
+  reviewImportIssue(id: number, action: 'MODIFY' | 'MODIFY_CATEGORY' | 'REVIEW' | 'KEEP_BIB' | 'MODIFY_BIB') {
     return this.http.put<void>(this.apiUrl('/api/v1/legacy/import-reports/issues/' + id + '/review'), null, { params: { action } });
   }
   importClubSuggestions(issueId: number) {

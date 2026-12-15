@@ -111,7 +111,7 @@ export class ImportAdministration {
     }
   }
 
-  reviewIssue(id: number, action: 'MODIFY' | 'MODIFY_CATEGORY' | 'REVIEW') {
+  reviewIssue(id: number, action: Parameters<AcrhoApi['reviewImportIssue']>[1]) {
     this.saveIssue(id, this.api.reviewImportIssue(id, action));
   }
 
