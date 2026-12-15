@@ -1,3 +1,4 @@
+import type { ImportChoice, ImportPreview, ImportPublished } from './result-import';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { map, Observable } from 'rxjs';
@@ -196,6 +197,20 @@ export class AcrhoApi {
       return this.http.post<AdminRace>(this.apiUrl('/api/v1/admin/races/calendar'), race, options);
     }
     return this.http.put<AdminRace>(this.apiUrl(`/api/v1/admin/races/${id}/calendar`), race, options);
+  }
+
+  previewResults(routeId: number, filename: string, json: string) {
+    return this.http.post<ImportPreview>(this.apiUrl(`/api/v1/admin/routes/${routeId}/result-imports`), json,
+      { params: { filename }, headers: { 'Content-Type': 'application/json' } });
+  }
+
+  resumeResults(id: number) {
+    return this.http.get<ImportPreview>(this.apiUrl(`/api/v1/admin/result-imports/${id}`));
+  }
+
+  publishResults(id: number, revision: string, choices: ImportChoice[]) {
+    return this.http.post<ImportPublished>(this.apiUrl(`/api/v1/admin/result-imports/${id}/publish`),
+      { revision, choices });
   }
 
   saveCalendarRoute(raceId: number, route: CalendarRoute, id?: number) {
