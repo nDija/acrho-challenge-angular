@@ -63,6 +63,8 @@ docker compose -f deploy/compose.local.yaml up -d --build
 
 Ouvrir [le site local](http://localhost:4300/). Caddy transmet les documents publics au conteneur Node, sert les fichiers Angular et transmet les appels API à Spring Boot via `host.docker.internal:8080`. Aucun accès au PiLab ni serveur Node séparé sur le port 4000 ne sont nécessaires. Pour Google OAuth, conserver le retour enregistré `http://localhost:4200/login/oauth2/code/google` et la configuration Spring du README backend. Caddy reçoit ce retour sur le port 4200, le transmet à Spring puis redirige vers le site sur 4300. Utiliser `localhost` pour partager le cookie de session entre les deux ports. Arrêter `npm run start:dev` avant de lancer cet aperçu. Pour reprendre le développement sur 4200, arrêter l’aperçu avec la commande ci-dessous.
 
+Après chaque modification Angular, relancer `npm.cmd run build` puis `docker compose -f deploy/compose.local.yaml up -d --build`. Les images locales de Caddy et du serveur SSR embarquent chacune les fichiers de la même compilation. Une compilation seule laisse l’aperçu précédent intact.
+
 ### Contrôles et arrêt
 
 ```powershell
