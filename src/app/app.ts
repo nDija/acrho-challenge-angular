@@ -1,3 +1,4 @@
+import { FavoritesState } from './features/account/favorites-state';
 import { isPlatformBrowser } from '@angular/common';
 import { PLATFORM_ID } from '@angular/core';
 import { parsePath, PUBLIC_PATH, resultPath } from './public-path';
@@ -37,7 +38,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, exhaustMap, filter, forkJoin, from, merge, of, switchMap, take, timer, timeout } from 'rxjs';
 import { SwUpdate } from '@angular/service-worker';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AcrhoApi, Category, Me, Page, Race, RaceDetail, RacePhoto, Result, RouteInfo, Runner, RunnerResult, RunnerSearchMode, Season } from './core/api/acrho-api.service';
+import { AcrhoApi, Category, Me, Race, RaceDetail, RacePhoto, Result, RouteInfo, Runner, RunnerResult, RunnerSearchMode, Season } from './core/api/acrho-api.service';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
@@ -88,14 +89,11 @@ export class App implements OnInit {
   confirmAccountDeletion = false;
   deletingAccount = false;
   accountError = '';
-  favorites: Runner[] = [];
-  favoriteSuggestions?: Page<Runner>;
-  private favoriteSuggestionsRequestId = 0;
-  favoriteSuggestionsError = false;
-  favoritesLoading = false;
-  favoritesError = '';
-  savingFavorites = new Set<number>();
-  private favoritesRequestId = 0;
+  readonly favorites = new FavoritesState(
+    () => this.me,
+    () => this.activeView === 'favorites',
+    error => this.fail(error),
+  );
   readonly bannerColors = [
     { value: 'blue', label: 'Bleu', color: '#164e82' },
     { value: 'teal', label: 'Turquoise', color: '#115e59' },
@@ -521,7 +519,7 @@ export class App implements OnInit {
         if (this.linkedRunner?.id === runnerId) this.linkedRunner = { ...this.linkedRunner, bannerColor: color };
         if (this.selectedRunner?.id === runnerId) this.selectedRunner = { ...this.selectedRunner, bannerColor: color };
         this.runners = this.runners.map(runner => runner.id === runnerId ? { ...runner, bannerColor: color } : runner);
-        this.favorites = this.favorites.map(runner => runner.id === runnerId ? { ...runner, bannerColor: color } : runner);
+        this.favorites.items = this.favorites.items.map(runner => runner.id === runnerId ? { ...runner, bannerColor: color } : runner);
         this.cdr.markForCheck();
       },
       error: (error: HttpErrorResponse) => {
@@ -550,7 +548,7 @@ export class App implements OnInit {
           if (this.linkedRunner?.id === runnerId) this.linkedRunner = { ...this.linkedRunner, pictureUrl };
           if (this.selectedRunner?.id === runnerId) this.selectedRunner = { ...this.selectedRunner, pictureUrl };
           this.runners = this.runners.map(runner => runner.id === runnerId ? { ...runner, pictureUrl } : runner);
-          this.favorites = this.favorites.map(runner => runner.id === runnerId ? { ...runner, pictureUrl } : runner);
+          this.favorites.items = this.favorites.items.map(runner => runner.id === runnerId ? { ...runner, pictureUrl } : runner);
         }
         this.cdr.markForCheck();
       },
@@ -730,10 +728,10 @@ export class App implements OnInit {
         this.me = me;
         this.authChecked = true;
         if (me.runnerId == null) this.showSettings();
-        this.loadFavorites();
+        this.favorites.load();
         this.cdr.markForCheck();
       },
-      error: () => { this.me = undefined; this.favorites = []; this.favoritesRequestId++; this.authChecked = true; this.cdr.markForCheck(); }
+      error: () => { this.me = undefined; this.favorites.reset(); this.authChecked = true; this.cdr.markForCheck(); }
     });
   }
   showFavorites() {
@@ -741,89 +739,7 @@ export class App implements OnInit {
     this.selectedRace = undefined;
     this.showDynamicView('favorites');
     this.error = '';
-    if (this.me) this.loadFavorites();
-  }
-  isFavorite(id: number) { return this.favorites.some(runner => runner.id === id); }
-  loadFavorites() {
-    if (!this.me) return;
-    const userId = this.me.id;
-    const requestId = ++this.favoritesRequestId;
-    this.favoritesLoading = true;
-    this.favoritesError = '';
-    if (this.activeView === 'favorites') {
-      this.favoriteSuggestions = undefined;
-      this.loadFavoriteSuggestions(0);
-    }
-    this.api.favorites().subscribe({
-      next: runners => {
-        if (this.me?.id !== userId || requestId !== this.favoritesRequestId) return;
-        this.favorites = runners;
-        this.favoritesLoading = false;
-        this.cdr.markForCheck();
-      },
-      error: (error: HttpErrorResponse) => {
-        if (this.me?.id !== userId || requestId !== this.favoritesRequestId) return;
-        this.favoritesLoading = false;
-        this.favoritesError = 'Impossible de charger les favoris.';
-        if (error.status === 401) this.fail(error);
-        this.cdr.markForCheck();
-      },
-    });
-  }
-  loadFavoriteSuggestions(page: number) {
-    const userId = this.me?.id;
-    const runnerId = this.me?.runnerId;
-    const requestId = ++this.favoriteSuggestionsRequestId;
-    this.favoriteSuggestionsError = false;
-    if (!runnerId) return;
-
-    const isCurrent = () => this.me?.id === userId && this.me?.runnerId === runnerId
-      && requestId === this.favoriteSuggestionsRequestId;
-    this.api.favoriteSuggestions(page).subscribe({
-      next: suggestions => {
-        if (!isCurrent()) return;
-        const lastPage = Math.max(0, Math.ceil(suggestions.total / suggestions.size) - 1);
-        if (suggestions.page > lastPage) {
-          this.loadFavoriteSuggestions(lastPage);
-          return;
-        }
-        this.favoriteSuggestions = suggestions;
-        this.cdr.markForCheck();
-      },
-      error: () => {
-        if (!isCurrent()) return;
-        this.favoriteSuggestionsError = true;
-        this.cdr.markForCheck();
-      },
-    });
-  }
-  toggleFavorite(runner: Runner) {
-    if (!this.me || this.savingFavorites.has(runner.id) || this.favoritesLoading || this.favoritesError) return;
-    const userId = this.me.id;
-    const remove = this.isFavorite(runner.id);
-    this.savingFavorites.add(runner.id);
-    this.favoritesError = '';
-    const request = remove ? this.api.removeFavorite(runner.id) : this.api.addFavorite(runner.id);
-    request.subscribe({
-      next: () => {
-        this.savingFavorites.delete(runner.id);
-        if (this.me?.id !== userId) return;
-        this.favoritesRequestId++;
-        this.favoritesLoading = false;
-        this.favorites = this.favorites.filter(favorite => favorite.id !== runner.id);
-        if (!remove) this.favorites.push(runner);
-        this.favorites.sort((a, b) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName));
-        if (this.activeView === 'favorites') this.loadFavoriteSuggestions(this.favoriteSuggestions?.page ?? 0);
-        this.cdr.markForCheck();
-      },
-      error: (error: HttpErrorResponse) => {
-        this.savingFavorites.delete(runner.id);
-        if (this.me?.id !== userId) return;
-        this.favoritesError = 'Impossible de modifier les favoris.';
-        if (error.status === 401) this.fail(error);
-        this.cdr.markForCheck();
-      },
-    });
+    if (this.me) this.favorites.load();
   }
   openLinkedRunner() {
     if (!this.me || this.openingLinkedRunner) return;
@@ -932,7 +848,7 @@ export class App implements OnInit {
         this.deletingAccount = false;
         this.confirmAccountDeletion = false;
         this.closeRunner();
-        this.me = undefined; this.favorites = []; this.favoritesRequestId++;
+        this.me = undefined; this.favorites.reset();
         this.runners = [];
         this.runnerTotal = 0;
         this.runnerQuery = '';
@@ -953,8 +869,7 @@ export class App implements OnInit {
       next: () => {
         this.closeRunner();
         this.me = undefined;
-        this.favorites = [];
-        this.favoritesRequestId++;
+        this.favorites.reset();
         this.runners = [];
         this.runnerTotal = 0;
         this.runnerQuery = '';
@@ -975,7 +890,7 @@ export class App implements OnInit {
     const parts = name.split(/[\s@.]+/).filter(Boolean);
     return ((parts[0]?.[0] ?? '?') + (parts.length > 1 ? parts[1][0] : '')).toUpperCase();
   }
-  private fail(e: HttpErrorResponse) { if (e.status === 401) { this.me = undefined; this.favorites = []; this.favoritesRequestId++; this.error = 'Connecte-toi avec Google pour accéder à cette fonction.'; return; } if (e.status === 403) { this.error = 'Accès refusé.'; return; } this.error = e.status === 0 ? 'Impossible de joindre l’API ACRHO. Vérifie que le serveur est démarré et accessible sur le réseau.' : `Erreur API (${e.status}) : ${e.error?.message ?? e.message}`; }
+  private fail(e: HttpErrorResponse) { if (e.status === 401) { this.me = undefined; this.favorites.reset(); this.error = 'Connecte-toi avec Google pour accéder à cette fonction.'; return; } if (e.status === 403) { this.error = 'Accès refusé.'; return; } this.error = e.status === 0 ? 'Impossible de joindre l’API ACRHO. Vérifie que le serveur est démarré et accessible sur le réseau.' : `Erreur API (${e.status}) : ${e.error?.message ?? e.message}`; }
 }
 
 

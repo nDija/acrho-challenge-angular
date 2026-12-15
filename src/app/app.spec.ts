@@ -269,17 +269,17 @@ describe('App', () => {
     api.removeFavorite.mockReturnValue(of(undefined));
     const app = start();
 
-    app.toggleFavorite(runner);
-    app.toggleFavorite(runner);
+    app.favorites.toggle(runner);
+    app.favorites.toggle(runner);
     expect(api.addFavorite).toHaveBeenCalledExactlyOnceWith(runner.id);
-    expect(app.savingFavorites.has(runner.id)).toBe(true);
+    expect(app.favorites.saving.has(runner.id)).toBe(true);
 
     pending.next();
     pending.complete();
-    expect(app.isFavorite(runner.id)).toBe(true);
-    app.toggleFavorite(runner);
+    expect(app.favorites.has(runner.id)).toBe(true);
+    app.favorites.toggle(runner);
     expect(api.removeFavorite).toHaveBeenCalledWith(runner.id);
-    expect(app.isFavorite(runner.id)).toBe(false);
+    expect(app.favorites.has(runner.id)).toBe(false);
   });
 
   it('restricts administration to admins and returns to the calendar on logout', () => {
@@ -296,7 +296,7 @@ describe('App', () => {
     expect(api.logout).toHaveBeenCalledOnce();
     expect(app.activeView).toBe('calendar');
     expect(app.me).toBeUndefined();
-    expect(app.favorites).toEqual([]);
+    expect(app.favorites.items).toEqual([]);
   });
 
   it('renders the practical details of the next race and closes them on request', () => {
@@ -395,7 +395,7 @@ describe('App', () => {
     app.showSettings();
     app.selectedRunner = linked;
     app.runners = [linked, runner];
-    app.favorites = [linked];
+    app.favorites.items = [linked];
 
     app.changeBanner('teal');
     app.changePictureVisibility(false);
@@ -407,7 +407,7 @@ describe('App', () => {
     expect(app.linkedRunner).toEqual(updated);
     expect(app.selectedRunner).toEqual(updated);
     expect(app.runners).toEqual([updated, runner]);
-    expect(app.favorites).toEqual([updated]);
+    expect(app.favorites.items).toEqual([updated]);
   });
 
   it('keeps favorites on a failed save and allows a reload before retrying', () => {
@@ -416,17 +416,17 @@ describe('App', () => {
     api.removeFavorite.mockReturnValueOnce(of(undefined));
     const app = start();
 
-    app.toggleFavorite(runner);
-    expect(app.favorites).toEqual([runner]);
-    expect(app.favoritesError).toBe('Impossible de modifier les favoris.');
-    expect(app.savingFavorites.has(runner.id)).toBe(false);
-    app.toggleFavorite(runner);
+    app.favorites.toggle(runner);
+    expect(app.favorites.items).toEqual([runner]);
+    expect(app.favorites.error).toBe('Impossible de modifier les favoris.');
+    expect(app.favorites.saving.has(runner.id)).toBe(false);
+    app.favorites.toggle(runner);
     expect(api.removeFavorite).toHaveBeenCalledOnce();
 
-    app.loadFavorites();
-    app.toggleFavorite(runner);
+    app.favorites.load();
+    app.favorites.toggle(runner);
     expect(api.removeFavorite).toHaveBeenCalledTimes(2);
-    expect(app.favorites).toEqual([]);
+    expect(app.favorites.items).toEqual([]);
   });
 
   it('requires deletion confirmation and clears account state after a successful deletion', () => {
@@ -442,7 +442,7 @@ describe('App', () => {
 
     expect(api.deleteAccount).toHaveBeenCalledOnce();
     expect(app.me).toBeUndefined();
-    expect(app.favorites).toEqual([]);
+    expect(app.favorites.items).toEqual([]);
     expect(app.confirmAccountDeletion).toBe(false);
     expect(app.activeView).toBe('calendar');
   });
@@ -499,14 +499,14 @@ describe('App', () => {
     api.favoriteSuggestions.mockImplementationOnce(() => of({ ...page, page: 3, content: [] }));
     api.addFavorite.mockReturnValue(of(undefined));
     const app = start();
-    app.loadFavoriteSuggestions(3);
+    app.favorites.loadSuggestions(3);
 
     expect(api.favoriteSuggestions.mock.calls).toEqual([[3], [0]]);
-    expect(app.favoriteSuggestions).toEqual(page);
+    expect(app.favorites.suggestions).toEqual(page);
     app.showFavorites();
-    app.toggleFavorite(runner);
+    app.favorites.toggle(runner);
 
-    expect(app.isFavorite(runner.id)).toBe(true);
+    expect(app.favorites.has(runner.id)).toBe(true);
     expect(api.favoriteSuggestions.mock.calls).toEqual([[3], [0], [0], [0]]);
   });
 
@@ -519,16 +519,16 @@ describe('App', () => {
     api.favoriteSuggestions.mockReturnValueOnce(of(page));
     const app = start();
     app.showFavorites();
-    app.loadFavoriteSuggestions(0);
+    app.favorites.loadSuggestions(0);
     pending.error(new Error('Obsolete request'));
-    expect(app.favoriteSuggestionsError).toBe(false);
-    expect(app.favoriteSuggestions).toEqual(page);
+    expect(app.favorites.suggestionsError).toBe(false);
+    expect(app.favorites.suggestions).toEqual(page);
 
-    app.loadFavoriteSuggestions(0);
-    expect(app.favoriteSuggestionsError).toBe(true);
-    app.loadFavoriteSuggestions(0);
-    expect(app.favoriteSuggestionsError).toBe(false);
-    expect(app.favoriteSuggestions).toEqual(page);
+    app.favorites.loadSuggestions(0);
+    expect(app.favorites.suggestionsError).toBe(true);
+    app.favorites.loadSuggestions(0);
+    expect(app.favorites.suggestionsError).toBe(false);
+    expect(app.favorites.suggestions).toEqual(page);
   });
 
   it('loads the regulation once per language and ignores a response in the previous language', async () => {
