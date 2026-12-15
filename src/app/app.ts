@@ -7,7 +7,7 @@ import { PLATFORM_ID } from '@angular/core';
 import { parsePath, PUBLIC_PATH, resultPath } from './public-path';
 import { SiteInfo } from './shared/site-info';
 import { PlannedRaceDetails } from './features/races/planned-race-details';
-import { formatPracticalValue, PRACTICAL_SECTION_LABELS } from './features/races/race-practical-info';
+import { CalendarState } from './features/races/calendar-state';
 import { CalendarActions } from './shared/calendar-actions';
 import { Administration } from './features/admin/administration';
 import { Paginator } from './shared/paginator';
@@ -41,7 +41,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, exhaustMap, filter, from, merge, of, switchMap, take, timer, timeout } from 'rxjs';
 import { SwUpdate } from '@angular/service-worker';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AcrhoApi, Category, Me, Race, RaceDetail, RacePhoto, Result, RouteInfo, Runner, Season } from './core/api/acrho-api.service';
+import { AcrhoApi, Category, Me, Race, RaceDetail, RacePhoto, Result, Runner, Season } from './core/api/acrho-api.service';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
@@ -80,9 +80,8 @@ export class App implements OnInit {
 
   get me(): Me | undefined { return this.account.me; }
   authChecked = false; avatarFailed = false;
-  seasons: Season[] = []; selectedYear = new Date().getFullYear(); races: Race[] = []; seasonRaces: Race[] = [];
-  showPlannedRaces = false; showCancelledRaces = false;
-  nextUpcomingRaceRoutes: RouteInfo[] = [];
+  seasons: Season[] = []; selectedYear = new Date().getFullYear();
+  readonly calendar = new CalendarState(this.browser, error => this.fail(error));
   selectedRace?: RaceDetail; categories: Category[] = []; results: Result[] = [];
   racePhoto?: Observable<RacePhoto | null>;
   racePhotoFailed = false;
@@ -95,8 +94,6 @@ export class App implements OnInit {
       this.racePhotoFailed = true;
     }
   }
-  expandedRacePhoto?: Observable<RacePhoto | null>;
-  expandedRaceId?: number; expandedRaceDetails?: RaceDetail; practicalInfoLoading = false;
   mobileMenuOpen = false;
   activeView: 'calendar' | 'runners' | 'regulation' | 'settings' | 'favorites' | 'standings' | 'sponsors' | 'photos' | 'tips' | 'registration' | 'credits' | 'stats' | 'administration' = 'calendar'; loading = false; error = '';
   readonly favorites = new FavoritesState(
@@ -119,11 +116,6 @@ export class App implements OnInit {
   );
   resultQuery = ''; category = ''; gender = ''; showResultFilters = false;
   resultTotal = 0; resultPage = 0; resultSize = 20; selectedRouteId?: number;
-  private seasonRequestId = 0;
-  private calendarYear?: number;
-  publishedDistanceKm?: number;
-  participantCount?: number;
-  distanceLoading = false;
   constructor() {
     const updates = inject(SwUpdate, { optional: true });
     if (!updates?.isEnabled) {
@@ -178,57 +170,16 @@ export class App implements OnInit {
 
   invalidateCalendar(year: number) {
     if (year !== this.selectedYear) return;
-    this.calendarYear = undefined;
-    this.seasonRequestId++;
+    this.calendar.invalidate();
     if (this.activeView === 'calendar' && !this.selectedRace) this.loadRaces();
   }
 
-  loadRaces() {
-    const year = this.selectedYear;
-    this.calendarYear = year;
-    const requestId = ++this.seasonRequestId;
-    this.showPlannedRaces = false;
-    this.showCancelledRaces = false;
-    this.expandedRaceId = undefined;
-    this.expandedRaceDetails = undefined;
-    this.nextUpcomingRaceRoutes = [];
-    this.publishedDistanceKm = undefined;
-    this.participantCount = undefined;
-    this.distanceLoading = true;
-    this.loading = true;
+  private loadRaces() {
     this.error = '';
     this.selectedRace = undefined;
-
-    this.api.races(year).subscribe({
-      next: races => {
-        if (requestId !== this.seasonRequestId) return;
-        this.seasonRaces = races;
-        this.races = races.filter(race => race.status?.toUpperCase() === 'PUBLISHED')
-          .sort((a, b) => b.raceDate.localeCompare(a.raceDate));
-        if (this.races.every(race => race.totalDistanceM != null)) {
-          this.publishedDistanceKm = this.races.reduce((sum, race) => sum + (race.totalDistanceM ?? 0), 0) / 1000;
-        }
-        this.distanceLoading = false;
-        if (this.browser) this.loadNextUpcomingRaceRoutes();
-        this.loading = false;
-        this.cdr.markForCheck();
-      },
-      error: error => {
-        if (requestId !== this.seasonRequestId) return;
-        this.calendarYear = undefined;
-        this.distanceLoading = false;
-        this.loading = false;
-        this.fail(error);
-        this.cdr.markForCheck();
-      },
-    });
-
-    if (this.browser) this.api.participantCount(year).pipe(catchError(() => of(undefined))).subscribe(count => {
-      if (requestId !== this.seasonRequestId) return;
-      this.participantCount = count;
-      this.cdr.markForCheck();
-    });
+    this.calendar.load(this.selectedYear);
   }
+
   openRace(r: Race) { this.openRaceById(r.id); }
 
   private openRaceById(id: number) {
@@ -277,7 +228,6 @@ export class App implements OnInit {
       },
     });
   }
-  get firstRace() { return this.races[0]; }
   displayTime(time?: string | null): string {
     if (!time) return '—';
     return time.replace(/^00:(?=\d{2}:\d{2})/, '').replace(/^0([1-9]):(?=\d{2}:\d{2})/, '$1:').replace(/[.,]0+$/, '');
@@ -289,81 +239,6 @@ export class App implements OnInit {
     const seconds = String(paceSeconds % 60).padStart(2, '0');
     return `${minutes}:${seconds} /km`;
   }
-  get upcomingCount() { return this.seasonRaces.filter(r => r.status?.toUpperCase() === 'PLANNED').length; }
-  get cancelledRaces() { return this.seasonRaces.filter(r => r.status?.toUpperCase() === 'CANCELLED').sort((a,b) => a.raceDate.localeCompare(b.raceDate)); }
-  get plannedRaces() { return this.seasonRaces.filter(r => r.status?.toUpperCase() === 'PLANNED').sort((a,b) => a.raceDate.localeCompare(b.raceDate)); }
-  get nextUpcomingRace() {
-    const now = new Date();
-    const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
-    return this.plannedRaces.find(race => race.raceDate >= localDate);
-  }
-  private loadNextUpcomingRaceRoutes() {
-    const race = this.nextUpcomingRace;
-    if (!race) return;
-    this.api.race(race.id).subscribe({
-      next: detail => {
-        if (this.nextUpcomingRace?.id !== race.id) return;
-        this.nextUpcomingRaceRoutes = detail.routes;
-        this.cdr.markForCheck();
-      },
-      error: () => { /* Keep the card usable if this optional detail is unavailable. */ }
-    });
-  }
-  get displayedRaces() {
-    if (this.showPlannedRaces) return this.plannedRaces;
-    return this.showCancelledRaces ? this.cancelledRaces : this.races;
-  }
-  showPublishedRaces() { this.showPlannedRaces = false; this.showCancelledRaces = false; this.expandedRaceId = undefined; this.expandedRaceDetails = undefined; this.practicalInfoLoading = false; }
-  togglePlannedRaces() { const show = !this.showPlannedRaces; this.showPlannedRaces = show; this.showCancelledRaces = false; this.expandedRaceId = undefined; this.expandedRaceDetails = undefined; }
-  toggleCancelledRaces() { const show = !this.showCancelledRaces; this.showCancelledRaces = show; this.showPlannedRaces = false; this.expandedRaceId = undefined; this.expandedRaceDetails = undefined; }
-  showNextRaceDetails() {
-    const race = this.nextUpcomingRace;
-    if (!race) return;
-    this.showPlannedRaces = true;
-    this.showCancelledRaces = false;
-    this.expandedRaceId = undefined;
-    this.expandedRaceDetails = undefined;
-    this.togglePlannedDetails(race);
-  }
-  togglePlannedDetails(race: Race) {
-    if (this.expandedRaceId === race.id) {
-      this.expandedRaceId = undefined;
-      this.expandedRaceDetails = undefined;
-      this.practicalInfoLoading = false;
-      return;
-    }
-    this.expandedRaceId = race.id;
-    this.expandedRacePhoto = this.api.racePhoto(race.id).pipe(catchError(() => of(null)));
-    this.expandedRaceDetails = undefined;
-    this.practicalInfoLoading = true;
-    this.api.race(race.id).subscribe({
-      next: (detail) => {
-        if (this.expandedRaceId !== race.id) return;
-        this.expandedRaceDetails = detail;
-        this.practicalInfoLoading = false;
-        this.cdr.markForCheck();
-      },
-      error: (e) => {
-        if (this.expandedRaceId !== race.id) return;
-        this.practicalInfoLoading = false;
-        this.fail(e);
-        this.cdr.markForCheck();
-      }
-    });
-  }
-  practicalSections(detail: RaceDetail) {
-    const labels: Record<string, string> = {
-      ...PRACTICAL_SECTION_LABELS, calendarNotes: 'Informations complémentaires'
-    };
-    return Object.entries(detail.practicalInfo?.details ?? {}).filter(([key]) => key !== 'route').map(([key, value]) => ({
-      key, label: labels[key] ?? key, value: formatPracticalValue(value)
-    })).filter(section => section.value.length > 0);
-  }
-  get practicalRoute() {
-    const route = this.expandedRaceDetails?.practicalInfo?.details?.['route'];
-    return route && typeof route === 'object' ? route as Record<string, unknown> : undefined;
-  }
-  get practicalRouteDescription() { return formatPracticalValue(this.practicalRoute?.['description']); }
   applyResultFilters() {
     if (!this.selectedRouteId) return;
     this.resultPage = 0;
@@ -487,7 +362,7 @@ export class App implements OnInit {
     this.activeView = 'calendar';
     this.selectedRace = undefined;
     this.error = '';
-    if (this.calendarYear !== this.selectedYear) this.loadRaces();
+    if (this.calendar.loadedYear !== this.selectedYear) this.loadRaces();
   }
   private loadMe() {
     this.api.me().subscribe({

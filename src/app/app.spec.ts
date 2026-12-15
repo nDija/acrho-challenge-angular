@@ -101,18 +101,18 @@ describe('App', () => {
     const app = start();
 
     expect(api.races).toHaveBeenCalledWith(2025);
-    expect(app.races.map(item => item.id)).toEqual([42, 41]);
-    expect(app.publishedDistanceKm).toBe(15);
-    expect(app.participantCount).toBe(186);
-    expect(app.nextUpcomingRace?.id).toBe(43);
+    expect(app.calendar.races.map(item => item.id)).toEqual([42, 41]);
+    expect(app.calendar.publishedDistanceKm).toBe(15);
+    expect(app.calendar.participantCount).toBe(186);
+    expect(app.calendar.nextUpcomingRace?.id).toBe(43);
     expect(api.race).toHaveBeenCalledExactlyOnceWith(43);
-    expect(app.distanceLoading).toBe(false);
-    app.togglePlannedRaces();
-    expect(app.displayedRaces).toEqual([planned]);
-    app.toggleCancelledRaces();
-    expect(app.displayedRaces).toEqual([cancelled]);
-    app.showPublishedRaces();
-    expect(app.displayedRaces).toEqual([race, early]);
+    expect(app.calendar.loading).toBe(false);
+    app.calendar.togglePlannedRaces();
+    expect(app.calendar.displayedRaces).toEqual([planned]);
+    app.calendar.toggleCancelledRaces();
+    expect(app.calendar.displayedRaces).toEqual([cancelled]);
+    app.calendar.showPublishedRaces();
+    expect(app.calendar.displayedRaces).toEqual([race, early]);
   });
 
   it.each(['/classements/2025', '/resultats/2025/42-les-collines', '/?course=42'])(
@@ -133,6 +133,21 @@ describe('App', () => {
     },
   );
 
+  it('refreshes the visible calendar on season closure and cancels outstanding details', () => {
+    const pending = new Subject<RaceDetail>();
+    api.race.mockReturnValue(pending);
+    const app = start();
+    app.calendar.togglePlannedRaces();
+    app.calendar.togglePlannedDetails(race);
+    expect(pending.observed).toBe(true);
+    app.onSeasonChanged({ year: 2025, status: 'CLOSED' });
+    expect(pending.observed).toBe(false);
+    expect(app.seasonClosed).toBe(true);
+    expect(app.calendar.showPlannedRaces).toBe(false);
+    expect(app.calendar.expandedRaceId).toBeUndefined();
+    expect(api.races).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps the current calendar when a previous season responds late', () => {
     const previous = new Subject<Race[]>();
     const previousCount = new Subject<number>();
@@ -147,9 +162,9 @@ describe('App', () => {
     previousCount.complete();
 
     expect(api.races).toHaveBeenLastCalledWith(2024);
-    expect(app.seasonRaces).toEqual([]);
-    expect(app.participantCount).toBe(25);
-    expect(app.loading).toBe(false);
+    expect(app.calendar.races).toEqual([]);
+    expect(app.calendar.participantCount).toBe(25);
+    expect(app.calendar.loading).toBe(false);
   });
 
   it('reuses the photo from the race detail and falls back from mobile to desktop to local', () => {
@@ -354,19 +369,19 @@ describe('App', () => {
     api.race.mockReturnValue(of(planned));
     const app = start();
 
-    app.showNextRaceDetails();
+    app.calendar.showNextRaceDetails();
 
-    expect(app.displayedRaces).toEqual([planned]);
-    expect(app.practicalInfoLoading).toBe(false);
-    expect(app.practicalSections(planned)).toEqual([
+    expect(app.calendar.displayedRaces).toEqual([planned]);
+    expect(app.calendar.practicalInfoLoading).toBe(false);
+    expect(app.calendar.practicalSections(planned)).toEqual([
       { key: 'parking', label: 'Parking', value: 'Près du départ\n• Place centrale\nAccès libre' },
       { key: 'contact', label: 'Contact', value: 'Organisation : Club local\nPhone Number : 123' },
       { key: 'refreshments', label: 'Ravitaillements', value: 'Eau\nFruits' },
     ]);
-    expect(app.practicalRouteDescription).toBe('Un seul tour');
+    expect(app.calendar.practicalRouteDescription).toBe('Un seul tour');
 
-    app.togglePlannedDetails(planned);
-    expect(app.expandedRaceDetails).toBeUndefined();
+    app.calendar.togglePlannedDetails(planned);
+    expect(app.calendar.expandedRaceDetails).toBeUndefined();
   });
 
   it('does not reopen practical details when a closed race responds late', () => {
@@ -374,15 +389,15 @@ describe('App', () => {
     api.race.mockReturnValue(pending);
     const app = start();
 
-    app.togglePlannedDetails(race);
-    expect(app.practicalInfoLoading).toBe(true);
-    app.togglePlannedDetails(race);
+    app.calendar.togglePlannedDetails(race);
+    expect(app.calendar.practicalInfoLoading).toBe(true);
+    app.calendar.togglePlannedDetails(race);
     pending.next(race);
     pending.complete();
 
-    expect(app.expandedRaceId).toBeUndefined();
-    expect(app.expandedRaceDetails).toBeUndefined();
-    expect(app.practicalInfoLoading).toBe(false);
+    expect(app.calendar.expandedRaceId).toBeUndefined();
+    expect(app.calendar.expandedRaceDetails).toBeUndefined();
+    expect(app.calendar.practicalInfoLoading).toBe(false);
   });
 
   it('suggests runners for an unlinked account, then links and unlinks the selected runner', () => {
