@@ -9,15 +9,22 @@
   @if (error()) { <p role="alert">{{ error() }}</p> }
   @if (report(); as data) {
     <p role="status">{{ data.results }} résultats · {{ data.runners }} coureurs ·
-      <strong>{{ data.findings.length }} fiches à vérifier</strong>
+      <strong>{{ data.findings.length - incompleteCount() }} anomalies</strong> ·
+      {{ incompleteCount() }} fiches incomplètes
     </p>
     @if (data.findings.length) {
+      <label class="incomplete">
+        <input type="checkbox" #incomplete [checked]="showIncomplete()" (change)="toggleIncomplete(incomplete.checked)">
+        Afficher les données incomplètes ({{ incompleteCount() }})
+      </label>
       <div class="row">
         <label>Motif
           <select #type [value]="reason()" (change)="reason.set(type.value); visible.set(20)">
             <option value="">Tous les motifs</option>
             @for (item of labels | keyvalue; track item.key) {
-              <option [value]="item.key">{{ item.value }}</option>
+              @if (showIncomplete() || item.key !== 'MISSING_YEAR') {
+                <option [value]="item.key">{{ item.value }}</option>
+              }
             }
           </select>
         </label>
@@ -29,7 +36,14 @@
         <article class="row">
           <div>
             <strong>{{ f.firstName }} {{ f.lastName }}</strong> · #{{ f.runnerId }} · {{ f.gender }} · {{ f.birthYear ?? '—' }}
-            <div>{{ labels[f.reason] }} · {{ f.affected }} résultat(s) à vérifier</div>
+            @if (f.reason === 'MISSING_YEAR') {
+              <div><strong class="warning">Données incomplètes</strong> · {{ labels[f.reason] }}</div>
+              @if (f.jsonResults) {
+                <div>Import JSON · {{ f.jsonResults }} / {{ f.affected }} résultat(s)</div>
+              }
+            } @else {
+              <div><strong class="anomaly">{{ labels[f.reason] }}</strong> · {{ f.affected }} résultat(s) à vérifier</div>
+            }
             <div>Publiées
               @for (entry of f.categories | keyvalue; track entry.key) { · {{ entry.key }} (×{{ entry.value }}) }
               @if (f.expected) { · Attendue <strong>{{ f.expected }}</strong> }

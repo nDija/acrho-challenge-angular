@@ -4,3 +4,7 @@ h3 { margin: 0; color: var(--acrho-heading); }
 label { display: grid; flex: 1 1 220px; min-width: 0; gap: 6px; font-weight: 600; }
 article { border-top: 1px solid var(--acrho-border); margin-top: 12px; padding-top: 12px; line-height: 1.6; overflow-wrap: anywhere; }
 [role=alert] { color: light-dark(#922020, #ffaaaa); }
+.incomplete { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; cursor: pointer; }
+.incomplete input { flex: none; width: 18px; height: 18px; accent-color: var(--acrho-accent); }
+.warning { color: light-dark(#924600, #ffc278); }
+.anomaly { color: light-dark(#a51d27, #ffaaaa); }

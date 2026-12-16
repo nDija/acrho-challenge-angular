@@ -151,12 +151,29 @@ it('only offers analysis for saved verified rules and filters the findings', asy
     year: 2026, version: 4, runners: 10, results: 12, findings: [
       { runnerId: 7, firstName: 'Alex', lastName: 'Test', reason: 'CATEGORY_MISMATCH',
         expected: 'V1', categories: { V4: 2 }, affected: 2 },
-      { runnerId: 9, firstName: 'Luc', lastName: 'Martin', reason: 'MISSING_YEAR', categories: { SE: 1 }, affected: 1 },
+      { runnerId: 9, firstName: 'Luc', lastName: 'Martin', reason: 'MISSING_YEAR', jsonResults: 1, affected: 1, categories: { SE: 1 } },
     ],
   });
   fixture.detectChanges();
+  expect(panel.querySelectorAll('article')).toHaveLength(1);
+  expect(panel.textContent).not.toContain('Luc Martin');
+  const checkbox = panel.querySelector<HTMLInputElement>('input[type=checkbox]')!;
+  expect(checkbox.checked).toBe(false);
+  checkbox.click();
+  fixture.detectChanges();
   expect(panel.querySelectorAll('article')).toHaveLength(2);
-  const search = panel.querySelector('input')!;
+  expect(panel.textContent).toContain('Import JSON');
+  const type = panel.querySelector('select')!;
+  type.value = 'MISSING_YEAR';
+  type.dispatchEvent(new Event('change'));
+  fixture.detectChanges();
+  expect(panel.querySelectorAll('article')).toHaveLength(1);
+  expect(panel.textContent).toContain('Luc Martin');
+  checkbox.click();
+  fixture.detectChanges();
+  expect(type.value).toBe('');
+  expect(panel.textContent).not.toContain('Luc Martin');
+  const search = panel.querySelector<HTMLInputElement>('input[type=search]')!;
   search.value = 'test alex';
   search.dispatchEvent(new Event('input'));
   fixture.detectChanges();

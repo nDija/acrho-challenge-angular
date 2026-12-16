@@ -22,6 +22,9 @@ export class SeasonAnomalies implements OnChanges {
   readonly error = signal('');
   readonly search = signal('');
   readonly reason = signal('');
+  readonly showIncomplete = signal(false);
+  readonly incompleteCount = computed(() =>
+    this.report()?.findings.filter(f => f.reason === 'MISSING_YEAR').length ?? 0);
   readonly visible = signal(20);
   readonly labels = {
     CATEGORY_MISMATCH: 'Catégorie incohérente',
@@ -31,12 +34,21 @@ export class SeasonAnomalies implements OnChanges {
   };
   readonly filtered = computed(() => {
     const query = this.search().trim().toLowerCase();
-    return this.report()?.findings.filter(f => (!this.reason() || f.reason === this.reason())
+    return this.report()?.findings.filter(f =>
+      (this.showIncomplete() || f.reason !== 'MISSING_YEAR')
+      && (!this.reason() || f.reason === this.reason())
       && [`${f.firstName} ${f.lastName}`, `${f.lastName} ${f.firstName}`, String(f.runnerId)]
         .some(value => value.toLowerCase().includes(query))) ?? [];
   });
 
+  toggleIncomplete(show: boolean) {
+    this.showIncomplete.set(show);
+    if (!show && this.reason() === 'MISSING_YEAR') this.reason.set('');
+    this.visible.set(20);
+  }
+
   ngOnChanges() {
+    this.showIncomplete.set(false);
     this.report.set(null);
     this.search.set('');
     this.reason.set('');

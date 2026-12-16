@@ -41,6 +41,7 @@ export interface SeasonFinding {
   expected: string | null;
   reason: 'CATEGORY_MISMATCH' | 'MISSING_YEAR' | 'INVALID_YEAR' | 'NO_BAND';
   affected: number;
+  jsonResults: number;
 }
 
 export interface SeasonAnalysis {
