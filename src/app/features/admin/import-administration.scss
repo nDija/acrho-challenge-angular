@@ -11,8 +11,11 @@ select, .club-correction input { width: 100%; }
 .reviewed-filter input { min-height: auto; margin: 0; accent-color: var(--acrho-accent); }
 .import-error { color: light-dark(#842929, #ffadad); }
 .issue-summary { display: grid; justify-items: start; gap: 6px; }
-.issue-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 8px; }
-.club-correction { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-block: 8px; }
+.import-issue { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.import-issue .issue-summary, .club-correction { flex: 0 0 100%; min-width: 0; }
+.issue-actions { display: contents; }
+.issue-actions output { order: 1; }
+.club-correction { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
 .club-correction label { flex: 1 1 180px; max-width: 280px; }
 .club-correction input { box-sizing: border-box; }
 .club-correction small { flex-basis: 100%; }
