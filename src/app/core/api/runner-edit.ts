@@ -15,7 +15,7 @@ export interface EditableRunner {
   revision: string;
   identity: Identity;
   seasons: Registration[];
-  results: { id: number; year: number; race: string; distance: number; category: string | null }[];
+  results: { id: number; year: number; race: string; distance: number; category: string | null; club: string | null }[];
   bands: { code: string; gender: string; minAge: number; maxAge: number | null }[];
 }
 
@@ -24,4 +24,5 @@ export interface RunnerEdit {
   identity: Identity;
   season: Registration | null;
   corrections: number[];
+  raceClubs: { resultId: number; club: string | null }[];
 }

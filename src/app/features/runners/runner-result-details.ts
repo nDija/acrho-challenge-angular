@@ -1,11 +1,12 @@
 import { Component, input } from '@angular/core';
 import type { RunnerResult } from '../../core/api/acrho-api.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { ClubNamePipe } from '../../shared/club-name.pipe';
 import { ScrollableResults } from '../../shared/scrollable-results';
 
 @Component({
   selector: 'app-runner-result-details',
-  imports: [ScrollableResults, TranslatePipe],
+  imports: [ScrollableResults, TranslatePipe, ClubNamePipe],
   templateUrl: './runner-result-details.html',
   styleUrl: './runner-result-details.scss',
 })

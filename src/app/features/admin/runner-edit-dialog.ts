@@ -29,6 +29,8 @@ export class RunnerEditDialog {
   readonly saving = signal(false);
   readonly currentYear = new Date().getFullYear();
   readonly selected = new Set<number>();
+  readonly raceClubs = new Map<number, string>();
+  races: EditableRunner['results'] = [];
   season: Registration | null = null;
 
   constructor() {
@@ -45,7 +47,14 @@ export class RunnerEditDialog {
     const seasons = this.profile()?.seasons ?? [];
     const season = seasons.find(s => s.year === year) ?? seasons[0];
     this.season = season ? { ...season } : null;
+    this.races = this.profile()?.results.filter(r => r.year === season?.year) ?? [];
+    this.raceClubs.clear();
     this.selected.clear();
+  }
+
+  changeClub(result: EditableRunner['results'][number], value: string) {
+    if (value.trim() === (result.club ?? '')) this.raceClubs.delete(result.id);
+    else this.raceClubs.set(result.id, value);
   }
 
   get seasonChanged() {
@@ -75,6 +84,7 @@ export class RunnerEditDialog {
     this.api.updateRunner(this.data.id, {
       revision: profile.revision, identity: profile.identity, season: this.season,
       corrections: this.differences.filter(r => this.selected.has(r.id)).map(r => r.id),
+      raceClubs: Array.from(this.raceClubs, ([resultId, name]) => ({ resultId, club: name.trim() || null })),
     }).subscribe({
       next: () => this.ref.close(true),
       error: err => {

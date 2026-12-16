@@ -24,6 +24,20 @@ beforeEach(() => {
   ] });
 });
 
+it('sends only edited race clubs and keeps the season registration', async () => {
+  const fixture = TestBed.createComponent(RunnerEditDialog);
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const fields = fixture.nativeElement.querySelectorAll('.club-row input');
+  expect(fields.length).toBe(2);
+  fields[0].value = 'AS Velaines';
+  fields[0].dispatchEvent(new Event('input'));
+  fixture.componentInstance.save();
+  expect(updateRunner).toHaveBeenCalledWith(8, expect.objectContaining({
+    season: expect.objectContaining({ club: null }), raceClubs: [{ resultId: 2, club: 'AS Velaines' }],
+  }));
+});
+
 it.each([true, false])('only submits explicitly selected categories (%s)', async checked => {
   const fixture = TestBed.createComponent(RunnerEditDialog);
   fixture.detectChanges();

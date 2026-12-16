@@ -3,6 +3,9 @@ export type Language = SupportedLocale | 'art-x-hvy' | 'en-x-tengwar' | 'tlh';
 
 // Columns are French, English, Dutch, German and Spanish.
 export const translations: readonly (readonly [string, string, string, string, string])[] = [
+  ['Club de la saison', 'Season club', 'Seizoensclub', 'Saisonverein', 'Club de la temporada'],
+  ['Club par course', 'Club per race', 'Club per wedstrijd', 'Verein je Lauf', 'Club por carrera'],
+  ['Ces corrections ne modifient pas le club de la saison. Laissez vide pour un indépendant.', 'These edits do not change the season club. Leave blank for an independent runner.', 'De seizoensclub blijft ongewijzigd. Laat leeg voor een onafhankelijke loper.', 'Der Saisonverein bleibt unverändert. Für Vereinslose leer lassen.', 'El club de la temporada no cambia. Dejar vacío para un corredor independiente.'],
   ['Fiche enregistrée', 'Profile saved', 'Profiel opgeslagen', 'Profil gespeichert', 'Perfil guardado'],
   ['Nom importé', 'Imported name', 'Geïmporteerde naam', 'Importierter Name', 'Nombre importado'],
   ['Modifier la fiche', 'Edit profile', 'Profiel bewerken', 'Profil bearbeiten', 'Editar perfil'],

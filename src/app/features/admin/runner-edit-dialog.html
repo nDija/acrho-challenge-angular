@@ -26,13 +26,26 @@
           <div class="fields">
             <label>{{ 'Saison' | t }}
               <select name="season" [ngModel]="s.year" (ngModelChange)="selectYear($event)"
-                      [disabled]="seasonChanged || selected.size > 0">
+                      [disabled]="seasonChanged || selected.size > 0 || raceClubs.size > 0">
                 @for (year of p.seasons; track year.year) { <option [ngValue]="year.year">{{ year.year }}</option> }
               </select>
             </label>
             <label>{{ 'Dossard' | t }}<input type="number" name="bib" min="1" max="2147483647" [(ngModel)]="s.bib"></label>
-            <label class="wide">{{ 'Club' | t }}<input name="club" maxlength="150" [(ngModel)]="s.club"></label>
+            <label class="wide">{{ 'Club de la saison' | t }}<input name="club" maxlength="150" [(ngModel)]="s.club"></label>
           </div>
+          @if (races.length) {
+            <details>
+              <summary>{{ 'Club par course' | t }} ({{ races.length }})</summary>
+              <p>{{ 'Ces corrections ne modifient pas le club de la saison. Laissez vide pour un indépendant.' | t }}</p>
+              @for (race of races; track race.id) {
+                <label class="race club-row">
+                  <span>{{ race.race }} · {{ race.distance }} m</span>
+                  <input [name]="'club-' + race.id" maxlength="150" [placeholder]="'Indépendant' | t"
+                         [ngModel]="raceClubs.get(race.id) ?? race.club" (ngModelChange)="changeClub(race, $event)">
+                </label>
+              }
+            </details>
+          }
           <p>{{ 'Catégorie calculée' | t }} · <strong>{{ category ?? '—' }}</strong></p>
           @if (differences.length) {
             <p>{{ 'Seuls les résultats cochés seront corrigés. Le classement peut changer.' | t }}</p>
@@ -55,7 +68,7 @@
   <mat-dialog-actions align="end">
     <button mat-button type="button" mat-dialog-close [disabled]="saving()">{{ 'Annuler' | t }}</button>
     <button mat-flat-button type="submit" [disabled]="!profile() || !form.valid || saving()">
-      {{ 'Enregistrer' | t }} @if (selected.size) { ({{ selected.size }}) }
+      {{ 'Enregistrer' | t }} @if (selected.size + raceClubs.size) { ({{ selected.size + raceClubs.size }}) }
     </button>
   </mat-dialog-actions>
 </form>

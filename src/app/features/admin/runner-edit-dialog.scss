@@ -6,7 +6,11 @@ legend { font-size: 1.05rem; font-weight: 700; color: var(--acrho-heading); marg
 .fields input, select { width: 100%; min-width: 0; box-sizing: border-box; }
 .wide { grid-column: 1 / -1; }
 .race { display: flex; align-items: center; gap: 10px; padding-block: 9px; border-top: 1px solid #8884; cursor: pointer; }
-.race input { width: 18px; height: 18px; min-height: 0; flex: none; accent-color: var(--acrho-accent); }
+.race input[type=checkbox] { width: 18px; height: 18px; min-height: 0; flex: none; accent-color: var(--acrho-accent); }
+summary { color: var(--acrho-heading); cursor: pointer; font-weight: 600; padding-block: 14px; }
+.club-row { flex-wrap: wrap; }
+.club-row span { flex: 1 1 230px; overflow-wrap: anywhere; }
+.club-row input { flex: 1 1 190px; box-sizing: border-box; }
 .race strong { margin-left: auto; white-space: nowrap; }
 [role=alert] { color: light-dark(#922020, #ffaaaa); }
 @media (max-width: 480px) { .fields { grid-template-columns: minmax(0, 1fr); } }
