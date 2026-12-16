@@ -1,5 +1,7 @@
 # Administration du calendrier
 
+Après publication JSON, le backend envoie un récapitulatif aux administrateurs si la messagerie est active. Pour rectifier une affiliation ou une catégorie, suivre le [guide des fiches coureurs](ADMIN-COUREURS.md).
+
 ## Préparer une petite distance
 
 Dans **Administration → Calendrier**, ouvrez la course et vérifiez la distance et le statut challenge du parcours. Créez le parcours s’il manque. Pour la Berlière 2026, sélectionnez le **3,8 km hors challenge** pour les 66 arrivants sur 70 inscrits. Les points du fichier ne compteront pas dans le classement de saison.

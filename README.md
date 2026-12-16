@@ -8,7 +8,11 @@ Interface web Angular autonome pour consulter les saisons ACRHO, leur calendrier
 
 Les contributeurs ayant accès au [dépôt privé du backend](https://github.com/nDija/acrho-challenge#illustrated-guide-to-acrhorun) y trouveront le guide fonctionnel et technique en PDF et Word, ainsi que le schéma PostgreSQL. Les pages 2 à 4 présentent le suivi d’une saison, la publication des résultats et le fonctionnement de l’interface Angular.
 
-## Administration du calendrier en v1.4.0
+## Administration des coureurs depuis la v1.4.2
+
+Le [guide de correction](docs/ADMIN-COUREURS.md) explique comment traiter une erreur d’import, corriger une catégorie publiée et conserver le club de chaque course. Utiliser le backend v1.4.2 avec les migrations V45 et V46.
+
+## Administration du calendrier depuis la v1.4.0
 
 Le [guide du calendrier](docs/ADMIN-CALENDRIER.md) explique comment importer des résultats JSON, vérifier les fiches proposées, reprendre un brouillon et supprimer un parcours inutilisé. Ces opérations nécessitent le backend v1.4.0 et un compte administrateur.
 
@@ -93,6 +97,8 @@ Le déploiement statique fonctionne seul. Pour activer le SSR, déployer d’abo
 4. Depuis la racine du dépôt dans PowerShell, exécuter `./deploy/install.ps1`. Le script utilise SSH et SCP vers `dijax@192.168.0.100`, installe le service, déploie immédiatement et active le minuteur. Répéter cette étape si les scripts du Pi changent.
 
 ### Exploitation
+
+Le script de mise à jour vérifie le SSR et tente de restaurer la livraison précédente en cas d’échec. Pour activer les alertes ntfy des deux services, lancer `deploy/ntfy/install.ps1` depuis le dépôt backend avec les deux dépôts côte à côte. Un changement d’image seul ne met pas à jour les scripts du Pi.
 
 - Journal en direct sur le Pi via `journalctl -u acrho-front.service -n 30 -f`. Chaque vérification réussie affiche la version, le commit et l’identifiant de l’image, même si le front est déjà à jour. Relancer `./deploy/install.ps1` pour mettre à jour le script installé. Les anciennes images sans métadonnées affichent « version inconnue ».
 - Mise à jour immédiate via `sudo systemctl start acrho-front.service`.
