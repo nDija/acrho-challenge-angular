@@ -16,20 +16,22 @@ Le [guide de correction](docs/ADMIN-COUREURS.md) explique comment traiter une er
 
 Le [guide du calendrier](docs/ADMIN-CALENDRIER.md) explique comment importer des résultats JSON, vérifier les fiches proposées, reprendre un brouillon et supprimer un parcours inutilisé. Ces opérations nécessitent le backend v1.4.0 et un compte administrateur.
 
-## Rendu public depuis la v1.3.0
+## Rendu public et pagination en v1.4.3
 
 | URL | Contenu du HTML initial |
 |---|---|
 | `/` ou `/calendrier/2026` | Calendrier et liens vers les résultats publiés |
 | `/classements/2026` | Première page du classement général |
 | `/classements/2026/v1` | Classement de la catégorie de code V1 |
-| `/resultats/2026/12-la-foulee` | Exemple de course avec identifiant, nom et première page du premier parcours |
+| `/classements/2026/v1?page=2` | Deuxième page de la catégorie V1 |
+| `/resultats/2026/828-le-jogging-de-la-berliere` | Parcours Challenge par défaut ou premier parcours disponible |
+| `/resultats/2026/828-le-jogging-de-la-berliere/3800m?page=4` | Quatrième page de la petite distance |
 
 Les exemples supposent que les données correspondantes existent. Les anciens liens `/?course=ID`,
 les fiches coureurs, les statistiques et l’administration restent gérés dans le navigateur.
-Le serveur produit aussi `/sitemap.xml`. Caddy sert `/robots.txt` et les fichiers statiques.
+Le serveur produit aussi `/sitemap.xml`. Caddy sert `/robots.txt`, `/BingSiteAuth.xml` et les autres fichiers statiques.
 
-Angular hydrate les pages publiques en réutilisant le HTML du serveur. Le classement reçoit 20 coureurs au départ. Chaque changement de page, de catégorie ou de mode de classement demande au backend une tranche du classement en cache. Les résultats des courses conservent leur propre pagination par API.
+Angular hydrate le HTML avec les données de la page demandée. Les liens numérotés affichent jusqu’à 20 lignes par page. La première page conserve son adresse sans paramètre. Les tailles de 50 et 100 lignes, les recherches et les classements provisoires restent des options interactives. Le backend continue à servir les classements depuis son cache.
 
 Le serveur de développement Angular utilise le rendu client. Pour vérifier le HTML sans
 JavaScript avec Node 24, exécuter `npm run build` puis `node --test deploy/ssr.test.mjs`.
@@ -113,6 +115,7 @@ Angular Material et Angular CDK sont installés. Le thème Material `azure-blue`
 
 - `GET /api/v1/standings/page?year=2026&page=0&size=20`
 - `GET /api/v1/standings/revision` pour le cache SSR
+- `GET /api/v1/seasons/result-routes` pour générer les URL du sitemap dès la v1.4.3
 
 - `GET /api/v1/seasons`
 - `GET /api/v1/seasons/year/{year}/races`

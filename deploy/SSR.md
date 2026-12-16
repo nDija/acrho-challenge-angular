@@ -1,20 +1,19 @@
 # Rendu public Angular
 
-Le backend doit exposer les routes GET /api/v1/standings/page et /api/v1/standings/revision.
+Le backend v1.4.3 doit exposer `GET /api/v1/standings/page`, `GET /api/v1/standings/revision` et `GET /api/v1/seasons/result-routes`.
 Déployer d’abord le backend qui fournit `totalDistanceM` sur les courses publiées de `GET /api/v1/seasons/year/{year}/races`.
 Si l’aperçu SSR tournait déjà avec une ancienne API, redémarrer le service `ssr` après la mise à jour pour vider son cache en mémoire.
 Le serveur utilise uniquement les données publiques, sans transférer les cookies au backend.
-Il rend la première page et le premier parcours des résultats. Les interactions, les pages suivantes,
-les fiches coureurs et les vues privées restent dans le navigateur. Les anciens liens /?course=ID
-utilisent toujours la vue cliente.
+Il rend le parcours et la page demandés dans l’URL. Les fiches coureurs et les vues privées restent dans le navigateur après connexion. Les anciens liens `/?course=ID` utilisent toujours la vue cliente.
 
 Angular hydrate les pages rendues par le serveur. Le classement utilise `@defer` avec `hydrate on immediate`. Le transfert HTTP automatique est désactivé pour conserver uniquement les données publiques sélectionnées. Préserver les commentaires HTML et le script `ng-state` lors du passage par le proxy. Les pages sans rendu serveur démarrent en mode client.
 
 ## Vérifier le classement après déploiement
 
 1. Ouvrir `/classements/2026` pour une saison disponible. Dans le HTML, le script `ng-state` contient la première page, soit au maximum 20 entrées, et le nombre total de coureurs.
-2. Filtrer le réseau sur `standings/page`. L’hydratation réutilise la première page sans la télécharger à nouveau. Les commandes de pagination deviennent interactives à leur apparition à l’écran.
-3. Passer à la page suivante. Vérifier `page=1&size=20`. Changer de catégorie ou inclure les provisoires ramène à la page zéro. Le serveur applique les filtres et attribue les rangs avant de découper la page.
+2. Filtrer le réseau sur `standings/page`. L’hydratation réutilise la page demandée sans la télécharger à nouveau. Les liens numérotés sont présents dans le HTML. Les commandes Material deviennent interactives à leur apparition à l’écran.
+3. Utiliser la flèche suivante de Material et vérifier la requête API `page=1&size=20`. Changer de catégorie ou inclure les provisoires ramène à la première page.
+4. Ouvrir directement `/classements/2026?page=2`. Vérifier dans le code source que `ng-state` contient la requête avec `page=1` et que la balise canonique conserve `?page=2`.
 
 ### Préchargement Wikimedia
 
@@ -88,7 +87,13 @@ Le parcours Challenge (à défaut, le premier parcours) conserve l’URL histori
 
 Livrer le backend en premier. Le sitemap utilise `GET /api/v1/seasons/result-routes` pour énumérer les pages de résultats sans requête par course. Les classements restent accessibles depuis leurs pages générales et par catégorie via les liens HTML, sans calculer toutes les saisons à chaque génération du sitemap. Avec le backend v1.4.2, seules les URL de départ restent dans le sitemap. Le cache du sitemap dure une heure hors invalidation.
 
-Pour Bing Webmaster Tools, vérifier que `/BingSiteAuth.xml` renvoie le fichier XML statique du dossier `public` après déploiement. Conserver ce fichier pour les vérifications ultérieures.
+### Vérifier la publication sur les moteurs de recherche
+
+1. Contrôler que [le sitemap](https://acrho.run/sitemap.xml) contient une deuxième page pour un parcours de plus de 20 résultats. L’adresse déjà soumise à Google Search Console reste valide.
+2. Sur une petite distance, vérifier le lien vers la dernière page, son titre, sa balise canonique et le lien précédent. La page suivante au-delà du dernier résultat doit répondre HTTP 404. La forme `?page=1` redirige en HTTP 301 vers l’adresse sans paramètre.
+3. Vérifier que [BingSiteAuth.xml](https://acrho.run/BingSiteAuth.xml) renvoie bien le XML du dossier `public`. Valider ensuite le domaine dans Bing Webmaster Tools et conserver le fichier pour les vérifications ultérieures.
+
+## Maintenance
 
 Les résultats ne déclarent plus de `SportsEvent`. Les courses à venir restent dans le calendrier sans page individuelle. Après déploiement, vérifier une page de résultats avec le test de l’URL active dans Search Console, puis suivre le rapport Événements après réexploration.
 
