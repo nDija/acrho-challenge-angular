@@ -19,6 +19,8 @@ a { color: var(--acrho-accent); }
 .photo-source-rules li + li { margin-top: 4px; }
 .photo-source-rules a { display: block; width: fit-content; }
 
+:host(.centered) .current-photo { margin-inline: auto; }
+:host(.centered) > button { display: flex; margin-inline: auto; }
 .current-photo { position: relative; max-width: 420px; margin: 0 0 12px; }
 .current-photo .photo-thumbnail-image { display: block; width: 100%; max-height: 240px; object-fit: cover; border-radius: 8px; }
 .current-photo app-race-photo-credit { position: absolute; inset: 8px 8px auto auto; }

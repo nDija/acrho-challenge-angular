@@ -81,15 +81,15 @@
   }
 
   @if (draft(); as entry) {
-    <form class="race calendar-form" #form="ngForm" (ngSubmit)="save(entry)">
-      <label>{{ 'Nom de la course' | t }}
+    <form class="race calendar-form race-details" #form="ngForm" (ngSubmit)="save(entry)">
+      <label class="race-name">{{ 'Nom de la course' | t }}
         <input name="name" [(ngModel)]="entry.name" required maxlength="200" [disabled]="saving()" />
       </label>
-      <label>{{ 'Date' | t }}
+      <label class="race-date">{{ 'Date' | t }}
         <input type="date" name="raceDate" [(ngModel)]="entry.raceDate" required
                [min]="selectedYear() + '-01-01'" [max]="selectedYear() + '-12-31'" [disabled]="saving()" />
       </label>
-      <label>{{ 'Lieu' | t }}
+      <label class="race-city">{{ 'Lieu' | t }}
         <input name="city" [(ngModel)]="entry.city" maxlength="100" [disabled]="saving()" />
       </label>
       <label class="calendar-notes">{{ 'Informations complémentaires' | t }}
@@ -125,7 +125,7 @@
   @if (selectedRace(); as selected) {
     <section class="calendar-photo race" aria-labelledby="calendar-photo-title">
       <h2 id="calendar-photo-title">{{ 'Photo de la course' | t }}</h2>
-      <app-admin-race-photo [race]="selected" [disabled]="savingCalendar()" [showCurrent]="true"
+      <app-admin-race-photo class="centered" [race]="selected" [disabled]="savingCalendar()" [showCurrent]="true"
                             idPrefix="calendar-photo" (photoSaved)="refreshPublicCalendar()" />
     </section>
   }
