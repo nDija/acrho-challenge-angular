@@ -46,6 +46,19 @@ describe('ImportAdministration', () => {
     return fixture;
   }
 
+  it('separates the issue type, runner and description without splitting other colons', () => {
+    api.importReports.mockReturnValue(of([{ ...report, issues: [
+      { ...issue, message: 'Alex Martin (legacy id 42): Club : à vérifier' },
+      { ...issue, id: 12, message: 'Course : donnée absente' },
+    ] }]));
+    const fixture = createComponent();
+    fixture.detectChanges();
+    const summaries = fixture.nativeElement.querySelectorAll('.issue-summary');
+    const lines = (element: Element) => Array.from(element.children, child => child.textContent?.trim());
+    expect(lines(summaries[0])).toEqual(['CLUB_TRUNCATED', 'Alex Martin (legacy id 42)', 'Club : à vérifier']);
+    expect(lines(summaries[1])).toEqual(['CLUB_TRUNCATED', 'Course : donnée absente']);
+  });
+
   it.each(['KEEP_BIB', 'MODIFY_BIB'] as const)('shows both bibs and submits %s only on click', action => {
     api.importReports.mockReturnValue(of([{ ...report, issues: [
       { ...issue, code: 'BIB_MISMATCH', originalBib: 123, proposedBib: 457 },

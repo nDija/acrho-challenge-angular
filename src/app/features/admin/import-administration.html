@@ -67,7 +67,13 @@
                 </p>
                 @if (card.issue; as issue) {
                   <div class="import-issue">
-                    <span class="category-pill import-error-badge" [class.club-change-badge]="issue.code === 'CLUB_CHANGED'">{{ issue.code }}</span> {{ issue.message }}
+                    <div class="issue-summary">
+                      <span class="category-pill import-error-badge" [class.club-change-badge]="issue.code === 'CLUB_CHANGED'">{{ issue.code }}</span>
+                      @if (issue.runner) {
+                        <strong>{{ issue.runner }}</strong>
+                      }
+                      <span>{{ issue.message }}</span>
+                    </div>
                     @if (issue.reviewed) {
                       <span class="category-pill import-reviewed-badge">{{ 'Traitée' | t }}</span>
                     } @else if (issue.code === 'CLUB_TRUNCATED' && issue.canCorrectClub) {
@@ -142,9 +148,9 @@
                     }
                   </div>
                 } @else {
-                  <p class="import-error">
+                  <p class="import-error issue-summary">
                     <span class="category-pill import-error-badge">{{ 'Échec de l’import' | t }}</span>
-                    @if (report.error) { · {{ report.error }} }
+                    @if (report.error) { <span>{{ report.error }}</span> }
                   </p>
                 }
               </li>

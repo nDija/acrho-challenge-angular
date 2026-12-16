@@ -79,14 +79,20 @@ export class ImportAdministration {
     const showReviewed = this.showReviewed();
     if (state.status !== 'ready') return [];
 
-    const errorsByRace = new Map<number, { report: ImportReport; issue: ImportReport['issues'][number] | null }[]>();
+    type DisplayIssue = ImportReport['issues'][number] & { runner: string | null };
+    const errorsByRace = new Map<number, { report: ImportReport; issue: DisplayIssue | null }[]>();
     for (const report of state.data) {
       if (selectedRace !== null && report.legacyRunId !== selectedRace) continue;
       const errors = errorsByRace.get(report.legacyRunId) ?? [];
       if (report.status === 'FAILED' || report.error) errors.push({ report, issue: null });
       for (const issue of report.issues) {
         const isReviewed = issue.reviewed || reviewed.has(issue.id);
-        if (showReviewed || !isReviewed) errors.push({ report, issue: { ...issue, reviewed: isReviewed } });
+        if (!showReviewed && isReviewed) continue;
+        const prefix = /^(.+? \(legacy id \d+\)|legacy id \d+):\s*/i.exec(issue.message);
+        errors.push({ report, issue: {
+          ...issue, reviewed: isReviewed, runner: prefix?.[1] ?? null,
+          message: prefix ? issue.message.slice(prefix[0].length) : issue.message,
+        } });
       }
       if (errors.length) errorsByRace.set(report.legacyRunId, errors);
     }

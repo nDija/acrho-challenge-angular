@@ -10,6 +10,7 @@ select, .club-correction input { width: 100%; }
 .reviewed-filter { display: flex; align-items: center; gap: 8px; grid-column: 1 / -1; }
 .reviewed-filter input { min-height: auto; margin: 0; accent-color: var(--acrho-accent); }
 .import-error { color: light-dark(#842929, #ffadad); }
+.issue-summary { display: grid; justify-items: start; gap: 6px; }
 .issue-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 8px; }
 .club-correction { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-block: 8px; }
 .club-correction label { flex: 1 1 180px; max-width: 280px; }
