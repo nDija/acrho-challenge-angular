@@ -1,6 +1,8 @@
 # Rendu public Angular
 
-Le backend v1.4.3 doit exposer `GET /api/v1/standings/page`, `GET /api/v1/standings/revision` et `GET /api/v1/seasons/result-routes`.
+Pour la v1.4.4, déployer d’abord le backend v1.4.4 et vérifier la migration Flyway V48. Après le déploiement du front, vérifier `/confidentialite.html` dans les quatre langues, puis [le règlement par saison](../docs/ADMIN-REGLEMENT.md) avec un compte administrateur. La vérification d’une saison est propre à chaque environnement. Le sitemap et les routes SSR ne changent pas.
+
+Le backend doit exposer `GET /api/v1/standings/page`, `GET /api/v1/standings/revision` et `GET /api/v1/seasons/result-routes`.
 Déployer d’abord le backend qui fournit `totalDistanceM` sur les courses publiées de `GET /api/v1/seasons/year/{year}/races`.
 Si l’aperçu SSR tournait déjà avec une ancienne API, redémarrer le service `ssr` après la mise à jour pour vider son cache en mémoire.
 Le serveur utilise uniquement les données publiques, sans transférer les cookies au backend.
