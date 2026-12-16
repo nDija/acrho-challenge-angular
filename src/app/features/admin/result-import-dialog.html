@@ -85,8 +85,10 @@
     <input type="file" accept=".json,application/json" #file [disabled]="busy()" aria-label="JSON"
            (change)="upload(file.files?.[0]); file.value = ''" />
     <hr />
-    <label>{{ 'Brouillon' | t }} # <input type="number" min="1" [(ngModel)]="draftId" /></label>
-    <button mat-button [disabled]="busy() || !draftId" (click)="resume(draftId)">{{ 'Reprendre' | t }}</button>
+    <div class="draft">
+      <label>{{ 'Brouillon' | t }} # <input type="number" min="1" [(ngModel)]="draftId" /></label>
+      <button mat-button [disabled]="busy() || !draftId" (click)="resume(draftId)">{{ 'Reprendre' | t }}</button>
+    </div>
   }
 </mat-dialog-content>
 <mat-dialog-actions>

@@ -598,7 +598,7 @@ html:is([data-acrho-language='art-x-hvy'], [data-acrho-language='en-x-tengwar'],
   ));
 }
 
-app-administration {
+app-administration, .admin-dialog {
   color: var(--acrho-text);
   --admin-button-blue: #1d4ed8;
   --admin-button-blue-ink: light-dark(#1d4ed8, #93c5fd);
@@ -618,7 +618,7 @@ app-administration {
   --mat-tab-active-hover-label-text-color: var(--acrho-heading);
   --mat-tab-inactive-label-text-color: var(--acrho-muted);
 
-  :is(select, input, textarea) {
+  :is(select, input:not([type='checkbox'], [type='radio']), textarea) {
     min-width: 0;
     min-height: 44px;
     padding: 8px 12px;

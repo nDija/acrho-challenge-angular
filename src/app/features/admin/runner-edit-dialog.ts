@@ -10,7 +10,7 @@ interface EditorData { id: number; year?: number; source?: string | null }
 
 export function editProfile(injector: Injector, data: EditorData) {
   return injector.get(MatDialog).open<RunnerEditDialog, EditorData, boolean>(RunnerEditDialog, {
-    width: '680px', maxWidth: '96vw', data,
+    panelClass: 'admin-dialog', width: '680px', maxWidth: '96vw', data,
   }).afterClosed();
 }
 
