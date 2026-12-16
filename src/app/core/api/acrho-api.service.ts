@@ -1,3 +1,4 @@
+import type { EditableRunner, RunnerEdit } from './runner-edit';
 import type { ImportChoice, ImportPreview, ImportPublished } from './result-import';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
@@ -80,7 +81,7 @@ export interface ImportReport {
   runDate: string | null;
   status: 'IMPORTED' | 'FAILED';
   error: string | null;
-  issues: { id: number; code: string; message: string; reviewed: boolean; canModifyGender: boolean;
+  issues: { id: number; runnerId?: number | null; code: string; message: string; reviewed: boolean; canModifyGender: boolean;
     proposedCategory: string | null; canCorrectClub: boolean; originalBib: number | null; proposedBib: number | null }[];
 }
 
@@ -366,6 +367,12 @@ export class AcrhoApi {
     if (category) params = params.set('category', category);
     if (gender) params = params.set('gender', gender);
     return this.http.get<Page<Result>>(this.apiUrl(`/api/v1/routes/${routeId}/results`), { params });
+  }
+  editableRunner(id: number) {
+    return this.http.get<EditableRunner>(this.apiUrl(`/api/v1/admin/runners/${id}`));
+  }
+  updateRunner(id: number, edit: RunnerEdit) {
+    return this.http.put<void>(this.apiUrl(`/api/v1/admin/runners/${id}`), edit);
   }
   runner(id: number) { return this.http.get<Runner>(this.apiUrl(`/api/v1/runners/${id}`)); }
   runnerStanding(id: number, year?: number) {

@@ -186,6 +186,11 @@
         @if (me) {
         @if (profile.runner; as runner) {
           <button class="back-link" type="button" (click)="profile.close()"><mat-icon>arrow_back</mat-icon> {{ "Retour aux coureurs" | t }}</button>
+          @if (me?.role === 'ADMIN' && runner.gender) {
+            <button type="button" class="back-link" (click)="editRunner(runner)">
+              <mat-icon>edit</mat-icon> {{ 'Modifier la fiche' | t }}
+            </button>
+          }
           <div class="page-heading">
             <div class="runner-profile-heading runner-profile-banner" [attr.data-banner-color]="runner.bannerColor || 'blue'"><div class="runner-avatar runner-profile-avatar">@if (runner.pictureUrl && !failedRunnerPictures.has(runner.pictureUrl)) { <img [src]="runner.pictureUrl" alt="" referrerpolicy="no-referrer" (error)="failedRunnerPictures.add(runner.pictureUrl)"> } @else { {{runner.firstName?.[0]}}{{runner.lastName?.[0]}} }</div><div class="runner-profile-info">
               <h1>

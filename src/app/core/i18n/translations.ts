@@ -3,6 +3,14 @@ export type Language = SupportedLocale | 'art-x-hvy' | 'en-x-tengwar' | 'tlh';
 
 // Columns are French, English, Dutch, German and Spanish.
 export const translations: readonly (readonly [string, string, string, string, string])[] = [
+  ['Fiche enregistrée', 'Profile saved', 'Profiel opgeslagen', 'Profil gespeichert', 'Perfil guardado'],
+  ['Nom importé', 'Imported name', 'Geïmporteerde naam', 'Importierter Name', 'Nombre importado'],
+  ['Modifier la fiche', 'Edit profile', 'Profiel bewerken', 'Profil bearbeiten', 'Editar perfil'],
+  ['Identité · toutes les saisons', 'Identity · all seasons', 'Identiteit · alle seizoenen', 'Identität · alle Saisons', 'Identidad · todas las temporadas'],
+  ['Fiche indisponible', 'Profile unavailable', 'Profiel niet beschikbaar', 'Profil nicht verfügbar', 'Perfil no disponible'],
+  ['Enregistrement impossible', 'Could not save', 'Opslaan mislukt', 'Speichern fehlgeschlagen', 'No se pudo guardar'],
+  ['Fiche modifiée ou dossard déjà attribué', 'Profile changed or bib already assigned', 'Profiel gewijzigd of startnummer al toegewezen', 'Profil geändert oder Startnummer bereits vergeben', 'Perfil modificado o dorsal ya asignado'],
+  ['Seuls les résultats cochés seront corrigés. Le classement peut changer.', 'Only selected results will be corrected. Standings may change.', 'Alleen geselecteerde resultaten worden aangepast. Het klassement kan veranderen.', 'Nur ausgewählte Ergebnisse werden korrigiert. Die Rangliste kann sich ändern.', 'Solo se corregirán los resultados seleccionados. La clasificación puede cambiar.'],
   ['Fiche sélectionnée', 'Selected profile', 'Geselecteerd profiel', 'Ausgewähltes Profil', 'Perfil seleccionado'],
   ['Supprimer', 'Delete', 'Verwijderen', 'Löschen', 'Eliminar'],
   ['Supprimer définitivement ce parcours ?', 'Permanently delete this route?', 'Dit parcours definitief verwijderen?', 'Diese Strecke dauerhaft löschen?', '¿Eliminar este recorrido definitivamente?'],

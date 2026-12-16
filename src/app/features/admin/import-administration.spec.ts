@@ -1,3 +1,4 @@
+import { MatDialog } from '@angular/material/dialog';
 import { TestBed } from '@angular/core/testing';
 import { of, Subject, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -57,6 +58,21 @@ describe('ImportAdministration', () => {
     const lines = (element: Element) => Array.from(element.children, child => child.textContent?.trim());
     expect(lines(summaries[0])).toEqual(['CLUB_TRUNCATED', 'Alex Martin (legacy id 42)', 'Club : à vérifier']);
     expect(lines(summaries[1])).toEqual(['CLUB_TRUNCATED', 'Course : donnée absente']);
+  });
+
+  it('opens the linked profile in the report season without reviewing the issue', async () => {
+    const source = 'Lefebvre Dylan (legacy id 1041665548)';
+    api.importReports.mockReturnValue(of([{ ...report, issues: [
+      { ...issue, code: 'NAME_MISMATCH', runnerId: 73, message: source + ": stored as 'lefebure dylan'" },
+    ] }]));
+    const open = vi.fn(() => ({ afterClosed: () => of(true) }));
+    TestBed.overrideProvider(MatDialog, { useValue: { open } });
+    const fixture = createComponent();
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('.edit-runner').click();
+    await vi.waitFor(() => expect(open).toHaveBeenCalledWith(expect.anything(),
+      expect.objectContaining({ data: { id: 73, year: 2025, source } })));
+    expect(api.reviewImportIssue).not.toHaveBeenCalled();
   });
 
   it.each(['KEEP_BIB', 'MODIFY_BIB'] as const)('shows both bibs and submits %s only on click', action => {

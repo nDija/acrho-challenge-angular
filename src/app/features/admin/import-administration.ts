@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { Injector } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { catchError, map, of, startWith, switchMap, type Observable } from 'rxjs';
 import { AcrhoApi, type ImportReport } from '../../core/api/acrho-api.service';
@@ -20,6 +21,15 @@ type LoadState<T> =
 })
 export class ImportAdministration {
   private readonly api = inject(AcrhoApi);
+  private readonly injector = inject(Injector);
+  readonly editedIssue = signal<number | null>(null);
+
+  async editRunner(id: number, issueId: number, source: string | null) {
+    const { editProfile } = await import('./runner-edit-dialog');
+    editProfile(this.injector, { id, year: this.season() ?? undefined, source }).subscribe(saved => {
+      if (saved) this.editedIssue.set(issueId);
+    });
+  }
   readonly i18n = inject(LanguageService);
   private readonly selectedSeason = signal<number | null>(null);
   readonly selectedRace = signal<number | null>(null);

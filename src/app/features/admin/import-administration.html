@@ -74,6 +74,17 @@
                       }
                       <span>{{ issue.message }}</span>
                     </div>
+                    @if (issue.runnerId; as runnerId) {
+                      <div class="issue-actions">
+                        <button mat-stroked-button type="button" class="edit-runner" [disabled]="reviewing()"
+                                (click)="editRunner(runnerId, issue.id, issue.runner)">{{ 'Modifier la fiche' | t }}</button>
+                        @if (editedIssue() === issue.id) { <output>{{ 'Fiche enregistrée' | t }}</output> }
+                        @if (!issue.reviewed && issue.code === 'NAME_MISMATCH') {
+                          <button mat-flat-button type="button" [disabled]="reviewing()"
+                                  (click)="reviewIssue(issue.id, 'REVIEW')">{{ 'Marquer comme traité' | t }}</button>
+                        }
+                      </div>
+                    }
                     @if (issue.reviewed) {
                       <span class="category-pill import-reviewed-badge">{{ 'Traitée' | t }}</span>
                     } @else if (issue.code === 'CLUB_TRUNCATED' && issue.canCorrectClub) {

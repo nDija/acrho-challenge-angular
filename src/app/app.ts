@@ -4,7 +4,7 @@ import { RunnerProfileState } from './features/runners/runner-profile-state';
 import { RunnerSearchState } from './features/runners/runner-search-state';
 import { FavoritesState } from './features/account/favorites-state';
 import { isPlatformBrowser } from '@angular/common';
-import { PLATFORM_ID } from '@angular/core';
+import { Injector, PLATFORM_ID } from '@angular/core';
 import { calendarPath, parsePath, PUBLIC_PATH, resultPath, standingsPath } from './public-path';
 import { SiteInfo } from './shared/site-info';
 import { PlannedRaceDetails } from './features/races/planned-race-details';
@@ -238,6 +238,17 @@ export class App implements OnInit {
     const year = this.seasons.find(season => season.id === this.results.race?.seasonId)?.year ?? this.selectedYear;
     this.openRunner(result.runner, year);
   }
+  private readonly injector = inject(Injector);
+
+  async editRunner(runner: Runner) {
+    const { editProfile } = await import('./features/admin/runner-edit-dialog');
+    editProfile(this.injector, { id: runner.id, year: this.profile.year }).subscribe(saved => {
+      if (!saved) return;
+      if (this.profile.runner?.id === runner.id) this.profile.open(runner, this.profile.year);
+      if (this.runnerSearch.items.length) this.runnerSearch.search(this.runnerSearch.page);
+    });
+  }
+
   openRunner(runner: Runner, year?: number) {
     this.navigate('runners');
     this.account.bannerError = '';

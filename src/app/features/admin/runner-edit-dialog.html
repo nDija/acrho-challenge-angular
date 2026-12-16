@@ -1,0 +1,61 @@
+<h2 mat-dialog-title>{{ 'Modifier la fiche' | t }}</h2>
+<form #form="ngForm" (ngSubmit)="form.valid && save()">
+  <mat-dialog-content>
+    @if (profile(); as p) {
+      @if (data.source) { <p>{{ 'Nom importé' | t }} · <strong>{{ data.source }}</strong></p> }
+      <fieldset [disabled]="saving()">
+        <legend>{{ 'Identité · toutes les saisons' | t }}</legend>
+        <div class="fields">
+          <label>{{ 'Prénom' | t }}<input name="firstName" maxlength="100" [(ngModel)]="p.identity.firstName"></label>
+          <label>{{ 'Nom' | t }}<input name="lastName" required pattern=".*\S.*" maxlength="100" [(ngModel)]="p.identity.lastName"></label>
+          <label>{{ 'Sexe' | t }}
+            <select name="gender" [(ngModel)]="p.identity.gender" (ngModelChange)="selected.clear()">
+              <option value="M">{{ 'Homme' | t }}</option>
+              <option value="F">{{ 'Femme' | t }}</option>
+            </select>
+          </label>
+          <label>{{ 'Année de naissance' | t }}
+            <input name="birthYear" type="number" min="1900" [max]="currentYear"
+                   [(ngModel)]="p.identity.birthYear" (ngModelChange)="selected.clear()">
+          </label>
+        </div>
+      </fieldset>
+      @if (season; as s) {
+        <fieldset [disabled]="saving()">
+          <legend>{{ 'Saison' | t }}</legend>
+          <div class="fields">
+            <label>{{ 'Saison' | t }}
+              <select name="season" [ngModel]="s.year" (ngModelChange)="selectYear($event)"
+                      [disabled]="seasonChanged || selected.size > 0">
+                @for (year of p.seasons; track year.year) { <option [ngValue]="year.year">{{ year.year }}</option> }
+              </select>
+            </label>
+            <label>{{ 'Dossard' | t }}<input type="number" name="bib" min="1" max="2147483647" [(ngModel)]="s.bib"></label>
+            <label class="wide">{{ 'Club' | t }}<input name="club" maxlength="150" [(ngModel)]="s.club"></label>
+          </div>
+          <p>{{ 'Catégorie calculée' | t }} · <strong>{{ category ?? '—' }}</strong></p>
+          @if (differences.length) {
+            <p>{{ 'Seuls les résultats cochés seront corrigés. Le classement peut changer.' | t }}</p>
+            @for (result of differences; track result.id) {
+              <label class="race">
+                <input type="checkbox" #choice [checked]="selected.has(result.id)"
+                       (change)="choice.checked ? selected.add(result.id) : selected.delete(result.id)">
+                <span>{{ result.race }} · {{ result.distance }} m</span>
+                <strong>{{ result.category ?? '—' }} → {{ category }}</strong>
+              </label>
+            }
+          }
+        </fieldset>
+      }
+    } @else if (!error()) {
+      <p>{{ 'Chargement…' | t }}</p>
+    }
+    @if (error()) { <p role="alert">{{ error() | t }}</p> }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close [disabled]="saving()">{{ 'Annuler' | t }}</button>
+    <button mat-flat-button type="submit" [disabled]="!profile() || !form.valid || saving()">
+      {{ 'Enregistrer' | t }} @if (selected.size) { ({{ selected.size }}) }
+    </button>
+  </mat-dialog-actions>
+</form>
