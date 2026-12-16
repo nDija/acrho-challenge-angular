@@ -2,6 +2,7 @@
 
 | Version | Français | English | État / Status |
 |---|---|---|---|
+| v1.4.2 | [FR](RELEASE-v1.4.2.fr.md) | [EN](RELEASE-v1.4.2.en.md) | Tag local / Local tag |
 | v1.4.1 | [FR](RELEASE-v1.4.1.fr.md) | [EN](RELEASE-v1.4.1.en.md) | Tag GitHub |
 | v1.4.0 | [FR](RELEASE-v1.4.0.fr.md) | [EN](RELEASE-v1.4.0.en.md) | Tag GitHub |
 | v1.3.0 | [FR](RELEASE-v1.3.0.fr.md) | [EN](RELEASE-v1.3.0.en.md) | Tag GitHub |
