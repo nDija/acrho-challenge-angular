@@ -2,7 +2,8 @@
 
 | Version | Français | English | État / Status |
 |---|---|---|---|
-| v1.3.0 | [FR](RELEASE-v1.3.0.fr.md) | [EN](RELEASE-v1.3.0.en.md) | En préparation / Unreleased |
+| v1.4.0 | [FR](RELEASE-v1.4.0.fr.md) | [EN](RELEASE-v1.4.0.en.md) | Tag GitHub |
+| v1.3.0 | [FR](RELEASE-v1.3.0.fr.md) | [EN](RELEASE-v1.3.0.en.md) | Tag GitHub |
 | v1.2.5 | [FR](RELEASE-v1.2.5.fr.md) | [EN](RELEASE-v1.2.5.en.md) | Tag GitHub |
 | v1.2.4 | [FR](RELEASE-v1.2.4.fr.md) | [EN](RELEASE-v1.2.4.en.md) | Tag GitHub |
 | v1.2.3 | [FR](RELEASE-v1.2.3.fr.md) | [EN](RELEASE-v1.2.3.en.md) | Tag GitHub |

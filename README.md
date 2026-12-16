@@ -4,7 +4,11 @@ Interface web Angular autonome pour consulter les saisons ACRHO, leur calendrier
 
 [Notes de version en français et en anglais](docs/RELEASES.md)
 
-## Rendu public de la v1.3.0 en préparation
+## Administration du calendrier en v1.4.0
+
+Le [guide du calendrier](docs/ADMIN-CALENDRIER.md) explique comment importer des résultats JSON, vérifier les fiches proposées, reprendre un brouillon et supprimer un parcours inutilisé. Ces opérations nécessitent le backend v1.4.0 et un compte administrateur.
+
+## Rendu public depuis la v1.3.0
 
 | URL | Contenu du HTML initial |
 |---|---|

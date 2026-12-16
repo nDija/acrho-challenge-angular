@@ -1,4 +1,4 @@
-# ACRHO Challenge Angular — v1.3.0 (unreleased)
+# ACRHO Challenge Angular — v1.3.0
 
 ## Public pages and sharing
 
