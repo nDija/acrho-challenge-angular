@@ -80,7 +80,8 @@ export function publicServer({api = 'http://127.0.0.1:8080', maintenance = new U
         if (path !== canonical) return {status:301, location:canonical};
         const detail = await load('races/' + race.id);
         hints = photoHints(detail.photo);
-        if (detail.routes.length) await load('routes/' + detail.routes[0].id + '/results', '?page=0&size=20&sort=overallRank,asc');
+        const selected = detail.routes.find(route => route.challenge) ?? detail.routes[0];
+        if (selected) await load('routes/' + selected.id + '/results', '?page=0&size=20&sort=overallRank,asc');
         title = 'Résultats · ' + race.name + ' ' + year;
         description = 'Classement, temps et points de la course ' + race.name + ' du ' + race.raceDate + '.';
         schema = {...schema, '@type':'SportsEvent', name:race.name, startDate:race.raceDate, sport:'Running',

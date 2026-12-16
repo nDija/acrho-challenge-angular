@@ -107,6 +107,19 @@ describe('App', () => {
     return app;
   }
 
+  it('opens the challenge route first and keeps a manual selection when filtering', () => {
+    api.race.mockReturnValue(of({ ...race, routes: [
+      { id: 11, label: '5 km', challenge: false },
+      { ...race.routes[0], challenge: true },
+    ] }));
+    const app = start();
+    app.results.open(race.id);
+    expect(app.results.routeId).toBe(12);
+    app.results.load(11);
+    app.results.applyFilters();
+    expect(app.results.routeId).toBe(11);
+  });
+
   it('loads the calendar, separates race statuses and totals the published route distances', () => {
     const early = { ...race, id: 41, totalDistanceM: 5000, raceDate: '2025-04-12', status: 'published' };
     const planned = { ...race, id: 43, raceDate: '2099-06-01', status: 'PLANNED' };

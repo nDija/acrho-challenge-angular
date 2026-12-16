@@ -68,7 +68,8 @@ export class RaceResultsState {
           ? this.api.racePhoto(x.id).pipe(catchError(() => of(null)))
           : undefined;
         this.loading = false;
-        if (x.routes?.length) this.load(x.routes[0].id);
+        const selected = x.routes?.find(route => route.challenge) ?? x.routes?.[0];
+        if (selected) this.load(selected.id);
         this.cdr.markForCheck();
       },
       error: (e) => {

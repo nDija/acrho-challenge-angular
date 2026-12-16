@@ -24,7 +24,7 @@ test('anonymous SSR, cache, legacy links and maintenance', async t => {
     'seasons/year/2026/races':[race, {...race,id:13,status:'PLANNED',name:'Prochaine Course'}], 'races/12':{...race,
       photo:{url:'https://thumb.wikimedia.org/960.jpg',mobileUrl:'https://thumb.wikimedia.org/500.jpg',
         sourceUrl:'https://commons.wikimedia.org/wiki/File:Scene.jpg',author:'Example',license:'CC0'},
-      routes:[{id:7,label:'10 km'}]},
+      routes:[{id:6,label:'5 km',challenge:false},{id:7,label:'10 km',challenge:true}]},
     'routes/7/results':{content:[{overallRank:1,runner,time:'00:42:00'}], total:1,page:0},
     'standings/page':{year:2026,categories,page:0,size:20,total:4535,entries:[
       {entry:{...runner,runnerId:1},rank:1},{entry:{...runner,runnerId:2,firstName:'Bob',category:'V2'},rank:2}]},
