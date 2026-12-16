@@ -9,14 +9,14 @@
           <label>{{ 'Prénom' | t }}<input name="firstName" maxlength="100" [(ngModel)]="p.identity.firstName"></label>
           <label>{{ 'Nom' | t }}<input name="lastName" required pattern=".*\S.*" maxlength="100" [(ngModel)]="p.identity.lastName"></label>
           <label>{{ 'Sexe' | t }}
-            <select name="gender" [(ngModel)]="p.identity.gender" (ngModelChange)="selected.clear()">
+            <select name="gender" [(ngModel)]="p.identity.gender" (ngModelChange)="chooseScope('PROFILE')">
               <option value="M">{{ 'Homme' | t }}</option>
               <option value="F">{{ 'Femme' | t }}</option>
             </select>
           </label>
           <label>{{ 'Année de naissance' | t }}
             <input name="birthYear" type="number" min="1900" [max]="currentYear"
-                   [(ngModel)]="p.identity.birthYear" (ngModelChange)="selected.clear()">
+                   [(ngModel)]="p.identity.birthYear" (ngModelChange)="chooseScope('PROFILE')">
           </label>
         </div>
       </fieldset>
@@ -47,14 +47,41 @@
             </details>
           }
           <p>{{ 'Catégorie calculée' | t }} · <strong>{{ category ?? '—' }}</strong></p>
-          @if (differences.length) {
+        </fieldset>
+        <fieldset [disabled]="saving()">
+          <legend>{{ 'Correction des catégories' | t }}</legend>
+          <select name="scope" [attr.aria-label]="'Correction des catégories' | t"
+                  [ngModel]="scope" (ngModelChange)="chooseScope($event)">
+            <option value="PROFILE">{{ 'Fiche uniquement' | t }}</option>
+            <option value="MANUAL" [disabled]="!differences.length">{{ 'Sélection manuelle' | t }} · {{ s.year }}</option>
+            <option value="SEASON" [disabled]="!category">{{ 'Saison sélectionnée' | t }} · {{ s.year }}</option>
+            <option value="CAREER" [disabled]="!p.identity.birthYear">{{ 'Toutes les saisons' | t }}</option>
+          </select>
+          @if (scope === 'MANUAL') {
             <p>{{ 'Seuls les résultats cochés seront corrigés. Le classement peut changer.' | t }}</p>
             @for (result of differences; track result.id) {
               <label class="race">
                 <input type="checkbox" #choice [checked]="selected.has(result.id)"
-                       (change)="choice.checked ? selected.add(result.id) : selected.delete(result.id)">
+                       (change)="toggle(result.id, choice.checked)">
                 <span>{{ result.race }} · {{ result.distance }} m</span>
                 <strong>{{ result.category ?? '—' }} → {{ category }}</strong>
+              </label>
+            }
+          }
+          @if (scope !== 'PROFILE') {
+            <p aria-live="polite">{{ 'Résultats à corriger' | t }} · <strong>{{ selected.size }}</strong></p>
+            @for (row of preview; track $index) {
+              <div class="summary-row">
+                <span>{{ row.year }} @if (row.closed) { · {{ 'Clôturée' | t }} }</span>
+                <strong>{{ row.previous }} → {{ row.target }}</strong>
+                <span>× {{ row.count }}</span>
+              </div>
+            }
+            @if (skipped) { <p>{{ 'Sans catégorie calculable, inchangés' | t }} · {{ skipped }}</p> }
+            @if (needsConfirmation || confirmClosed) {
+              <label class="race">
+                <input type="checkbox" name="confirmClosed" [(ngModel)]="confirmClosed">
+                {{ 'Je confirme la modification des classements des saisons clôturées.' | t }}
               </label>
             }
           }
@@ -67,7 +94,7 @@
   </mat-dialog-content>
   <mat-dialog-actions align="end">
     <button mat-button type="button" mat-dialog-close [disabled]="saving()">{{ 'Annuler' | t }}</button>
-    <button mat-flat-button type="submit" [disabled]="!profile() || !form.valid || saving()">
+    <button mat-flat-button type="submit" [disabled]="!profile() || !form.valid || saving() || needsConfirmation">
       {{ 'Enregistrer' | t }} @if (selected.size + raceClubs.size) { ({{ selected.size + raceClubs.size }}) }
     </button>
   </mat-dialog-actions>

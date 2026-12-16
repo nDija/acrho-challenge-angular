@@ -14,3 +14,13 @@ summary { color: var(--acrho-heading); cursor: pointer; font-weight: 600; paddin
 .race strong { margin-left: auto; white-space: nowrap; }
 [role=alert] { color: light-dark(#922020, #ffaaaa); }
 @media (max-width: 480px) { .fields { grid-template-columns: minmax(0, 1fr); } }
+.summary-row {
+  display: grid;
+  grid-template-columns: 1fr auto minmax(4ch, auto);
+  align-items: center;
+  gap: 12px;
+  padding-block: 9px;
+  border-top: 1px solid #8884;
+  font-variant-numeric: tabular-nums;
+}
+.summary-row span:last-child { text-align: right; }
