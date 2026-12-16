@@ -80,7 +80,15 @@ Choisir une URL de calendrier, de classement ou de résultats dans le sitemap et
 
 L’accueil affiche la saison de l’année en cours à Bruxelles si elle est publique, sinon la première saison publique fournie par l’API. Le calendrier de cette saison reste accessible par année. Son lien canonique, son champ Open Graph `og:url` et son URL JSON-LD désignent tous `https://acrho.run/`. Le sitemap inclut uniquement l’accueil pour cette saison et conserve les calendriers des autres saisons.
 
-Le graphe JSON-LD décrit le site (`WebSite`) sur l’accueil, les calendriers et classements (`CollectionPage`) et les résultats publiés (`WebPage`). Une liste non vide (`ItemList`) reprend les courses publiées ou les coureurs de la première page rendue. La position indique l’ordre d’affichage, y compris en cas d’égalité.
+Le graphe JSON-LD décrit le site (`WebSite`) sur l’accueil, les calendriers et classements (`CollectionPage`) et les résultats publiés (`WebPage`). Une liste non vide (`ItemList`) reprend les courses publiées ou les coureurs de la page demandée. La position indique l’ordre d’affichage sur cette page, y compris en cas d’égalité.
+
+Les liens numérotés pointent vers des pages de 20 lignes. La page 1 conserve son URL sans paramètre. `?page=2` charge la page 1 de l’API, dont les indices commencent à zéro. Chaque page possède sa propre URL canonique. Les tailles 50 et 100, les filtres de résultats et les classements provisoires restent interactifs sans créer d’URL supplémentaire.
+
+Le parcours Challenge (à défaut, le premier parcours) conserve l’URL historique. Les autres ajoutent la distance en mètres, par exemple `/resultats/2026/828-le-jogging-de-la-berliere/3800m?page=4`. En cas de distance identique, le suffixe inclut l’identifiant du parcours. Tester aussi `/classements/2026?page=2` et `/classements/2026/v1?page=2`.
+
+Livrer le backend en premier. Le sitemap utilise `GET /api/v1/seasons/result-routes` pour énumérer les pages de résultats sans requête par course. Les classements restent accessibles depuis leurs pages générales et par catégorie via les liens HTML, sans calculer toutes les saisons à chaque génération du sitemap. Avec le backend v1.4.2, seules les URL de départ restent dans le sitemap. Le cache du sitemap dure une heure hors invalidation.
+
+Pour Bing Webmaster Tools, vérifier que `/BingSiteAuth.xml` renvoie le fichier XML statique du dossier `public` après déploiement. Conserver ce fichier pour les vérifications ultérieures.
 
 Les résultats ne déclarent plus de `SportsEvent`. Les courses à venir restent dans le calendrier sans page individuelle. Après déploiement, vérifier une page de résultats avec le test de l’URL active dans Search Console, puis suivre le rapport Événements après réexploration.
 
