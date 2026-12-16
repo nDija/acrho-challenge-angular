@@ -1,4 +1,6 @@
 import tempfile
+import subprocess
+import update
 import unittest
 from pathlib import Path
 
@@ -37,6 +39,52 @@ class FrontendDeployment(unittest.TestCase):
             with self.assertRaises(ValueError):
                 publish(Path(directory) / "missing", front)
             self.assertEqual((front / "index.html").read_text(), "previous")
+
+
+    def test_rollback_restores_both_parts_without_changing_marker(self):
+        old = "sha256:" + "a" * 64
+        new = "sha256:" + "b" * 64
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory)
+            (state / "image").write_text(old + "-ssr")
+            (state / "compose.ssr.yaml").touch()
+            with patch.object(update, "ROOT", state), patch("update.describe_image"), \
+                    patch("update.docker", side_effect=["", new, ""]), patch("update.event") as event, \
+                    patch("update.deploy", side_effect=[RuntimeError(), None]) as deploy:
+                with self.assertRaises(RuntimeError):
+                    update.update(state, "latest")
+                self.assertEqual([c.args[0] for c in deploy.call_args_list], [new, old])
+                self.assertEqual((state / "image").read_text(), old + "-ssr")
+                event.assert_called_with("rollback", "restored")
+
+    def test_pull_failure_is_reported(self):
+        with tempfile.TemporaryDirectory() as directory, patch("update.event") as event, \
+                patch("update.docker", side_effect=subprocess.CalledProcessError(1, "pull")):
+            with self.assertRaises(subprocess.CalledProcessError):
+                update.update(Path(directory), "latest")
+            event.assert_called_with("pull", "failed")
+
+    def test_quarantined_image_does_not_restart_ssr(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory)
+            (state / "compose.ssr.yaml").touch()
+            (state / "failed").write_text("bad-ssr")
+            with patch.object(update, "ROOT", state), patch("update.describe_image"), \
+                    patch("update.docker", side_effect=["", "bad"]), patch("update.deploy") as deploy:
+                update.update(state, "latest")
+                deploy.assert_not_called()
+
+    def test_failed_rollback_never_reports_restored(self):
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory)
+            (state / "image").write_text("sha256:" + "a" * 64)
+            with patch.object(update, "ROOT", state), patch("update.describe_image"), \
+                    patch("update.docker", side_effect=["", "new", ""]), patch("update.event") as event, \
+                    patch("update.deploy", side_effect=RuntimeError()):
+                with self.assertRaises(RuntimeError):
+                    update.update(state, "latest")
+                event.assert_called_with("rollback", "started")
+                self.assertFalse((state / "failed").exists())
 
 
 if __name__ == "__main__":
