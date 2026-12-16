@@ -14,6 +14,9 @@
       <span>Version {{ current.version }} · {{ statuses[current.rules.status] }}</span>
     }
   </div>
+  @if (original && original.rules.status === 'VERIFIED' && !dirty) {
+    <app-season-anomalies [revision]="original" />
+  }
   @if (draft; as r) {
     @if (seasons.length > 1 && !dirty) {
       <div class="row">

@@ -1,4 +1,4 @@
-import type { AgeBand, RuleChange, RuleHistory, RuleImpact, RuleRevision } from './season-rules';
+import type { AgeBand, RuleChange, RuleHistory, RuleImpact, RuleRevision, SeasonAnalysis } from './season-rules';
 import type { EditableRunner, RunnerEdit } from './runner-edit';
 import type { ImportChoice, ImportPreview, ImportPublished } from './result-import';
 import { HttpClient, HttpParams } from '@angular/common/http';
@@ -188,6 +188,10 @@ export class AcrhoApi {
   private apiUrl(path: string) { return `${environment.apiBaseUrl}${path}`; }
   health() { return this.http.get<{ status: string }>(this.apiUrl('/actuator/health')); }
   seasons() { return this.http.get<Season[]>(this.apiUrl('/api/v1/seasons')); }
+
+  seasonAnomalies(year: number) {
+    return this.http.get<SeasonAnalysis>(this.apiUrl(`/api/v1/admin/seasons/${year}/anomalies`));
+  }
 
   private rulesUrl(year: number) {
     return this.apiUrl(`/api/v1/admin/seasons/${year}/rules`);

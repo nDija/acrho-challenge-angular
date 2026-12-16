@@ -1,3 +1,4 @@
+import { SeasonAnomalies } from './season-anomalies';
 import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -28,7 +29,7 @@ export function ruleError(r: SeasonRules) {
 
 @Component({
   selector: 'app-admin-season-rules',
-  imports: [DatePipe, FormsModule, MatButtonModule, TranslatePipe],
+  imports: [SeasonAnomalies, DatePipe, FormsModule, MatButtonModule, TranslatePipe],
   templateUrl: './admin-season-rules.html',
   styleUrl: './admin-season-rules.scss',
 })

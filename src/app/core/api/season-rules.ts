@@ -30,3 +30,23 @@ interface Placement {
   provisional: boolean;
 }
 export interface RuleImpact { runnerId: number; before: Placement | null; after: Placement | null }
+
+export interface SeasonFinding {
+  runnerId: number;
+  firstName: string;
+  lastName: string;
+  birthYear: number | null;
+  gender: 'M' | 'F';
+  categories: Record<string, number>;
+  expected: string | null;
+  reason: 'CATEGORY_MISMATCH' | 'MISSING_YEAR' | 'INVALID_YEAR' | 'NO_BAND';
+  affected: number;
+}
+
+export interface SeasonAnalysis {
+  year: number;
+  version: number;
+  runners: number;
+  results: number;
+  findings: SeasonFinding[];
+}

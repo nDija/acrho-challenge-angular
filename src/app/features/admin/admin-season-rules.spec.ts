@@ -26,13 +26,13 @@ beforeEach(() => {
 });
 afterEach(() => http.verify());
 
-function setup() {
+function setup(status: SeasonRules['status'] = 'PROVISIONAL') {
   const fixture = TestBed.createComponent(AdminSeasonRules);
   http.expectOne(r => r.url.endsWith('/api/v1/seasons')).flush([
     { year: 2025, status: 'OPEN' }, { year: 2026, status: 'CLOSED' },
   ]);
   http.expectOne(r => r.url.endsWith('/api/v1/categories')).flush(rules.bands);
-  http.expectOne(r => r.url.endsWith(url)).flush({ year: 2026, version: 3, rules });
+  http.expectOne(r => r.url.endsWith(url)).flush({ year: 2026, version: 3, rules: { ...rules, status } });
   http.expectOne(r => r.url.endsWith(url + '/history')).flush([]);
   fixture.detectChanges();
   return fixture;
@@ -127,4 +127,56 @@ it('preserves the draft on a concurrent update without retrying the write', () =
   expect(editor.error()).toContain('changé');
   expect(editor.dirty).toBe(true);
   expect(editor.impact).toBeNull();
+});
+
+it('only offers analysis for saved verified rules and filters the findings', async () => {
+  const fixture = setup();
+  const el = fixture.nativeElement as HTMLElement;
+  expect(el.querySelector('app-season-anomalies')).toBeNull();
+  const editor = fixture.componentInstance;
+  editor.draft!.status = 'VERIFIED';
+  fixture.detectChanges();
+  expect(el.querySelector('app-season-anomalies')).toBeNull();
+  editor.preview();
+  http.expectOne(r => r.url.endsWith('/preview')).flush([]);
+  editor.confirmed = true;
+  editor.save();
+  http.expectOne(r => r.method === 'PUT').flush({ year: 2026, version: 4, rules: editor.draft });
+  http.expectOne(r => r.url.endsWith('/history')).flush([]);
+  fixture.changeDetectorRef.markForCheck();
+  fixture.detectChanges();
+  const panel = el.querySelector('app-season-anomalies')!;
+  panel.querySelector('button')!.click();
+  http.expectOne(r => r.url.endsWith('/admin/seasons/2026/anomalies') && r.method === 'GET').flush({
+    year: 2026, version: 4, runners: 10, results: 12, findings: [
+      { runnerId: 7, firstName: 'Alex', lastName: 'Test', reason: 'CATEGORY_MISMATCH',
+        expected: 'V1', categories: { V4: 2 }, affected: 2 },
+      { runnerId: 9, firstName: 'Luc', lastName: 'Martin', reason: 'MISSING_YEAR', categories: { SE: 1 }, affected: 1 },
+    ],
+  });
+  fixture.detectChanges();
+  expect(panel.querySelectorAll('article')).toHaveLength(2);
+  const search = panel.querySelector('input')!;
+  search.value = 'test alex';
+  search.dispatchEvent(new Event('input'));
+  fixture.detectChanges();
+  expect(panel.querySelectorAll('article')).toHaveLength(1);
+  expect(panel.textContent).toContain('Attendue V1');
+  await fixture.whenStable();
+  const source = el.querySelector('textarea')!;
+  source.value = 'Change';
+  source.dispatchEvent(new Event('input'));
+  expect(editor.dirty).toBe(true);
+  fixture.detectChanges();
+  expect(el.querySelector('app-season-anomalies')).toBeNull();
+});
+
+it('discards analysis from a newer rule version', () => {
+  const fixture = setup('VERIFIED');
+  const panel = fixture.nativeElement.querySelector('app-season-anomalies');
+  panel.querySelector('button').click();
+  http.expectOne(r => r.url.endsWith('/anomalies')).flush({ year: 2026, version: 5, findings: [] });
+  fixture.detectChanges();
+  expect(panel.textContent).toContain('Recharge la saison');
+  expect(panel.querySelector('article')).toBeNull();
 });
