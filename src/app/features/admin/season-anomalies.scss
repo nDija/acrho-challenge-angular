@@ -8,3 +8,7 @@ article { border-top: 1px solid var(--acrho-border); margin-top: 12px; padding-t
 .incomplete input { flex: none; width: 18px; height: 18px; accent-color: var(--acrho-accent); }
 .warning { color: light-dark(#924600, #ffc278); }
 .anomaly { color: light-dark(#a51d27, #ffaaaa); }
+.review { flex: 1 1 100%; padding: 14px; background: var(--acrho-background, #8881); border-radius: 10px; white-space: pre-line; }
+.review textarea { width: 100%; box-sizing: border-box; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.detail { padding: 6px 12px; margin-block: 8px; border-left: 3px solid var(--acrho-accent); }

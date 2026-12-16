@@ -1,7 +1,7 @@
 <section>
   <div class="row">
-    <h3>Contrôle des catégories · {{ revision().year }}</h3>
-    <button mat-flat-button [disabled]="busy()" (click)="analyze()">
+    <h3>Contrôle des catégories et des âges · {{ revision().year }}</h3>
+    <button mat-flat-button [disabled]="busy() || saving()" (click)="analyze()">
       {{ busy() ? 'Analyse en cours…' : report() ? 'Relancer l’analyse' : 'Analyser les anomalies' }}
     </button>
   </div>
@@ -9,13 +9,17 @@
   @if (error()) { <p role="alert">{{ error() }}</p> }
   @if (report(); as data) {
     <p role="status">{{ data.results }} résultats · {{ data.runners }} coureurs ·
-      <strong>{{ data.findings.length - incompleteCount() }} anomalies</strong> ·
+      <strong>{{ data.findings.length - incompleteCount() - acceptedCount() }} anomalies à vérifier</strong> ·
       {{ incompleteCount() }} fiches incomplètes
     </p>
     @if (data.findings.length) {
       <label class="incomplete">
         <input type="checkbox" #incomplete [checked]="showIncomplete()" (change)="toggleIncomplete(incomplete.checked)">
         Afficher les données incomplètes ({{ incompleteCount() }})
+      </label>
+      <label class="incomplete">
+        <input type="checkbox" #accepted [checked]="showAccepted()" (change)="showAccepted.set(accepted.checked); visible.set(20)">
+        Afficher les anomalies acceptées ({{ acceptedCount() }})
       </label>
       <div class="row">
         <label>Motif
@@ -32,7 +36,7 @@
           <input type="search" #name [value]="search()" (input)="search.set(name.value); visible.set(20)">
         </label>
       </div>
-      @for (f of filtered().slice(0, visible()); track f.runnerId) {
+      @for (f of filtered().slice(0, visible()); track f.fingerprint ?? f.runnerId) {
         <article class="row">
           <div>
             <strong>{{ f.firstName }} {{ f.lastName }}</strong> · #{{ f.runnerId }} · {{ f.gender }} · {{ f.birthYear ?? '—' }}
@@ -44,12 +48,47 @@
             } @else {
               <div><strong class="anomaly">{{ labels[f.reason] }}</strong> · {{ f.affected }} résultat(s) à vérifier</div>
             }
+            @if (f.reason === 'CHECK_BIRTHDAY') {
+              <p>Seule l’année de naissance est connue. Le minimum peut avoir été atteint après la course.</p>
+            }
+            @for (detail of f.details; track detail.race.resultId) {
+              <div class="detail">
+                <strong>{{ detail.race.race }}</strong> · {{ detail.race.date | date:'dd/MM/yyyy' }} · {{ detail.race.distanceM }} m
+                <div>Âge atteint dans l’année · {{ detail.ageInYear }} ans · Minimum requis · {{ detail.minimumAge }} ans</div>
+              </div>
+            }
             <div>Publiées
               @for (entry of f.categories | keyvalue; track entry.key) { · {{ entry.key }} (×{{ entry.value }}) }
               @if (f.expected) { · Attendue <strong>{{ f.expected }}</strong> }
             </div>
           </div>
-          <button mat-stroked-button (click)="edit(f)">{{ 'Modifier la fiche' | t }}</button>
+          <div class="actions">
+            <button mat-stroked-button [disabled]="saving()" (click)="edit(f)">{{ 'Modifier la fiche' | t }}</button>
+            @if (f.reason !== 'MISSING_YEAR' && !f.review && accepting() !== f.fingerprint) {
+              <button mat-flat-button [disabled]="saving()" (click)="comment.set(''); accepting.set(f.fingerprint)">Vérifier et accepter</button>
+            }
+          </div>
+          @if (f.review; as review) {
+            <div class="review">
+              <strong>Vérifiée et acceptée</strong> · {{ review.acceptedAt | date:'dd/MM/yyyy HH:mm' }}
+              @if (review.adminId) { · Admin #{{ review.adminId }} }
+              <div>{{ review.comment }}</div>
+            </div>
+          } @else if (accepting() === f.fingerprint && f.fingerprint) {
+            <div class="review">
+              <label>Commentaire administratif obligatoire
+                <textarea #note rows="3" (input)="comment.set(note.value)" [value]="comment()" maxlength="1000" required [disabled]="saving()"
+                  placeholder="Motif de l’acceptation, sans date de naissance complète"></textarea>
+              </label>
+              <p>Cette décision couvre les résultats signalés pour ce motif. Elle ne modifie ni la fiche ni les résultats.</p>
+              <div class="actions">
+                <button mat-stroked-button [disabled]="saving()" (click)="accepting.set('')">Annuler</button>
+                <button mat-flat-button [disabled]="saving() || !comment().trim()" (click)="accept(f, note.value)">
+                  Confirmer l’acceptation
+                </button>
+              </div>
+            </div>
+          }
         </article>
       } @empty { <p>Aucune fiche pour ces filtres.</p> }
       @if (visible() < filtered().length) {

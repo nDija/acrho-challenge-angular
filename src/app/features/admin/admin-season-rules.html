@@ -74,6 +74,24 @@
       </div>
     </section>
     <section>
+      <h3>Âge minimum par distance</h3>
+      <p>Chaque seuil s’applique au-delà de la distance indiquée. Utilise 0 m pour le minimum général.
+        Ces seuils servent au contrôle des résultats publiés, sans modifier les catégories.</p>
+      @for (limit of r.ageLimits; track limit) {
+        <div class="band">
+          <strong>Seuil {{ $index + 1 }}</strong>
+          <label>Au-delà de (m)
+            <input type="number" min="0" [(ngModel)]="limit.aboveMeters" (ngModelChange)="changed()">
+          </label>
+          <label>Âge minimum (ans)
+            <input type="number" min="1" [(ngModel)]="limit.minimumAge" (ngModelChange)="changed()">
+          </label>
+          <button mat-stroked-button (click)="r.ageLimits?.splice($index, 1); changed()">Retirer</button>
+        </div>
+      } @empty { <p>Aucun seuil de distance configuré.</p> }
+      <button mat-stroked-button (click)="addLimit()">Ajouter un seuil</button>
+    </section>
+    <section>
       <h3>Catégories d’âge</h3>
       <p>Bornes incluses. Laisse l’âge maximum vide pour une tranche sans limite supérieure.</p>
       @for (band of r.bands; track band.code) {
@@ -155,6 +173,9 @@
       <p>Minimum {{ entry.rules.scoring.minimumParticipations }} · Meilleurs résultats {{ entry.rules.scoring.bestResults }}
         · Bonus {{ entry.rules.scoring.bonusPerRace }} pts · Plafond {{ entry.rules.scoring.bonusLimit }} courses</p>
       <p>{{ entry.rules.ageBasis === 'SEASON_YEAR' ? 'Année de la saison' : 'Fin de l’année précédente' }}</p>
+      @for (limit of entry.rules.ageLimits; track limit) {
+        <p>Au-delà de {{ limit.aboveMeters }} m · {{ limit.minimumAge }} ans minimum</p>
+      }
       @for (b of entry.rules.bands; track b.code) { <span>{{ b.code }} ({{ b.gender }}) {{ b.minAge }}–{{ b.maxAge ?? '∞' }} · </span> }
     </details>
   }

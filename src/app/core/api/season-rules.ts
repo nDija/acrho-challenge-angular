@@ -15,6 +15,7 @@ export interface SeasonRules {
   };
   ageBasis: 'SEASON_YEAR' | 'PREVIOUS_YEAR_END';
   bands: AgeBand[];
+  ageLimits?: { aboveMeters: number; minimumAge: number }[];
   source: string | null;
 }
 
@@ -31,7 +32,16 @@ interface Placement {
 }
 export interface RuleImpact { runnerId: number; before: Placement | null; after: Placement | null }
 
+export interface AnomalyReview { comment: string; adminId: number | null; acceptedAt: string }
+
 export interface SeasonFinding {
+  fingerprint: string;
+  review: AnomalyReview | null;
+  details: {
+    race: { resultId: number; race: string; date: string; distanceM: number; category: string | null };
+    ageInYear: number;
+    minimumAge: number;
+  }[];
   runnerId: number;
   firstName: string;
   lastName: string;
@@ -39,7 +49,7 @@ export interface SeasonFinding {
   gender: 'M' | 'F';
   categories: Record<string, number>;
   expected: string | null;
-  reason: 'CATEGORY_MISMATCH' | 'MISSING_YEAR' | 'INVALID_YEAR' | 'NO_BAND';
+  reason: 'CATEGORY_MISMATCH' | 'MISSING_YEAR' | 'INVALID_YEAR' | 'NO_BAND' | 'BELOW_MINIMUM' | 'CHECK_BIRTHDAY';
   affected: number;
   jsonResults: number;
 }

@@ -197,3 +197,45 @@ it('discards analysis from a newer rule version', () => {
   expect(panel.textContent).toContain('Recharge la saison');
   expect(panel.querySelector('article')).toBeNull();
 });
+
+it('validates strictly increasing age and distance thresholds', () => {
+  const draft = structuredClone(rules);
+  draft.ageLimits = [{ aboveMeters: 0, minimumAge: 10 }, { aboveMeters: 12000, minimumAge: 12 }];
+  expect(ruleError(draft)).toBe('');
+  draft.ageLimits[1].aboveMeters = 0;
+  expect(ruleError(draft)).toBeTruthy();
+  draft.ageLimits[1] = { aboveMeters: 15000, minimumAge: 9 };
+  expect(ruleError(draft)).toBeTruthy();
+});
+
+it('requires a comment, then hides accepted findings until requested', () => {
+  const fixture = setup('VERIFIED');
+  const panel = fixture.nativeElement.querySelector('app-season-anomalies') as HTMLElement;
+  panel.querySelector('button')!.click();
+  http.expectOne(r => r.url.endsWith('/anomalies')).flush({ year: 2026, version: 3, runners: 1, results: 1,
+    findings: [{ runnerId: 7, fingerprint: 'key', firstName: 'Alex', lastName: 'Test',
+      reason: 'BELOW_MINIMUM', categories: { EH: 1 }, affected: 1, details: [
+        { race: { resultId: 3, race: 'Test', date: '2026-06-01', distanceM: 8800 }, ageInYear: 9, minimumAge: 10 },
+      ] }],
+  });
+  fixture.detectChanges();
+  expect(panel.textContent).toContain('Minimum requis · 10 ans');
+  panel.querySelector<HTMLButtonElement>('article button[mat-flat-button]')!.click();
+  fixture.detectChanges();
+  const note = panel.querySelector('textarea')!;
+  const confirm = panel.querySelector<HTMLButtonElement>('.review button[mat-flat-button]')!;
+  expect(confirm.disabled).toBe(true);
+  note.value = '  Vérifié auprès du club  ';
+  note.dispatchEvent(new Event('input'));
+  fixture.detectChanges();
+  confirm.click();
+  const req = http.expectOne(r => r.url.endsWith('/2026/anomalies/7/accept') && r.method === 'POST');
+  expect(req.request.body).toEqual({ fingerprint: 'key', comment: 'Vérifié auprès du club' });
+  req.flush({ comment: 'Vérifié auprès du club', adminId: 1, acceptedAt: '2026-12-16T18:00:00Z' });
+  fixture.detectChanges();
+  expect(panel.querySelector('article')).toBeNull();
+  panel.querySelectorAll<HTMLInputElement>('input[type=checkbox]')[1].click();
+  fixture.detectChanges();
+  expect(panel.textContent).toContain('Vérifié auprès du club');
+  expect(panel.textContent).toContain('Vérifiée et acceptée');
+});

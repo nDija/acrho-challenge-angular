@@ -15,6 +15,15 @@ export function ruleError(r: SeasonRules) {
   const { minimumParticipations: min, bestResults, bonusPerRace: bonus, bonusLimit: limit } = r.scoring;
   if (!validInt(min, 1) || !validInt(bestResults, 1) || !validInt(bonus) || !validInt(limit)
       || !validInt(bonus * (limit - min))) return 'Vérifie les seuils et le plafond du bonus';
+  let distance = -1;
+  let age = 0;
+  for (const limit of r.ageLimits ?? []) {
+    if (!validInt(limit.aboveMeters, distance + 1) || !validInt(limit.minimumAge, age + 1)) {
+      return 'Les distances et les âges doivent augmenter à chaque seuil.';
+    }
+    distance = limit.aboveMeters;
+    age = limit.minimumAge;
+  }
   if (!r.bands.length) return 'Ajoute au moins une catégorie';
   for (const [i, band] of r.bands.entries()) {
     if (!validInt(band.minAge) || (band.maxAge !== null && !validInt(band.maxAge, band.minAge))) {
@@ -134,6 +143,15 @@ export class AdminSeasonRules {
     if (!item || !this.draft) return;
     const { gender, minAge, maxAge } = item;
     this.draft.bands.push({ code, gender, minAge: minAge ?? 0, maxAge });
+    this.changed();
+  }
+
+  addLimit() {
+    if (!this.draft) return;
+    const limits = this.draft.ageLimits ??= [];
+    const previous = limits.at(-1);
+    limits.push({ aboveMeters: previous ? previous.aboveMeters + 1000 : 0,
+      minimumAge: previous ? previous.minimumAge + 1 : 1 });
     this.changed();
   }
 
