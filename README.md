@@ -4,6 +4,10 @@ Interface web Angular autonome pour consulter les saisons ACRHO, leur calendrier
 
 [Notes de version en français et en anglais](docs/RELEASES.md)
 
+## Guide illustré d’acrho.run
+
+Les contributeurs ayant accès au [dépôt privé du backend](https://github.com/nDija/acrho-challenge#illustrated-guide-to-acrhorun) y trouveront le guide fonctionnel et technique en PDF et Word, ainsi que le schéma PostgreSQL. Les pages 2 à 4 présentent le suivi d’une saison, la publication des résultats et le fonctionnement de l’interface Angular.
+
 ## Administration du calendrier en v1.4.0
 
 Le [guide du calendrier](docs/ADMIN-CALENDRIER.md) explique comment importer des résultats JSON, vérifier les fiches proposées, reprendre un brouillon et supprimer un parcours inutilisé. Ces opérations nécessitent le backend v1.4.0 et un compte administrateur.
