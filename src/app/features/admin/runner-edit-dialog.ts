@@ -66,11 +66,22 @@ export class RunnerEditDialog {
     return !!old && (old.bib !== this.season?.bib || old.club !== this.season?.club);
   }
 
+  verified(year: number) {
+    return this.profile()?.seasonRules?.[year]?.rules.status === 'VERIFIED';
+  }
+
+  get hasVerifiedResults() {
+    return this.profile()?.results.some(r => this.verified(r.year));
+  }
+
+  excludedYears = new Set<number>();
+
   private categoryFor(year: number) {
     const p = this.profile();
     if (!p?.identity.birthYear) return null;
-    const age = year - p.identity.birthYear;
-    return p.bands.find(b => b.gender === p.identity.gender && age >= b.minAge
+    const rules = p.seasonRules?.[year]?.rules;
+    const age = year - p.identity.birthYear - (rules?.ageBasis === 'PREVIOUS_YEAR_END' ? 1 : 0);
+    return (rules?.bands ?? p.bands).find(b => b.gender === p.identity.gender && age >= b.minAge
       && (b.maxAge == null || age <= b.maxAge))?.code ?? null;
   }
 
@@ -97,6 +108,7 @@ export class RunnerEditDialog {
 
   private refreshPreview() {
     this.confirmClosed = false;
+    this.excludedYears.clear();
     this.skipped = 0;
     this.preview = [];
     if (this.scope === 'PROFILE') return;
@@ -104,6 +116,10 @@ export class RunnerEditDialog {
     const groups = new Map<string, typeof this.preview[number]>();
     for (const result of results) {
       if (this.scope === 'MANUAL' && !this.selected.has(result.id)) continue;
+      if (this.scope !== 'MANUAL' && !this.verified(result.year)) {
+        this.excludedYears.add(result.year);
+        continue;
+      }
       const target = this.categoryFor(result.year);
       if (!target) {
         this.skipped++;

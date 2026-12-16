@@ -6,6 +6,8 @@ import { AcrhoApi } from '../../core/api/acrho-api.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { RunnerEditDialog } from './runner-edit-dialog';
 
+const bands = [{ code: 'SE', gender: 'M', minAge: 20, maxAge: 39 }, { code: 'V1', gender: 'M', minAge: 40, maxAge: 49 }];
+const verified = () => ({ rules: { status: 'VERIFIED', ageBasis: 'SEASON_YEAR', bands } });
 const updateRunner = vi.fn(() => of(undefined));
 
 beforeEach(() => {
@@ -17,7 +19,7 @@ beforeEach(() => {
     { provide: AcrhoApi, useValue: { updateRunner, editableRunner: () => of({
       revision: 'abc', identity: { firstName: 'Alex', lastName: 'Test', gender: 'M', birthYear: 1956 },
       seasons: [{ year: 2026, club: null, bib: 42 }, { year: 2025, club: null, bib: 43 }],
-      bands: [{ code: 'SE', gender: 'M', minAge: 20, maxAge: 39 }, { code: 'V1', gender: 'M', minAge: 40, maxAge: 49 }],
+      bands, seasonRules: { 2025: verified(), 2026: verified() },
       results: [{ id: 2, year: 2026, category: 'V4', race: 'Test', distance: 3800 },
         { id: 3, closed: true, year: 2025, category: 'V3' }, { id: 4, year: 2026, category: 'V1' }],
     }) } },
@@ -105,4 +107,21 @@ it('clears the preview and confirmation when identity changes', async () => {
   expect(fixture.componentInstance.confirmClosed).toBe(false);
   expect(fixture.componentInstance.scope).toBe('PROFILE');
   expect(fixture.componentInstance.selected.size).toBe(0);
+});
+
+it('uses the previous year when configured and skips unverified years only in bulk mode', () => {
+  const dialog = TestBed.createComponent(RunnerEditDialog).componentInstance;
+  const profile = dialog.profile()!;
+  profile.identity.birthYear = 1986;
+  profile.seasonRules[2026].rules.ageBasis = 'PREVIOUS_YEAR_END';
+  profile.seasonRules[2025].rules.status = 'UNKNOWN';
+  dialog.chooseScope('CAREER');
+  expect(dialog.category).toBe('SE');
+  expect([...dialog.selected]).toEqual([2, 4]);
+  expect([...dialog.excludedYears]).toEqual([2025]);
+  dialog.selectYear(2025);
+  dialog.chooseScope('MANUAL');
+  dialog.toggle(3, true);
+  expect([...dialog.selected]).toEqual([3]);
+  expect(dialog.needsConfirmation).toBe(true);
 });

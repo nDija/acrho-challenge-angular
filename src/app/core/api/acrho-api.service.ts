@@ -1,3 +1,4 @@
+import type { AgeBand, RuleChange, RuleHistory, RuleImpact, RuleRevision } from './season-rules';
 import type { EditableRunner, RunnerEdit } from './runner-edit';
 import type { ImportChoice, ImportPreview, ImportPublished } from './result-import';
 import { HttpClient, HttpParams } from '@angular/common/http';
@@ -188,6 +189,28 @@ export class AcrhoApi {
   health() { return this.http.get<{ status: string }>(this.apiUrl('/actuator/health')); }
   seasons() { return this.http.get<Season[]>(this.apiUrl('/api/v1/seasons')); }
 
+  private rulesUrl(year: number) {
+    return this.apiUrl(`/api/v1/admin/seasons/${year}/rules`);
+  }
+
+  seasonRules(year: number, copyFrom?: number) {
+    return this.http.get<RuleRevision>(this.rulesUrl(year), {
+      params: copyFrom == null ? {} : { copyFrom },
+    });
+  }
+
+  rulesHistory(year: number) {
+    return this.http.get<RuleHistory[]>(this.rulesUrl(year) + '/history');
+  }
+
+  previewRules(year: number, change: RuleChange) {
+    return this.http.post<RuleImpact[]>(this.rulesUrl(year) + '/preview', change);
+  }
+
+  saveRules(year: number, change: RuleChange) {
+    return this.http.put<RuleRevision>(this.rulesUrl(year), change);
+  }
+
   updateSeason(year: number, action: SeasonAction) {
     return this.http.post<SeasonReport>(this.apiUrl(`/api/v1/admin/seasons/${year}/${action}`), {});
   }
@@ -360,7 +383,7 @@ export class AcrhoApi {
     const url = this.apiUrl(`/api/v1/me/race-boosts/${raceId}/${runnerId}`);
     return send ? this.http.put<RaceBoostState>(url, null) : this.http.delete<RaceBoostState>(url);
   }
-  categories() { return this.http.get<Category[]>(this.apiUrl('/api/v1/categories')); }
+  categories() { return this.http.get<(Category & AgeBand)[]>(this.apiUrl('/api/v1/categories')); }
   results(routeId: number, page = 0, size = 20, q = '', category = '', gender = ''): Observable<Page<Result>> {
     let params = new HttpParams().set('page', page).set('size', size).set('sort', 'overallRank,asc');
     if (q) params = params.set('q', q);

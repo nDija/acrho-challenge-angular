@@ -1,3 +1,4 @@
+import { AdminSeasonRules } from './admin-season-rules';
 import type { SeasonReport } from '../../core/api/acrho-api.service';
 import { Component, inject, output } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -13,7 +14,7 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 @Component({
   selector: 'app-administration',
-  imports: [MatTabsModule, AdminRaceMail, AdminRaceStatuses, AdminSeasonCalendar, ImportAdministration, ResultNotifications, TranslatePipe],
+  imports: [AdminSeasonRules, MatTabsModule, AdminRaceMail, AdminRaceStatuses, AdminSeasonCalendar, ImportAdministration, ResultNotifications, TranslatePipe],
   template: `
     <p class="deployed-version">
       Version déployée du backend
@@ -42,6 +43,11 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
       <mat-tab [label]="'Calendrier de la saison' | t">
         <ng-template matTabContent>
           <app-admin-season-calendar (calendarChanged)="calendarChanged.emit($event)" (seasonChanged)="seasonChanged.emit($event)" />
+        </ng-template>
+      </mat-tab>
+      <mat-tab [label]="'Règlement par saison' | t">
+        <ng-template matTabContent>
+          <app-admin-season-rules />
         </ng-template>
       </mat-tab>
       <mat-tab [label]="'Mails de résultats' | t">

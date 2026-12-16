@@ -1,3 +1,5 @@
+import type { RuleRevision } from './season-rules';
+
 interface Identity {
   firstName: string;
   lastName: string;
@@ -16,6 +18,7 @@ export interface EditableRunner {
   identity: Identity;
   seasons: Registration[];
   results: { id: number; closed: boolean; year: number; race: string; distance: number; category: string | null; club: string | null }[];
+  seasonRules: Record<number, RuleRevision>;
   bands: { code: string; gender: string; minAge: number; maxAge: number | null }[];
 }
 

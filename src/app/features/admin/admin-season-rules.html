@@ -1,0 +1,158 @@
+<fieldset [disabled]="busy()">
+  <div class="row">
+    <label>{{ 'Saison' | t }}
+      <select [ngModel]="season" (ngModelChange)="load($event)" [disabled]="dirty">
+        @for (s of seasons; track s.year) {
+          <option [ngValue]="s">{{ s.year }} {{ s.status === 'CLOSED' ? ('Clôturée' | t) : '' }}</option>
+        }
+      </select>
+    </label>
+    @if (season && !dirty) {
+      <button mat-stroked-button (click)="load(season)">Recharger</button>
+    }
+    @if (original; as current) {
+      <span>Version {{ current.version }} · {{ statuses[current.rules.status] }}</span>
+    }
+  </div>
+  @if (draft; as r) {
+    @if (seasons.length > 1 && !dirty) {
+      <div class="row">
+        <label>Copier depuis
+          <select [(ngModel)]="copyFrom">
+            <option [ngValue]="null">Choisir une saison</option>
+            @for (s of seasons; track s.year) {
+              @if (s !== season) { <option [ngValue]="s.year">{{ s.year }}</option> }
+            }
+          </select>
+        </label>
+        <button mat-stroked-button [disabled]="!copyFrom" (click)="copy()">Copier en brouillon</button>
+      </div>
+    }
+    <section>
+      <h3>Règlement {{ season?.year }}</h3>
+      <div class="grid">
+        <label>Statut
+          <select [(ngModel)]="r.status" (ngModelChange)="changed()">
+            @for (key of keys; track key) { <option [value]="key">{{ statuses[key] }}</option> }
+          </select>
+        </label>
+        <label>Calcul de l’âge
+          <select [(ngModel)]="r.ageBasis" (ngModelChange)="changed()">
+            <option value="SEASON_YEAR">Âge atteint dans l’année de la saison</option>
+            <option value="PREVIOUS_YEAR_END">Âge au 31 décembre de l’année précédente</option>
+          </select>
+        </label>
+      </div>
+      <label>Source du règlement
+        <textarea rows="2" maxlength="2000" placeholder="Lien ou référence du document officiel"
+          [(ngModel)]="r.source" (ngModelChange)="changed()"></textarea>
+      </label>
+      @switch (r.status) {
+        @case ('NO_STANDINGS') { <p>Le classement et l’historique des rangs seront masqués pour cette saison.</p> }
+        @case ('VERIFIED') { <p>Le barème sera appliqué au classement. Les corrections automatiques de catégories seront autorisées.</p> }
+        @default { <p>Le barème par défaut reste actif. Les corrections automatiques des catégories sont désactivées.</p> }
+      }
+    </section>
+    <section>
+      <h3>Classement individuel</h3>
+      <div class="grid">
+        <label>Participations requises
+          <input type="number" min="1" [(ngModel)]="r.scoring.minimumParticipations" (ngModelChange)="changed()">
+        </label>
+        <label>Meilleurs résultats retenus
+          <input type="number" min="1" [(ngModel)]="r.scoring.bestResults" (ngModelChange)="changed()">
+        </label>
+        <label>Points par course au-delà du seuil
+          <input type="number" min="0" [(ngModel)]="r.scoring.bonusPerRace" (ngModelChange)="changed()">
+        </label>
+        <label>Nombre total de courses au plafond du bonus
+          <input type="number" min="0" [(ngModel)]="r.scoring.bonusLimit" (ngModelChange)="changed()">
+        </label>
+      </div>
+    </section>
+    <section>
+      <h3>Catégories d’âge</h3>
+      <p>Bornes incluses. Laisse l’âge maximum vide pour une tranche sans limite supérieure.</p>
+      @for (band of r.bands; track band.code) {
+        <div class="band">
+          <strong>{{ band.code }} · {{ band.gender }}</strong>
+          <label>Âge min.
+            <input type="number" min="0" [(ngModel)]="band.minAge" (ngModelChange)="changed()">
+          </label>
+          <label>Âge max.
+            <input type="number" min="0" [(ngModel)]="band.maxAge" (ngModelChange)="changed()">
+          </label>
+          <button mat-stroked-button [attr.aria-label]="'Retirer ' + band.code"
+            (click)="r.bands.splice($index, 1); changed()">Retirer</button>
+        </div>
+      }
+      @if (available.length) {
+        <label>Ajouter une catégorie
+          <select #code (change)="add(code.value); code.value = ''">
+            <option value="">Choisir une catégorie</option>
+            @for (item of available; track item.code) { <option [value]="item.code">{{ item.code }} · {{ item.gender }}</option> }
+          </select>
+        </label>
+      }
+    </section>
+    @if (invalid) { <p role="alert">{{ invalid }}</p> }
+    @if (dirty) {
+      <div class="row">
+        <button mat-stroked-button (click)="reset()">Annuler les modifications</button>
+        <button mat-flat-button [disabled]="!!invalid" (click)="preview()">Prévisualiser le classement</button>
+      </div>
+    }
+    @if (impact; as rows) {
+      <section>
+        <h3>Classement · {{ rows.length }} fiche(s) affectée(s)</h3>
+        <p>Les catégories des résultats publiés restent inchangées. Les succès ne sont pas recalculés automatiquement.</p>
+        @if (rows.length) {
+          <div class="scroll">
+            <table>
+              <thead><tr><th>ID coureur</th><th>Avant</th><th>Après</th></tr></thead>
+              <tbody>
+                @for (row of rows.slice(0, visible); track row.runnerId) {
+                  <tr><th>{{ row.runnerId }}</th>
+                    @for (p of [row.before, row.after]; track $index) {
+                      <td>
+                        @if (p) {
+                          {{ p.points }} pts · Général {{ p.overallRank ?? '—' }} · {{ p.category }} {{ p.categoryRank ?? '—' }}
+                          @if (p.provisional) { (provisoire) }
+                        } @else { — }
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (visible < rows.length) { <button mat-button (click)="visible = visible + 20">Afficher la suite</button> }
+        }
+        @if (closed) {
+          <label class="confirm"><input type="checkbox" [(ngModel)]="confirmed">
+            Je confirme la modification du règlement de la saison clôturée {{ season?.year }}.
+          </label>
+        }
+        <button mat-flat-button [disabled]="closed && !confirmed" (click)="save()">Enregistrer le règlement</button>
+      </section>
+    }
+  }
+</fieldset>
+@if (busy()) { <p role="status">{{ 'Chargement…' | t }}</p> }
+@if (error()) { <p role="alert">{{ error() }}</p> }
+@if (message) { <p role="status">{{ message }}</p> }
+@if (history.length) {
+  <h3>Historique des versions</h3>
+  @for (entry of history; track entry.version) {
+    <details>
+      <summary>Version {{ entry.version }} · {{ statuses[entry.rules.status] }} · {{ entry.createdAt | date:'dd/MM/yyyy HH:mm' }}
+        @if (entry.adminId) { · Admin #{{ entry.adminId }} }
+      </summary>
+      <p>{{ entry.rules.source || 'Source non renseignée' }}</p>
+      <p>Minimum {{ entry.rules.scoring.minimumParticipations }} · Meilleurs résultats {{ entry.rules.scoring.bestResults }}
+        · Bonus {{ entry.rules.scoring.bonusPerRace }} pts · Plafond {{ entry.rules.scoring.bonusLimit }} courses</p>
+      <p>{{ entry.rules.ageBasis === 'SEASON_YEAR' ? 'Année de la saison' : 'Fin de l’année précédente' }}</p>
+      @for (b of entry.rules.bands; track b.code) { <span>{{ b.code }} ({{ b.gender }}) {{ b.minAge }}–{{ b.maxAge ?? '∞' }} · </span> }
+    </details>
+  }
+}

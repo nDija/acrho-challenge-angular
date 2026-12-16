@@ -54,9 +54,14 @@
                   [ngModel]="scope" (ngModelChange)="chooseScope($event)">
             <option value="PROFILE">{{ 'Fiche uniquement' | t }}</option>
             <option value="MANUAL" [disabled]="!differences.length">{{ 'Sélection manuelle' | t }} · {{ s.year }}</option>
-            <option value="SEASON" [disabled]="!category">{{ 'Saison sélectionnée' | t }} · {{ s.year }}</option>
-            <option value="CAREER" [disabled]="!p.identity.birthYear">{{ 'Toutes les saisons' | t }}</option>
+            <option value="SEASON" [disabled]="!category || !verified(s.year)">{{ 'Saison sélectionnée' | t }} · {{ s.year }}</option>
+            <option value="CAREER" [disabled]="!p.identity.birthYear || !hasVerifiedResults">{{ 'Toutes les saisons' | t }}</option>
           </select>
+          @if (!verified(s.year) || scope === 'CAREER') {
+            <p>{{ 'Correction automatique limitée aux saisons vérifiées' | t }}
+              @for (year of excludedYears; track year) { · {{ year }} }
+            </p>
+          }
           @if (scope === 'MANUAL') {
             <p>{{ 'Seuls les résultats cochés seront corrigés. Le classement peut changer.' | t }}</p>
             @for (result of differences; track result.id) {
