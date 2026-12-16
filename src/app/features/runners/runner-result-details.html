@@ -7,7 +7,12 @@
     <div><dt>{{ "Points" | t }}</dt><dd>{{row.result.points ?? '—'}}</dd></div>
     <div><dt>{{ "Temps" | t }}</dt><dd>{{time()}}</dd></div>
     <div><dt>{{ "Allure (min/km)" | t }}</dt><dd>{{pace() || '—'}}</dd></div>
-    <div><dt>{{ "Dossard" | t }}</dt><dd>{{row.result.bibNumber ?? '—'}}</dd></div>
+    @let raceBib = row.result.raceBibNumber;
+    @let seasonBib = row.result.bibNumber;
+    <div>
+      <dt>{{ "Dossard" | t }}</dt>
+      <dd>{{ raceBib != null && seasonBib != null ? raceBib + ' (' + seasonBib + ')' : (raceBib ?? seasonBib ?? '—') }}</dd>
+    </div>
     <div><dt>{{ "Statut" | t }}</dt><dd>{{(row.result.status || '—') | t}}</dd></div>
     @if (showBoosts()) { <div><dt>{{ "Boosts" | t }}</dt><dd>{{row.boostsReceived ?? 0}}</dd></div> }
   </dl>
