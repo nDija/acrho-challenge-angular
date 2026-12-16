@@ -213,6 +213,14 @@ export class AcrhoApi {
       { revision, choices });
   }
 
+  deletableRoutes(raceId: number) {
+    return this.http.get<number[]>(this.apiUrl(`/api/v1/admin/races/${raceId}/routes/deletable`));
+  }
+
+  deleteCalendarRoute(raceId: number, routeId: number) {
+    return this.http.delete<void>(this.apiUrl(`/api/v1/admin/races/${raceId}/routes/${routeId}`));
+  }
+
   saveCalendarRoute(raceId: number, route: CalendarRoute, id?: number) {
     const url = this.apiUrl(`/api/v1/admin/races/${raceId}/routes`);
     return id === undefined ? this.http.post<RouteInfo>(url, route) : this.http.put<RouteInfo>(`${url}/${id}`, route);

@@ -4,6 +4,12 @@ export type Language = SupportedLocale | 'art-x-hvy' | 'en-x-tengwar' | 'tlh';
 // Columns are French, English, Dutch, German and Spanish.
 export const translations: readonly (readonly [string, string, string, string, string])[] = [
   ['Fiche sélectionnée', 'Selected profile', 'Geselecteerd profiel', 'Ausgewähltes Profil', 'Perfil seleccionado'],
+  ['Supprimer', 'Delete', 'Verwijderen', 'Löschen', 'Eliminar'],
+  ['Supprimer définitivement ce parcours ?', 'Permanently delete this route?', 'Dit parcours definitief verwijderen?', 'Diese Strecke dauerhaft löschen?', '¿Eliminar este recorrido definitivamente?'],
+  ['Parcours supprimé', 'Route deleted', 'Parcours verwijderd', 'Strecke gelöscht', 'Recorrido eliminado'],
+  ['Suppression impossible', 'Deletion failed', 'Verwijderen mislukt', 'Löschen fehlgeschlagen', 'Error al eliminar'],
+  ['Parcours lié à des résultats ou à un import', 'Route linked to results or an import', 'Parcours met resultaten of import', 'Strecke mit Ergebnissen oder Import', 'Recorrido con resultados o importación'],
+  ['Impossible de vérifier les parcours supprimables', 'Cannot check which routes can be deleted', 'Controle van verwijderbare parcours mislukt', 'Löschbare Strecken konnten nicht geprüft werden', 'No se pudo comprobar qué recorridos se pueden eliminar'],
   ['Catégorie du JSON', 'JSON category', 'JSON-categorie', 'JSON-Kategorie', 'Categoría del JSON'],
   ['Catégorie calculée', 'Calculated category', 'Berekende categorie', 'Berechnete Kategorie', 'Categoría calculada'],
   ['Dernière catégorie connue', 'Last known category', 'Laatst bekende categorie', 'Letzte bekannte Kategorie', 'Última categoría conocida'],

@@ -1,9 +1,16 @@
 <ng-template #seasonConfirmation let-data>
-  <h2 mat-dialog-title>{{ 'Saison' | t }} {{ data.year }}</h2>
-  <mat-dialog-content id="season-confirmation-message">{{ data.prompt | t }}</mat-dialog-content>
+  <h2 mat-dialog-title>{{ data.title ?? ('Saison' | t) }} {{ data.year }}</h2>
+  <mat-dialog-content id="season-confirmation-message">
+    @if (data.route; as route) {
+      <p><strong>{{ route.label }}</strong> · {{ route.distanceM }} m
+        @if (route.startTime) { · {{ route.startTime.slice(0, 5) }} }
+      </p>
+    }
+    {{ data.prompt | t }}
+  </mat-dialog-content>
   <mat-dialog-actions align="end">
     <button mat-button type="button" [mat-dialog-close]="false">{{ 'Annuler' | t }}</button>
-    <button mat-flat-button type="button" [mat-dialog-close]="true">{{ data.label | t }}</button>
+    <button mat-flat-button type="button" [class.remove-route]="!!data.route" [mat-dialog-close]="true">{{ data.label | t }}</button>
   </mat-dialog-actions>
 </ng-template>
 
@@ -208,32 +215,48 @@
         <p role="status">{{ message | t }}</p>
       }
 
+      @if (deletable() === null) {
+        <p role="alert">{{ 'Impossible de vérifier les parcours supprimables' | t }}</p>
+      }
       @if (routes() === undefined) {
         <p>{{ 'Chargement des détails…' | t }}</p>
       } @else if (routes() === null) {
         <p role="alert">{{ 'Impossible de charger les parcours' | t }}</p>
       } @else {
-        <ul class="races">
+        <ul class="races route-list">
           @for (route of routes(); track route.id) {
-            <li class="race">
-              <div>
-                <h3>{{ route.label }}</h3>
+            <li class="race route-card">
+              <div class="route-info">
+                <div class="route-heading">
+                  <h3>{{ route.label }}</h3>
+                  <span class="route-badge" [class.challenge]="route.challenge">
+                    {{ (route.challenge ? 'Challenge' : 'Hors challenge') | t }}
+                  </span>
+                </div>
                 <div class="race-meta">
-                  @if (route.distanceM; as meters) { {{ meters / 1000 | number:'1.0-3':i18n.locale() }} km }
-                  @if (route.startTime; as start) { · {{ start.slice(0, 5) }} }
-                  @if (route.challenge) { · {{ 'Challenge' | t }} }
+                  @if (route.distanceM && !labelShowsDistance(route)) {
+                    <span>{{ route.distanceM / 1000 | number:'1.0-3':i18n.locale() }} km</span>
+                  }
+                  @if (route.startTime; as start) { <span>{{ 'Départ' | t }} {{ start.slice(0, 5) }}</span> }
                 </div>
                 @if (route.openRunnerUrl; as link) {
                   <a [href]="link" target="_blank" rel="noopener noreferrer">{{ 'Voir le parcours sur OpenRunner ↗' | t }}</a>
                 }
               </div>
-              <button mat-stroked-button type="button" (click)="importResults(route)"
-                      [disabled]="saving() || !!routeDraft() || !canImport(route)">
-                {{ 'Importer un JSON' | t }}
-              </button>
-              <button mat-button type="button" (click)="editRoute(route)" [disabled]="saving() || !!routeDraft()">
-                {{ 'Modifier' | t }}
-              </button>
+              <div class="route-actions">
+                <button mat-stroked-button type="button" (click)="importResults(route)"
+                        [disabled]="saving() || !!routeDraft() || !canImport(route)">
+                  {{ 'Importer un JSON' | t }}
+                </button>
+                <button mat-button type="button" (click)="editRoute(route)" [disabled]="saving() || !!routeDraft()">
+                  {{ 'Modifier' | t }}
+                </button>
+                <button mat-button type="button" class="remove-route" (click)="deleteRoute(route)"
+                        [disabled]="saving() || !!routeDraft() || !deletable()?.has(route.id)"
+                        [attr.title]="deletable() && !deletable()?.has(route.id) ? ('Parcours lié à des résultats ou à un import' | t) : null">
+                  {{ 'Supprimer' | t }}
+                </button>
+              </div>
             </li>
           } @empty {
             <li>{{ 'Aucun parcours pour cette course' | t }}</li>

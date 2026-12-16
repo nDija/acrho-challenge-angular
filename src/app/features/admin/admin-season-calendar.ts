@@ -113,6 +113,7 @@ export class AdminSeasonCalendar {
       recalculate: 'Recalculer les succès du podium',
     }[action];
     this.dialog.open(this.confirmation(), {
+      panelClass: 'admin-dialog',
       data: { year, prompt, label },
       width: '460px',
       maxWidth: '94vw',
@@ -254,6 +255,45 @@ export class AdminSeasonCalendar {
     return Math.round((distanceKm ?? 0) * 1000);
   }
 
+  readonly deletable = toSignal(toObservable(this.raceDetails).pipe(
+    switchMap(race => !race?.routes.length ? of(undefined) : this.api.deletableRoutes(race.id).pipe(
+      map(ids => new Set(ids)), catchError(() => of(null)), startWith(undefined),
+    )),
+  ));
+
+  deleteRoute(route: RouteInfo) {
+    const race = this.selectedRace();
+    const year = this.selectedYear();
+    if (!race || !year || this.saving() || this.routeDraft() || !this.deletable()?.has(route.id)) return;
+    this.dialog.open(this.confirmation(), {
+      panelClass: 'admin-dialog',
+      data: { year, title: race.name, route, prompt: 'Supprimer définitivement ce parcours ?', label: 'Supprimer' },
+      width: '460px', maxWidth: '94vw', autoFocus: 'first-tabbable',
+    }).afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(confirmed => {
+      if (confirmed !== true || this.raceId() !== race.id || this.saving()) return;
+      this.savingCalendar.set(true);
+      this.routeNotice.set(null);
+      this.api.deleteCalendarRoute(race.id, route.id).pipe(
+        takeUntilDestroyed(this.destroyRef), finalize(() => this.savingCalendar.set(false)),
+      ).subscribe({
+        next: () => {
+          this.routeNotice.set('Parcours supprimé');
+          this.reloadDetails.update(n => n + 1);
+          this.calendarChanged.emit(year);
+        },
+        error: (error: HttpErrorResponse) => {
+          this.routeNotice.set(error.status === 409 ? 'Parcours lié à des résultats ou à un import' : 'Suppression impossible');
+          this.reloadDetails.update(n => n + 1);
+        },
+      });
+    });
+  }
+
+  labelShowsDistance(route: RouteInfo) {
+    const match = route.label.trim().match(/^(\d+(?:[.,]\d+)?)\s*km$/i);
+    return !!match && Math.round(Number(match[1].replace(',', '.')) * 1000) === route.distanceM;
+  }
+
   canImport(route: RouteInfo) {
     const race = this.selectedRace();
     return !!race && race.status !== 'CANCELLED' &&
@@ -266,10 +306,14 @@ export class AdminSeasonCalendar {
     const year = this.selectedYear();
     if (!race || !year || !this.canImport(route) || this.saving() || this.routeDraft()) return;
     this.dialog.open<ResultImportDialog, unknown, ImportPublished>(ResultImportDialog, {
+      panelClass: 'admin-dialog',
       data: { race: race.name, year, route }, width: '1040px', maxWidth: '96vw', maxHeight: '94dvh',
       autoFocus: 'first-heading',
     }).afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(result => {
-      if (!result) return;
+      if (!result) {
+        this.reloadDetails.update(n => n + 1);
+        return;
+      }
       this.routeNotice.set(`${this.i18n.t('Résultats publiés')} · ${result.results} — ${this.i18n.t('Nouveaux coureurs')} · ${result.newRunners}`);
       this.reload.update(n => n + 1);
       this.reloadDetails.update(n => n + 1);

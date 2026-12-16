@@ -17,6 +17,13 @@ describe('Season closure', () => {
       adminRaces: () => of(statuses.map((state, id) => ({
         id, name: 'Course ' + id, raceDate: '2026-03-01', status: state,
       }))),
+      race: () => of({ id: 1, routes: [
+        { id: 828, distanceM: 10300, label: '10.3 km', startTime: '14:30:00' },
+        { id: 836, distanceM: 10700, label: '10.7 km' },
+      ] }),
+      findOrDiscoverAdminRacePhoto: () => of(null),
+      deletableRoutes: () => of([828]),
+      deleteCalendarRoute: vi.fn(() => of(null)),
       updateSeason: vi.fn(),
     };
     TestBed.configureTestingModule({ providers: [{ provide: AcrhoApi, useValue: api }] });
@@ -35,6 +42,24 @@ describe('Season closure', () => {
     }
     return { fixture, host, button, api, answer };
   }
+
+  it('only deletes an unused route after confirmation, even in a closed season', async () => {
+    const { fixture, host, answer, api } = render(['PUBLISHED', 'PUBLISHED'], 'CLOSED');
+    fixture.componentInstance.selectRace(1);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const buttons = Array.from(host.querySelectorAll('button')).filter(b => b.textContent.trim() === 'Supprimer');
+    expect(buttons.map(b => b.disabled)).toEqual([false, true]);
+    buttons[0].click();
+    fixture.detectChanges();
+    expect(document.querySelector('mat-dialog-content')?.textContent).toContain('14:30');
+    await answer(false);
+    expect(api.deleteCalendarRoute).not.toHaveBeenCalled();
+    buttons[0].click();
+    await answer(true);
+    expect(api.deleteCalendarRoute).toHaveBeenCalledWith(1, 828);
+    expect(host.textContent).toContain('Parcours supprimé');
+  });
 
   it('lists outstanding races and blocks closure', () => {
     const { host, button } = render(['PUBLISHED', 'PLANNED', 'RESULTS_RECEIVED', 'CANCELLED']);
