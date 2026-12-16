@@ -63,11 +63,16 @@ export class App implements OnInit {
   readonly calendarPath = calendarPath;
   readonly standingsPath = standingsPath;
   private readonly route = parsePath(inject(PUBLIC_PATH));
-  private readonly healthCheck = this.browser && timer(0, 30000).pipe(
-    switchMap(() => this.api.health().pipe(timeout(10000), catchError(() => of(null)))),
+  private readonly healthCheck = this.browser && timer(0, 10000).pipe(
+    switchMap(() => this.api.health().pipe(timeout(5000), catchError(error =>
+      // Offline clients must retain access to their cached application.
+      of([502, 503, 504].includes(error.status) ? { status: 'DOWN' } : null)))),
     takeUntilDestroyed(),
   ).subscribe(health => {
     this.apiOnline = health?.status === 'UP';
+    if (health?.status === 'DOWN' || health?.status === 'OUT_OF_SERVICE') {
+      location.replace('/maintenance.html');
+    }
     this.cdr.markForCheck();
   });
   readonly account = new AccountState(

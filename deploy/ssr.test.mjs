@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { runInNewContext } from 'node:vm';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
@@ -30,7 +31,10 @@ test('anonymous SSR, cache, legacy links and maintenance', async t => {
       {entry:{...runner,runnerId:1},rank:1},{entry:{...runner,runnerId:2,firstName:'Bob',category:'V2'},rank:2}]},
   };
   let reads = 0;
+  let down = false;
   const api = await listen(createServer((req,res) => {
+    if (down) return res.writeHead(503).end();
+    if (req.url === '/actuator/health') return res.end('{"status":"UP"}');
     assert.equal(req.headers.cookie, undefined);
     const key = req.url.split('?')[0].slice('/api/v1/'.length);
     if (key === 'seasons') reads++;
@@ -94,6 +98,31 @@ test('anonymous SSR, cache, legacy links and maintenance', async t => {
   await html('/resultats/2026/40-absente',404);
   await html('/classements/2026/inconnu',404);
   assert.match(await html('/?course=12'), /<app-root><\/app-root>/);
+  down = true;
+  const outage = await html('/calendrier/2026',503);
+  assert.match(outage, /Maintenance en cours/);
+  down = false;
+  assert.match(await html('/calendrier/2026'), /<app-root/);
   await writeFile(maintenance, '{"enabled":true}');
-  await html('/',503);
+  assert.equal(await html('/',503), outage);
+
+  let manual = true;
+  let up = true;
+  let reloaded = false;
+  let check;
+  runInNewContext(outage.match(/<script>([\s\S]*?)<\/script>/)[1], {
+    document: {hidden:false}, AbortSignal,
+    setTimeout: fn => { check = fn; },
+    location: {pathname:'/calendrier/2026', reload: () => { reloaded = true; }},
+    fetch: async path => Response.json(path === '/maintenance.json' ? {enabled:manual} : {status:up?'UP':'DOWN'}),
+  });
+  await check();
+  assert.equal(reloaded, false);
+  manual = false;
+  up = false;
+  await check();
+  assert.equal(reloaded, false);
+  up = true;
+  await check();
+  assert.equal(reloaded, true);
 });

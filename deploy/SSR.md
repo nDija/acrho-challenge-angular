@@ -76,7 +76,9 @@ docker compose -f deploy/compose.local.yaml logs --tail 30
 
 Choisir une URL de calendrier, de classement ou de résultats dans le sitemap et remplacer `https://acrho.run` par `http://localhost:4300`. Vérifier dans le code source HTML que les noms attendus sont présents avant exécution du JavaScript. Le sitemap et les URL canoniques conservent le domaine public.
 
-- Si la page de maintenance apparaît, vérifier `dist/local-settings/maintenance.json`. Le serveur et le navigateur lisent ce même fichier. Activer la maintenance renvoie HTTP 503 sur les routes SSR.
+- La maintenance manuelle reste prioritaire. Vérifier `dist/local-settings/maintenance.json` en local ou `front/maintenance.json` sur le PiLab. Le redémarrage du backend ne modifie jamais ce fichier.
+- Si le rendu HTML échoue et que `/actuator/health` ne confirme pas `UP`, le SSR sert la page de maintenance avec HTTP 503. Angular vérifie le backend toutes les 10 secondes et redirige les onglets ouverts en cas de réponse 502, 503, 504, DOWN ou OUT_OF_SERVICE. Une panne réseau côté navigateur ne suffit pas à déclencher la redirection.
+- La page de maintenance visible vérifie toutes les 5 secondes que `enabled` vaut `false` et que le backend répond `UP`. Elle recharge l’URL SSR initiale ou revient à l’accueil après une redirection Angular. Les saisies non enregistrées peuvent être perdues lors de la redirection.
 - Si une page renvoie HTTP 503 sans page de maintenance, vérifier les journaux et la disponibilité de l’API depuis Docker Desktop. Une saison absente renvoie HTTP 404. Une base sans saison publique ne permet pas de rendre l’accueil.
 - Après une modification Angular, relancer le build puis la commande Compose avec `--build`. Recréer le fichier local si le dossier `dist` a été nettoyé.
 

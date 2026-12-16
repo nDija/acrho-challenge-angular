@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="fr">
   <head>
+    <base href="/">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
@@ -43,11 +44,33 @@
       <header><img src="assets/acrho-logo.png" alt="" width="50" height="50"> acrho.run</header>
       <h1>Maintenance en cours</h1>
       <p>Le calendrier, les résultats et les classements sont temporairement indisponibles.
-        Merci pour votre patience. Réessayez dans quelques minutes.</p>
+        Cette page se rechargera automatiquement dès la reprise du service.</p>
       <a href="./">Réessayer</a>
       <svg viewBox="0 0 240 120" fill="none" stroke="#d3ece5" stroke-width="8" aria-hidden="true">
         <path d="M16 130 Q100 128 140 70 T260 12 M44 150 Q128 142 160 84 T260 36 M80 166 Q148 154 182 98 T260 60 M116 182 Q176 168 204 112 T260 84"/>
       </svg>
     </main>
+    <script>
+      async function readStatus(path) {
+        const response = await fetch(path, {
+          cache: 'no-store', headers: { 'ngsw-bypass': 'true' }, signal: AbortSignal.timeout(4000)
+        });
+        return response.ok ? response.json() : null;
+      }
+      async function checkRecovery() {
+        try {
+          if (!document.hidden && (await readStatus('/maintenance.json'))?.enabled === false
+              && (await readStatus('/actuator/health'))?.status === 'UP') {
+            if (location.pathname === '/maintenance.html') location.replace('/');
+            else location.reload();
+            return;
+          }
+        } catch {
+          // Caddy may still be waiting for Spring to start.
+        }
+        setTimeout(checkRecovery, 5000);
+      }
+      setTimeout(checkRecovery, 5000);
+    </script>
   </body>
 </html>

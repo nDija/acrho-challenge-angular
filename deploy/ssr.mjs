@@ -5,6 +5,7 @@ import { parsePath, render, resultPath, slug } from '../dist/acrho-challenge-ang
 const origin = 'https://acrho.run';
 const dir = new URL(process.env.SITE_URL ?? '../dist/acrho-challenge-angular/browser/', import.meta.url);
 const template = await readFile(new URL('index.csr.html', dir), 'utf8');
+const maintenancePage = await readFile(new URL('maintenance.html', dir), 'utf8');
 const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
 function photoHints(photo) {
@@ -130,7 +131,7 @@ export function publicServer({api = 'http://127.0.0.1:8080', maintenance = new U
       const url = new URL(req.url, origin);
       const path = url.pathname;
       if (JSON.parse(await readFile(maintenance, 'utf8')).enabled) {
-        return res.writeHead(503, {'Retry-After':'300'}).end(await readFile(new URL('maintenance.html', dir)));
+        return res.writeHead(503, {'Retry-After':'300'}).end(maintenancePage);
       }
       if (path === '/' && url.searchParams.has('course')) return res.end(template);
       if (path !== '/' && path !== '/sitemap.xml' && !parsePath(path)) {
@@ -142,6 +143,13 @@ export function publicServer({api = 'http://127.0.0.1:8080', maintenance = new U
       res.writeHead(result.status ?? 200).end(result.body ?? 'Page indisponible');
     } catch (error) {
       console.error(error);
+      if (!res.headersSent && !req.url.startsWith('/sitemap.xml')) {
+        // Check only on rendering failure to avoid an extra request on healthy pages.
+        const healthy = await fetch(api + '/actuator/health', {signal: AbortSignal.timeout(2500)})
+          .then(async response => response.ok && (await response.json()).status === 'UP')
+          .catch(() => false);
+        if (!healthy) return res.writeHead(503, {'Retry-After':'15'}).end(maintenancePage);
+      }
       if (!res.headersSent) res.writeHead(503, {'Retry-After':'60'});
       res.end(template);
     }
