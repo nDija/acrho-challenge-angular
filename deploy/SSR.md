@@ -76,6 +76,14 @@ docker compose -f deploy/compose.local.yaml logs --tail 30
 
 Choisir une URL de calendrier, de classement ou de résultats dans le sitemap et remplacer `https://acrho.run` par `http://localhost:4300`. Vérifier dans le code source HTML que les noms attendus sont présents avant exécution du JavaScript. Le sitemap et les URL canoniques conservent le domaine public.
 
+### Contrôles SEO depuis la v1.4.3
+
+L’accueil affiche la saison de l’année en cours à Bruxelles si elle est publique, sinon la première saison publique fournie par l’API. Le calendrier de cette saison reste accessible par année. Son lien canonique, son champ Open Graph `og:url` et son URL JSON-LD désignent tous `https://acrho.run/`. Le sitemap inclut uniquement l’accueil pour cette saison et conserve les calendriers des autres saisons.
+
+Le graphe JSON-LD décrit le site (`WebSite`) sur l’accueil, les calendriers et classements (`CollectionPage`) et les résultats publiés (`WebPage`). Une liste non vide (`ItemList`) reprend les courses publiées ou les coureurs de la première page rendue. La position indique l’ordre d’affichage, y compris en cas d’égalité.
+
+Les résultats ne déclarent plus de `SportsEvent`. Les courses à venir restent dans le calendrier sans page individuelle. Après déploiement, vérifier une page de résultats avec le test de l’URL active dans Search Console, puis suivre le rapport Événements après réexploration.
+
 - La maintenance manuelle reste prioritaire. Vérifier `dist/local-settings/maintenance.json` en local ou `front/maintenance.json` sur le PiLab. Le redémarrage du backend ne modifie jamais ce fichier.
 - Si le rendu HTML échoue et que `/actuator/health` ne confirme pas `UP`, le SSR sert la page de maintenance avec HTTP 503. Angular vérifie le backend toutes les 10 secondes et redirige les onglets ouverts en cas de réponse 502, 503, 504, DOWN ou OUT_OF_SERVICE. Une panne réseau côté navigateur ne suffit pas à déclencher la redirection.
 - La page de maintenance visible vérifie toutes les 5 secondes que `enabled` vaut `false` et que le backend répond `UP`. Elle recharge l’URL SSR initiale ou revient à l’accueil après une redirection Angular. Les saisies non enregistrées peuvent être perdues lors de la redirection.

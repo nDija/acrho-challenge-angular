@@ -8,6 +8,22 @@ const template = await readFile(new URL('index.csr.html', dir), 'utf8');
 const maintenancePage = await readFile(new URL('maintenance.html', dir), 'utf8');
 const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
+function structuredData({url, title, description, type, items}) {
+  const site = {'@type':'WebSite', '@id':origin + '/#website', name:'acrho.run', url:origin + '/'};
+  const page = {'@type':type, name:title, description, url, isPartOf:{'@id':site['@id']}};
+  if (items.length) {
+    page.mainEntity = {
+      '@type':'ItemList',
+      itemListElement:items.map((item, index) => ({'@type':'ListItem', position:index + 1, ...item})),
+    };
+  }
+  return {'@context':'https://schema.org', '@graph':url === site.url ? [site, page] : [page]};
+}
+
+function runnerItem(runner) {
+  return {name:[runner.firstName, runner.lastName].filter(Boolean).join(' ').trim()};
+}
+
 function photoHints(photo) {
   const allowed = value => {
     if (!value || !URL.canParse(value)) return false;
@@ -38,11 +54,14 @@ export function publicServer({api = 'http://127.0.0.1:8080', maintenance = new U
   async function page(path) {
     const route = parsePath(path);
     const seasons = (await get('seasons')).filter(s => s.status !== 'DRAFT');
+    const current = Number(new Intl.DateTimeFormat('fr', {year: 'numeric', timeZone: 'Europe/Brussels'}).format());
+    const homeYear = seasons.find(s => s.year === current)?.year ?? seasons[0]?.year;
     const categories = await get('categories');
     if (path === '/sitemap.xml') {
       const urls = ['/'];
       for (const {year} of seasons) {
-        urls.push('/calendrier/' + year, '/classements/' + year);
+        if (year !== homeYear) urls.push('/calendrier/' + year);
+        urls.push('/classements/' + year);
         for (const c of categories) urls.push('/classements/' + year + '/' + slug(c.code));
         const races = await get('seasons/year/' + year + '/races?status=PUBLISHED');
         for (const race of races) if (race.status === 'PUBLISHED') urls.push(resultPath(year, race));
@@ -50,8 +69,7 @@ export function publicServer({api = 'http://127.0.0.1:8080', maintenance = new U
       return {xml: true, ttl: 3600, body: '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
         urls.map(url => '<url><loc>' + origin + escape(url) + '</loc></url>').join('') + '</urlset>'};
     }
-    const current = Number(new Intl.DateTimeFormat('fr', {year: 'numeric', timeZone: 'Europe/Brussels'}).format());
-    const year = route?.year ?? seasons.find(s => s.year === current)?.year ?? seasons[0]?.year;
+    const year = route?.year ?? homeYear;
     const season = seasons.find(s => s.year === year);
     if (!season) return {status: path === '/' ? 503 : 404};
     const data = new Map([['/api/v1/seasons', seasons], ['/api/v1/categories', categories]]);
@@ -63,7 +81,8 @@ export function publicServer({api = 'http://127.0.0.1:8080', maintenance = new U
     let hints = '';
     let title = 'Calendrier ACRHO ' + year;
     let description = 'Dates, lieux et résultats des courses du challenge ACRHO ' + year + '.';
-    let schema = {'@context':'https://schema.org', '@type':'CollectionPage'};
+    let type = 'CollectionPage';
+    let items = [];
     if (route?.view === 'classements') {
       const category = categories.find(c => slug(c.code) === route.category);
       if (route.category && !category) return {status: 404};
@@ -71,7 +90,8 @@ export function publicServer({api = 'http://127.0.0.1:8080', maintenance = new U
       description = title + ' avec les participations, points et bonus des coureurs.';
       const params = new URLSearchParams({page: '0', size: '20', year: String(year)});
       if (category) params.set('category', route.category);
-      await load('standings/page', '?' + params);
+      const standings = await load('standings/page', '?' + params);
+      items = standings.entries.map(({entry}) => runnerItem(entry)).filter(item => item.name);
     } else {
       const races = await load('seasons/year/' + year + '/races');
       if (route?.raceId != null) {
@@ -82,19 +102,26 @@ export function publicServer({api = 'http://127.0.0.1:8080', maintenance = new U
         const detail = await load('races/' + race.id);
         hints = photoHints(detail.photo);
         const selected = detail.routes.find(route => route.challenge) ?? detail.routes[0];
-        if (selected) await load('routes/' + selected.id + '/results', '?page=0&size=20&sort=overallRank,asc');
+        if (selected) {
+          const results = await load('routes/' + selected.id + '/results', '?page=0&size=20&sort=overallRank,asc');
+          items = results.content.map(row => runnerItem(row.runner)).filter(item => item.name);
+        }
         title = 'Résultats · ' + race.name + ' ' + year;
         description = 'Classement, temps et points de la course ' + race.name + ' du ' + race.raceDate + '.';
-        schema = {...schema, '@type':'SportsEvent', name:race.name, startDate:race.raceDate, sport:'Running',
-          location:race.city ? {'@type':'Place', name:race.city} : undefined};
+        type = 'WebPage';
+      } else {
+        items = races.filter(race => race.status === 'PUBLISHED')
+          .sort((a,b) => b.raceDate.localeCompare(a.raceDate))
+          .map(race => ({name:race.name, url:origin + resultPath(year, race)}));
       }
     }
-    const url = origin + path;
+    const url = origin + (route?.view === 'calendrier' && year === homeYear ? '/' : path);
     title += ' | acrho.run';
+    const schema = structuredData({url, title, description, type, items});
     const tags = hints + '<title>' + escape(title) + '</title><link rel="canonical" href="' + url + '">' +
       '<meta name="description" content="' + escape(description) + '">' +
       Object.entries({title, description, url}).map(([key,value]) => '<meta property="og:' + key + '" content="' + escape(value) + '">').join('') +
-      '<script type="application/ld+json">' + JSON.stringify({name:title, ...schema, url}).replaceAll('<', '\\u003c') + '</script>';
+      '<script type="application/ld+json">' + JSON.stringify(schema).replaceAll('<', '\\u003c') + '</script>';
     const document = template.replace(/<meta\s+property="og:(title|description|url)"[^>]*>/g, '')
       .replace(/<title>.*?<\/title>/, () => tags);
     const body = await render(document, path, data);

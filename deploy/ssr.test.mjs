@@ -7,6 +7,20 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { publicServer } from './ssr.mjs';
 
+function metadata(html, path, type) {
+  const url = 'https://acrho.run' + path;
+  assert.ok(html.includes('rel="canonical" href="' + url + '"'));
+  assert.ok(html.includes('property="og:url" content="' + url + '"'));
+  const graph = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1])['@graph'];
+  assert.doesNotMatch(JSON.stringify(graph), /SportsEvent/);
+  if (path === '/') assert.equal(graph[0]['@type'], 'WebSite');
+  const page = graph.at(-1);
+  assert.equal(page['@type'], type);
+  assert.equal(page.url, url);
+  assert.ok(page.description);
+  return page.mainEntity;
+}
+
 test('anonymous SSR, cache, legacy links and maintenance', async t => {
   const temp = await mkdtemp(join(tmpdir(), 'acrho-'));
   const maintenance = join(temp, 'maintenance.json');
@@ -21,7 +35,8 @@ test('anonymous SSR, cache, legacy links and maintenance', async t => {
   const categories = [{code:'V1', label:'Vétérans'}];
   const runner = {firstName:'Alice', lastName:'Test', category:'V1', score:{participations:12, resultPoints:80, bonusPoints:2}};
   const data = {
-    'standings/revision':1, seasons:[{year:2026,status:'OPEN'}], categories,
+    'standings/revision':1, seasons:[{year:2026,status:'OPEN'},{year:2001,status:'CLOSED'}], categories,
+    'seasons/year/2001/races':[],
     'seasons/year/2026/races':[race, {...race,id:13,status:'PLANNED',name:'Prochaine Course'}], 'races/12':{...race,
       photo:{url:'https://thumb.wikimedia.org/960.jpg',mobileUrl:'https://thumb.wikimedia.org/500.jpg',
         sourceUrl:'https://commons.wikimedia.org/wiki/File:Scene.jpg',author:'Example',license:'CC0'},
@@ -55,7 +70,13 @@ test('anonymous SSR, cache, legacy links and maintenance', async t => {
     assert.equal(response.status,status,path);
     return response.text();
   }
-  assert.match(await html('/'), /href="\/resultats\/2026\/12-la-foulee"/);
+  const home = await html('/');
+  assert.match(home, /href="\/resultats\/2026\/12-la-foulee"/);
+  const list = metadata(home, '/', 'CollectionPage');
+  assert.equal(list['@type'], 'ItemList');
+  assert.deepEqual(list.itemListElement, [
+    {'@type':'ListItem',position:1,name:race.name,url:'https://acrho.run/resultats/2026/12-la-foulee'}
+  ]);
   await html('/');
   assert.equal(reads,1);
   data['standings/revision']++;
@@ -64,11 +85,14 @@ test('anonymous SSR, cache, legacy links and maintenance', async t => {
   const calendar = await html('/calendrier/2026');
   assert.match(calendar, /La Foulée/);
   assert.match(calendar, /Prochaine Course/);
-  assert.match(calendar, /rel="canonical" href="https:\/\/acrho.run\/calendrier\/2026"/);
+  assert.deepEqual(metadata(calendar, '/', 'CollectionPage'), list);
+  assert.equal(metadata(await html('/calendrier/2001'), '/calendrier/2001', 'CollectionPage'), undefined);
   assert.match(calendar, /<title>Calendrier ACRHO 2026/);
   await html('/resultats/2026/13-prochaine-course',404);
   assert.match(await html('/classements/2026'), /Bob/);
   const category = await html('/classements/2026/v1');
+  assert.deepEqual(metadata(category, '/classements/2026/v1', 'CollectionPage').itemListElement,
+    [{'@type':'ListItem',position:1,name:'Alice Test'}]);
   assert.match(category, /Alice/);
   const stateTag = category.match(/<script[^>]+id="ng-state"[^>]*>(.*?)<\/script>/s);
   assert.ok(stateTag);
@@ -85,7 +109,7 @@ test('anonymous SSR, cache, legacy links and maintenance', async t => {
     assert.match(page, /"__nghData__"/);
   }
   assert.match(results, /Alice/);
-  assert.match(results, /SportsEvent/);
+  assert.equal(metadata(results, '/resultats/2026/12-la-foulee', 'WebPage').itemListElement[0].name, 'Alice Test');
   assert.match(results, /<meta name="viewport"[^>]*>.*?<link rel="preload" as="image"/s);
   assert.match(results, /<link rel="preconnect" href="https:\/\/thumb.wikimedia.org"/);
   assert.match(results, /<link rel="preload" as="image"[^>]* media="\(max-width: 540px\)" href="https:\/\/thumb.wikimedia.org\/500.jpg"/);
@@ -94,7 +118,11 @@ test('anonymous SSR, cache, legacy links and maintenance', async t => {
   assert.match(results, /<source[^>]*srcset="https:\/\/thumb.wikimedia.org\/500.jpg"/);
   assert.match(results, /<img[^>]*fetchpriority="high"[^>]*src="https:\/\/thumb.wikimedia.org\/960.jpg"/);
   assert.match(results, /Example · CC0/);
-  assert.match(await html('/sitemap.xml'), /12-la-foulee/);
+  const sitemap = await html('/sitemap.xml');
+  assert.match(sitemap, /12-la-foulee/);
+  assert.ok(sitemap.includes('<loc>https://acrho.run/</loc>'));
+  assert.ok(sitemap.includes('/calendrier/2001'));
+  assert.ok(!sitemap.includes('/calendrier/2026'));
   await html('/resultats/2026/40-absente',404);
   await html('/classements/2026/inconnu',404);
   assert.match(await html('/?course=12'), /<app-root><\/app-root>/);
