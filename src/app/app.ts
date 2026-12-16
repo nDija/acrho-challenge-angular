@@ -12,6 +12,7 @@ import { CalendarState } from './features/races/calendar-state';
 import { CalendarActions } from './shared/calendar-actions';
 import { Administration } from './features/admin/administration';
 import { Paginator } from './shared/paginator';
+import { PageLinks } from './shared/page-links';
 import { RacePhotoCredit } from './features/races/race-photo-credit';
 import { RunnerSeason } from './features/runners/runner-season';
 import { RunnerSearch } from './features/runners/runner-search';
@@ -50,7 +51,7 @@ type AppView = 'calendar' | 'runners' | 'regulation' | 'settings' | 'favorites' 
 
 @Component({
   selector: 'app-root', standalone: true,
-  imports: [PlannedRaceDetails, Administration, Paginator, RacePhotoCredit, RunnerSeason, RunnerSearch, ResultFilters, RaceBoosts, AccountSettings, Regulation, Photos, Sponsors, ProjectCredits, SeasonStats, CalendarActions, RaceTips, RaceRegistration, RaceWeather, RankedRunnerAvatar, RunnerStandingCard, RunnerRankHistory, RunnerResultDetails, RunnerVdotChart, RunnerAchievements, Standings, TranslatePipe, ClubNamePipe, CommonModule, SiteInfo, MatIconModule, MatProgressSpinnerModule],
+  imports: [PlannedRaceDetails, Administration, Paginator, PageLinks, RacePhotoCredit, RunnerSeason, RunnerSearch, ResultFilters, RaceBoosts, AccountSettings, Regulation, Photos, Sponsors, ProjectCredits, SeasonStats, CalendarActions, RaceTips, RaceRegistration, RaceWeather, RankedRunnerAvatar, RunnerStandingCard, RunnerRankHistory, RunnerResultDetails, RunnerVdotChart, RunnerAchievements, Standings, TranslatePipe, ClubNamePipe, CommonModule, SiteInfo, MatIconModule, MatProgressSpinnerModule],
   templateUrl: './app.html', styleUrl: './app.scss'
 })
 export class App implements OnInit {
@@ -147,7 +148,7 @@ export class App implements OnInit {
         this.seasons = xs;
         if (xs.length && !xs.some((s) => s.year === this.selectedYear)) this.selectedYear = xs[0].year;
         if (this.activeView === 'calendar') {
-          if (Number.isSafeInteger(raceId) && raceId > 0) this.results.open(raceId);
+          if (Number.isSafeInteger(raceId) && raceId > 0) this.results.open(raceId, this.route?.course, this.route?.page);
           else this.loadRaces();
         }
         this.cdr.markForCheck();

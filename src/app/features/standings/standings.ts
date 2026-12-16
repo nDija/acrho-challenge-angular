@@ -1,4 +1,5 @@
-import { parsePath, PUBLIC_PATH, slug } from '../../public-path';
+import { pagePath, parsePath, PUBLIC_PATH, slug, standingsPath } from '../../public-path';
+import { PageLinks } from '../../shared/page-links';
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -16,7 +17,7 @@ import { RankedRunnerAvatar } from './ranked-runner-avatar';
 
 @Component({
   selector: 'app-standings',
-  imports: [RankedRunnerAvatar, DecimalPipe, TranslatePipe, MatButtonModule, MatFormFieldModule, MatSelectModule, MatProgressSpinnerModule, Paginator],
+  imports: [RankedRunnerAvatar, DecimalPipe, TranslatePipe, MatButtonModule, MatFormFieldModule, MatSelectModule, MatProgressSpinnerModule, Paginator, PageLinks],
   template: `
     <h1 id="standings-title">{{ 'Classement de la saison' | t }} @if (standings(); as data) { {{ data.year }} }</h1>
     @if (standings(); as data) {
@@ -59,6 +60,10 @@ import { RankedRunnerAvatar } from './ranked-runner-avatar';
             </li>
           }
         </ul>
+        @if (!includeProvisional() && data.size === 20) {
+          <app-page-links [base]="base(data.year)" [index]="data.page" [total]="data.total"
+                          [label]="'Classement de la saison' | t" />
+        }
         @defer (on viewport; hydrate on viewport) {
           <app-paginator [label]="'Classement de la saison' | t" [length]="data.total"
                          [pageIndex]="data.page" [pageSize]="data.size" [pageSizeOptions]="[20, 50, 100]"
@@ -200,7 +205,7 @@ export class Standings {
   protected readonly category = computed(() =>
     this.standings()?.categories.find(c => slug(c.code) === this.selected())?.code ?? '');
   protected readonly includeProvisional = signal(false);
-  private pageIndex = 0;
+  private pageIndex = this.route?.view === 'classements' ? this.route.page : 0;
   private pageSize = 20;
   protected readonly reload = new Subject<void>();
   private readonly api = inject(AcrhoApi);
@@ -210,23 +215,34 @@ export class Standings {
       this.includeProvisional(), this.pageIndex, this.pageSize).pipe(catchError(() => of(null)))),
   ));
 
+  protected base(year: number) {
+    return standingsPath(year) + (this.selected() ? '/' + this.selected() : '');
+  }
+
+  private updateUrl() {
+    const year = this.standings()?.year;
+    if (year) history.replaceState(history.state, '', pagePath(this.base(year),
+      this.includeProvisional() || this.pageSize !== 20 ? 0 : this.pageIndex));
+  }
+
   protected setIncludeProvisional(include: boolean) {
     this.includeProvisional.set(include);
     this.pageIndex = 0;
+    this.updateUrl();
     this.reload.next();
   }
 
   protected selectCategory(category: string) {
     this.selected.set(category ? slug(category) : '');
-    const year = this.standings()?.year;
-    if (year) history.replaceState(null, '', '/classements/' + year + (category ? '/' + slug(category) : ''));
     this.pageIndex = 0;
+    this.updateUrl();
     this.reload.next();
   }
 
   protected changePage({ pageIndex, pageSize }: PageEvent) {
     this.pageIndex = pageIndex;
     this.pageSize = pageSize;
+    this.updateUrl();
     this.reload.next();
   }
 

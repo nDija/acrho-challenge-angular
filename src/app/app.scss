@@ -130,7 +130,8 @@ a.nav-item, a.race-row { text-decoration: none; }
 
 
 
-.route-card[aria-pressed="true"] {
+.route-card { text-decoration:none; }
+.route-card[aria-current="page"] {
   border-color: var(--acrho-accent);
   box-shadow: inset 0 0 0 2px var(--acrho-accent);
   background-image: linear-gradient(color-mix(in srgb, var(--acrho-accent) 12%, transparent) 0 100%);

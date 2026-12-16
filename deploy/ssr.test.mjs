@@ -34,13 +34,15 @@ test('anonymous SSR, cache, legacy links and maintenance', async t => {
   const race = {id:12, name:'La Foulée', status:'PUBLISHED', raceDate:'2026-03-01', city:'Tournai'};
   const categories = [{code:'V1', label:'Vétérans'}];
   const runner = {firstName:'Alice', lastName:'Test', category:'V1', score:{participations:12, resultPoints:80, bonusPoints:2}};
+  const routes = [{id:6,label:'5 km',distanceM:5000,challenge:false},{id:7,label:'10 km',distanceM:10000,challenge:true}];
   const data = {
+    'seasons/result-routes':routes.map(r => ({...r,raceId:12,total:r.id === 6 ? 21 : 1})),
     'standings/revision':1, seasons:[{year:2026,status:'OPEN'},{year:2001,status:'CLOSED'}], categories,
     'seasons/year/2001/races':[],
     'seasons/year/2026/races':[race, {...race,id:13,status:'PLANNED',name:'Prochaine Course'}], 'races/12':{...race,
       photo:{url:'https://thumb.wikimedia.org/960.jpg',mobileUrl:'https://thumb.wikimedia.org/500.jpg',
         sourceUrl:'https://commons.wikimedia.org/wiki/File:Scene.jpg',author:'Example',license:'CC0'},
-      routes:[{id:6,label:'5 km',challenge:false},{id:7,label:'10 km',challenge:true}]},
+      routes},
     'routes/7/results':{content:[{overallRank:1,runner,time:'00:42:00'}], total:1,page:0},
     'standings/page':{year:2026,categories,page:0,size:20,total:4535,entries:[
       {entry:{...runner,runnerId:1},rank:1},{entry:{...runner,runnerId:2,firstName:'Bob',category:'V2'},rank:2}]},
@@ -53,11 +55,18 @@ test('anonymous SSR, cache, legacy links and maintenance', async t => {
     assert.equal(req.headers.cookie, undefined);
     const key = req.url.split('?')[0].slice('/api/v1/'.length);
     if (key === 'seasons') reads++;
+    const page = Number(new URL(req.url, 'http://localhost').searchParams.get('page'));
+    if (key === 'routes/6/results') {
+      const firstName = page === 0 ? 'Claire' : 'Lucie';
+      return res.end(JSON.stringify({content:[{overallRank:page*20+1,runner:{...runner,firstName}}],total:21,page}));
+    }
     if (key === 'standings/page') {
       const params = new URL(req.url, 'http://localhost').searchParams;
       assert.equal(params.get('year'), '2026');
       assert.equal(params.get('size'), '20');
-      assert.equal(params.get('page'), '0');
+      if (page) return res.end(JSON.stringify({...data[key],page,entries:[
+        {entry:{...runner,runnerId:21,firstName:'Marie'},rank:21}
+      ]}));
       if (params.get('category') === 'v1') {
         return res.end(JSON.stringify({...data[key], total:1, entries:data[key].entries.slice(0,1)}));
       }
@@ -89,7 +98,18 @@ test('anonymous SSR, cache, legacy links and maintenance', async t => {
   assert.equal(metadata(await html('/calendrier/2001'), '/calendrier/2001', 'CollectionPage'), undefined);
   assert.match(calendar, /<title>Calendrier ACRHO 2026/);
   await html('/resultats/2026/13-prochaine-course',404);
-  assert.match(await html('/classements/2026'), /Bob/);
+  const general = await html('/classements/2026');
+  assert.match(general, /Bob/);
+  assert.ok(general.includes('href="/classements/2026?page=2"'));
+  const second = await html('/classements/2026?page=2');
+  assert.match(second, /Marie/);
+  assert.doesNotMatch(second, /Bob/);
+  assert.ok(second.includes('href="/classements/2026"'));
+  metadata(second, '/classements/2026?page=2', 'CollectionPage');
+  const v1Second = await html('/classements/2026/v1?page=2');
+  assert.ok(v1Second.includes('href="/classements/2026/v1?page=3"'));
+  assert.ok(v1Second.includes('page=1&size=20&year=2026&category=v1'));
+  assert.equal(await html('/classements/2026'), general);
   const category = await html('/classements/2026/v1');
   assert.deepEqual(metadata(category, '/classements/2026/v1', 'CollectionPage').itemListElement,
     [{'@type':'ListItem',position:1,name:'Alice Test'}]);
@@ -109,6 +129,27 @@ test('anonymous SSR, cache, legacy links and maintenance', async t => {
     assert.match(page, /"__nghData__"/);
   }
   assert.match(results, /Alice/);
+  const short = '/resultats/2026/12-la-foulee/5000m';
+  assert.ok(results.includes('href="' + short + '"'));
+  const firstShort = await html(short);
+  assert.match(firstShort, /Claire/);
+  assert.ok(firstShort.includes('href="' + short + '?page=2"'));
+  const last = await html(short + '?page=2');
+  assert.match(last, /Lucie/);
+  assert.doesNotMatch(last, /Claire/);
+  const keys = Object.keys(JSON.parse(last.match(/<script[^>]+id="ng-state"[^>]*>(.*?)<\/script>/s)[1]));
+  assert.deepEqual(keys.filter(k => k.includes('/routes/')), ['/api/v1/routes/6/results?page=1&size=20&sort=overallRank,asc']);
+  assert.match(last, /<title>[^<]*5 km · Page 2/);
+  metadata(last, short + '?page=2', 'WebPage');
+  assert.equal(await html(short), firstShort);
+  for (const invalid of ['?page=0','?page=-2','?page=3','?page=2&page=3','?page=x','/bad']) {
+    await html(short + invalid,404);
+  }
+  await html('/resultats/2026/12-la-foulee/123m',404);
+  await html('/classements/2026?page=228',404);
+  const redirect = await fetch(base + short + '?page=1',{redirect:'manual'});
+  assert.equal(redirect.status,301);
+  assert.equal(redirect.headers.get('location'),short);
   assert.equal(metadata(results, '/resultats/2026/12-la-foulee', 'WebPage').itemListElement[0].name, 'Alice Test');
   assert.match(results, /<meta name="viewport"[^>]*>.*?<link rel="preload" as="image"/s);
   assert.match(results, /<link rel="preconnect" href="https:\/\/thumb.wikimedia.org"/);
@@ -123,6 +164,8 @@ test('anonymous SSR, cache, legacy links and maintenance', async t => {
   assert.ok(sitemap.includes('<loc>https://acrho.run/</loc>'));
   assert.ok(sitemap.includes('/calendrier/2001'));
   assert.ok(!sitemap.includes('/calendrier/2026'));
+  assert.ok(sitemap.includes(short + '?page=2</loc>'));
+  assert.ok(!sitemap.includes(short + '?page=3'));
   await html('/resultats/2026/40-absente',404);
   await html('/classements/2026/inconnu',404);
   assert.match(await html('/?course=12'), /<app-root><\/app-root>/);

@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { parsePath, render, resultPath, slug } from '../dist/acrho-challenge-angular/server/server.mjs';
+import { parsePath, render, resultPath, routePath, routeSlug, pagePath, slug } from '../dist/acrho-challenge-angular/server/server.mjs';
 
 const origin = 'https://acrho.run';
 const dir = new URL(process.env.SITE_URL ?? '../dist/acrho-challenge-angular/browser/', import.meta.url);
@@ -47,24 +47,38 @@ export function publicServer({api = 'http://127.0.0.1:8080', maintenance = new U
   let revision;
   async function get(path) {
     const response = await fetch(api + '/api/v1/' + path, {signal: AbortSignal.timeout(10000), redirect: 'error'});
+    // Keep the existing sitemap available during a rolling upgrade from v1.4.2.
+    if (path === 'seasons/result-routes' && [400,404].includes(response.status)) return [];
     if (!response.ok) throw new Error('Public API ' + response.status);
     return response.json();
   }
 
   async function page(path) {
     const route = parsePath(path);
+    const pageIndex = route?.page ?? 0;
     const seasons = (await get('seasons')).filter(s => s.status !== 'DRAFT');
     const current = Number(new Intl.DateTimeFormat('fr', {year: 'numeric', timeZone: 'Europe/Brussels'}).format());
     const homeYear = seasons.find(s => s.year === current)?.year ?? seasons[0]?.year;
     const categories = await get('categories');
     if (path === '/sitemap.xml') {
       const urls = ['/'];
+      const byRace = Map.groupBy(await get('seasons/result-routes'), r => r.raceId);
       for (const {year} of seasons) {
         if (year !== homeYear) urls.push('/calendrier/' + year);
         urls.push('/classements/' + year);
         for (const c of categories) urls.push('/classements/' + year + '/' + slug(c.code));
         const races = await get('seasons/year/' + year + '/races?status=PUBLISHED');
-        for (const race of races) if (race.status === 'PUBLISHED') urls.push(resultPath(year, race));
+        for (const race of races) {
+          if (race.status !== 'PUBLISHED') continue;
+          const base = resultPath(year, race);
+          const routes = byRace.get(race.id) ?? [];
+          urls.push(base);
+          for (const course of routes) {
+            const link = routePath(base, routes, course);
+            if (link !== base && course.total) urls.push(link);
+            for (let i = 1; i * 20 < course.total; i++) urls.push(pagePath(link, i));
+          }
+        }
       }
       return {xml: true, ttl: 3600, body: '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
         urls.map(url => '<url><loc>' + origin + escape(url) + '</loc></url>').join('') + '</urlset>'};
@@ -88,26 +102,31 @@ export function publicServer({api = 'http://127.0.0.1:8080', maintenance = new U
       if (route.category && !category) return {status: 404};
       title = 'Classement ACRHO ' + year + (category ? ' · ' + category.label : ' · Général');
       description = title + ' avec les participations, points et bonus des coureurs.';
-      const params = new URLSearchParams({page: '0', size: '20', year: String(year)});
+      const params = new URLSearchParams({page: String(pageIndex), size: '20', year: String(year)});
       if (category) params.set('category', route.category);
       const standings = await load('standings/page', '?' + params);
+      if (pageIndex && pageIndex * 20 >= standings.total) return {status:404};
       items = standings.entries.map(({entry}) => runnerItem(entry)).filter(item => item.name);
     } else {
       const races = await load('seasons/year/' + year + '/races');
       if (route?.raceId != null) {
         const race = races.find(r => r.id === route.raceId && r.status === 'PUBLISHED');
         if (!race) return {status:404};
-        const canonical = resultPath(year, race);
-        if (path !== canonical) return {status:301, location:canonical};
         const detail = await load('races/' + race.id);
         hints = photoHints(detail.photo);
-        const selected = detail.routes.find(route => route.challenge) ?? detail.routes[0];
+        const selected = detail.routes.find(r => routeSlug(detail.routes, r) === route.course);
+        if (!selected && (route.course || pageIndex || detail.routes.length)) return {status:404};
+        const base = resultPath(year, race);
+        const canonical = pagePath(selected ? routePath(base, detail.routes, selected) : base, pageIndex);
+        if (path !== canonical) return {status:301, location:canonical};
         if (selected) {
-          const results = await load('routes/' + selected.id + '/results', '?page=0&size=20&sort=overallRank,asc');
+          const results = await load('routes/' + selected.id + '/results', '?page=' + pageIndex + '&size=20&sort=overallRank,asc');
+          if (pageIndex && pageIndex * 20 >= results.total) return {status:404};
           items = results.content.map(row => runnerItem(row.runner)).filter(item => item.name);
         }
-        title = 'Résultats · ' + race.name + ' ' + year;
-        description = 'Classement, temps et points de la course ' + race.name + ' du ' + race.raceDate + '.';
+        const distance = selected?.distanceM ? ' · ' + (selected.distanceM / 1000).toLocaleString('fr-BE') + ' km' : '';
+        title = 'Résultats · ' + race.name + ' ' + year + distance;
+        description = 'Classement, temps et points de la course ' + race.name + ' du ' + race.raceDate + distance + '.';
         type = 'WebPage';
       } else {
         items = races.filter(race => race.status === 'PUBLISHED')
@@ -116,6 +135,10 @@ export function publicServer({api = 'http://127.0.0.1:8080', maintenance = new U
       }
     }
     const url = origin + (route?.view === 'calendrier' && year === homeYear ? '/' : path);
+    if (pageIndex) {
+      title += ' · Page ' + (pageIndex + 1);
+      description += ' Page ' + (pageIndex + 1) + '.';
+    }
     title += ' | acrho.run';
     const schema = structuredData({url, title, description, type, items});
     const tags = hints + '<title>' + escape(title) + '</title><link rel="canonical" href="' + url + '">' +
@@ -164,7 +187,14 @@ export function publicServer({api = 'http://127.0.0.1:8080', maintenance = new U
       if (path !== '/' && path !== '/sitemap.xml' && !parsePath(path)) {
         return res.writeHead(404).end('Page introuvable');
       }
-      const result = await cached(path);
+      let key = path;
+      if (url.searchParams.has('page')) {
+        const route = parsePath(path + url.search);
+        if (!route) return res.writeHead(404).end('Page introuvable');
+        if (!route.page) return res.writeHead(301, {Location:path}).end();
+        key = pagePath(path, route.page);
+      }
+      const result = await cached(key);
       if (result.xml) res.setHeader('Content-Type','application/xml; charset=utf-8');
       if (result.location) res.setHeader('Location', result.location);
       res.writeHead(result.status ?? 200).end(result.body ?? 'Page indisponible');

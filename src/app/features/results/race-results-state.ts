@@ -1,4 +1,5 @@
 import { ViewportScroller } from '@angular/common';
+import { pagePath, resultPath, routePath, routeSlug } from '../../public-path';
 import type { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, DestroyRef, inject } from '@angular/core';
 import type { PageEvent } from '@angular/material/paginator';
@@ -55,7 +56,17 @@ export class RaceResultsState {
     }
   }
 
-  open(id: number) {
+  get publicPages() {
+    return this.size === 20 && !this.query && !this.category && !this.gender;
+  }
+
+  path(year: number, routeId = this.routeId) {
+    const race = this.race;
+    const route = race?.routes.find(r => r.id === routeId);
+    return race && route ? routePath(resultPath(year, race), race.routes, route) : '';
+  }
+
+  open(id: number, course = '', page = 0) {
     this.close();
     this.loading = true;
     this.setError('');
@@ -68,8 +79,8 @@ export class RaceResultsState {
           ? this.api.racePhoto(x.id).pipe(catchError(() => of(null)))
           : undefined;
         this.loading = false;
-        const selected = x.routes?.find(route => route.challenge) ?? x.routes?.[0];
-        if (selected) this.load(selected.id);
+        const selected = x.routes?.find(route => routeSlug(x.routes, route) === course);
+        if (selected) this.load(selected.id, page);
         this.cdr.markForCheck();
       },
       error: (e) => {
@@ -95,6 +106,10 @@ export class RaceResultsState {
         this.items = x.content;
         this.total = x.total;
         this.page = x.page;
+        if (this.browser && this.race && location.pathname.startsWith('/resultats/')) {
+          const base = this.path(Number(location.pathname.split('/')[2]));
+          if (base) history.replaceState(history.state, '', pagePath(base, this.publicPages ? x.page : 0));
+        }
         this.loading = false;
         this.cdr.markForCheck();
       },
