@@ -6,8 +6,9 @@ import { AdminClubs } from './admin-clubs';
 
 const url = '/api/v1/admin/clubs';
 const data = {
+  year: 2026, years: [2026, 2025],
   clubs: ['Tri Gt', 'Trigt', 'Étoile'].map((name, i) => ({
-    id: i + 1, name, normalized: name.toLowerCase(), runners: 25, results: 38, registrations: 27, years: '2026',
+    id: i + 1, name, normalized: name.toLowerCase(), runners: 25, results: 38, registrations: 27,
   })),
   suggestions: [{ first: 1, second: 2, common: 7, reason: 'SPELLING' }],
   aliases: [{ owner: 3, root: 3, name: 'Les Astres' }],
@@ -37,6 +38,27 @@ function setup() {
   return { fixture, el, click };
 }
 
+it('scopes the directory, preview, confirmation and refresh to the chosen season', () => {
+  const {fixture, el, click} = setup();
+  const season = el.querySelector<HTMLSelectElement>('select[aria-label="Saison"]')!;
+  season.value = '2025';
+  season.dispatchEvent(new Event('change'));
+  http.expectOne(r => r.params.get('year') === '2025').flush({...data, year: 2025});
+  fixture.detectChanges();
+  click('Doublons');
+  click('Conserver Tri Gt');
+  const preview = http.expectOne(r => r.url.endsWith(url + '/preview'));
+  expect(preview.request.body.year).toBe(2025);
+  preview.flush({revision: 'season', seasons: []});
+  fixture.detectChanges();
+  expect(el.querySelector('dialog h2')?.textContent).toContain('2025');
+  click('Confirmer');
+  const save = http.expectOne(r => r.method === 'POST');
+  expect(save.request.body).toMatchObject({year: 2025, revision: 'season'});
+  save.flush(null);
+  http.expectOne(r => r.params.get('year') === '2025').flush({...data, year: 2025});
+});
+
 it('searches normalized names and aliases without changing the official name', () => {
   const {fixture, el} = setup();
   const box = el.querySelector('input')!;
@@ -45,7 +67,7 @@ it('searches normalized names and aliases without changing the official name', (
     box.dispatchEvent(new Event('input'));
     fixture.detectChanges();
     expect(el.querySelectorAll('article')).toHaveLength(1);
-    expect(el.querySelector('strong')?.textContent).toBe('Étoile');
+    expect(el.querySelector('article strong')?.textContent).toBe('Étoile');
   }
 });
 

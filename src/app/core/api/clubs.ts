@@ -5,12 +5,12 @@ export interface Club {
   runners: number;
   registrations: number;
   results: number;
-  years: string;
 }
 export interface ClubAlias { owner: number; root: number; name: string; mergedId?: number | null }
 export type ClubAction = 'MERGE' | 'SPLIT' | 'IGNORE' | 'RESTORE' | 'RENAME' | 'ADD_ALIAS' | 'REMOVE_ALIAS';
 export type Reason = 'SPELLING' | 'TYPO' | 'PREFIX';
 export interface ClubRequest {
+  year: number;
   action: ClubAction;
   source: number;
   target?: number;
@@ -25,12 +25,14 @@ export interface ClubPreview {
   }[];
 }
 export interface ClubDirectory {
+  year: number;
+  years: number[];
   clubs: Club[];
-  suggestions: { first: number; second: number; reason: Reason; common: number; overlap?: Reason | null }[];
+  suggestions: { first: number; second: number; reason: Reason; common: number }[];
   ignored: { first: number; second: number }[];
   aliases: ClubAlias[];
   history: {
-    id: number; action: ClubAction; sourceId: number; targetId?: number;
+    id: number; year: number | null; action: ClubAction; sourceId: number; targetId?: number;
     sourceName: string; targetName: string; adminId?: number; createdAt: string;
   }[];
 }

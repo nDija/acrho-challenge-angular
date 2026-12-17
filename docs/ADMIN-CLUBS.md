@@ -1,10 +1,10 @@
 # Administration des clubs · v1.4.5
 
-Ouvrir **Administration → Clubs** avec un compte administrateur. Les décisions concernent toutes les saisons, y compris les saisons clôturées.
+Ouvrir **Administration → Clubs** avec un compte administrateur. Sélectionner la saison en haut du répertoire. La saison la plus récente est affichée par défaut. Un même club peut apparaître plusieurs années sous des noms différents. Les actions concernent uniquement la saison choisie, même si elle est clôturée. Les actions globales antérieures restent visibles dans l’historique.
 
 ## Corriger un nom
 
-Dans **Répertoire**, rechercher le nom actuel ou un alias. Le nombre de coureurs compte une personne une seule fois sur l’ensemble des courses et saisons. Une affiliation saisonnière correspond à un coureur pour une saison. Les années affichées concernent ces affiliations.
+Dans **Répertoire**, rechercher le nom actuel ou un alias. Le nombre de coureurs compte une personne une seule fois par saison, en combinant les affiliations et les résultats des courses.
 
 - **Renommer** modifie le nom officiel. Si sa forme normalisée change, le précédent nom devient un alias. Pour revenir au nom précédent, renommer à nouveau le club.
 - **Ajouter un alias** enregistre une variante pour les futurs imports. Casse et accents sont déjà neutralisés. Si la variante désigne un club existant, comparer les fiches avant toute fusion.
@@ -12,9 +12,9 @@ Dans **Répertoire**, rechercher le nom actuel ou un alias. Le nombre de coureur
 
 ## Traiter les doublons
 
-Les paires sont classées par nombre décroissant de coureurs communs. Un coureur peut avoir changé de club. Vérifier les saisons et les noms avant de choisir **Conserver**. Si les deux clubs sont distincts, **Ignorer** masque cette paire. **Paires ignorées → Rétablir** la rend à nouveau éligible.
+Les paires sont classées par nombre décroissant de coureurs communs. Un coureur peut avoir changé de club. Vérifier la saison et les noms avant de choisir **Conserver**. Si les deux clubs sont distincts, **Ignorer** masque cette paire. **Paires ignorées → Rétablir** la rend à nouveau éligible.
 
-La fenêtre de confirmation indique le club conservé, les variantes, les affiliations et les résultats déplacés par saison. Le bouton **Inverser le choix** recalcule la simulation. Les actifs ont au moins un résultat terminé dans une course publiée de la saison. Les seuils de 10, 20 et 50 indiquent les succès potentiels. Fermer la fenêtre pour abandonner ou confirmer pour enregistrer. Si la comparaison a changé, actualiser et recommencer.
+La fenêtre de confirmation indique le club conservé, les variantes, les affiliations et les résultats déplacés pour cette saison. Avec **Fusionner sous…**, si le nom correspond au club source, utiliser **Actualiser l’aperçu** pour inverser le sens avant de confirmer. Le bouton **Inverser le choix** recalcule la simulation. Les actifs ont au moins un résultat terminé dans une course publiée de la saison. Les seuils de 10, 20 et 50 indiquent les succès potentiels. Fermer la fenêtre pour abandonner ou confirmer pour enregistrer. Si la comparaison a changé, actualiser et recommencer.
 
 ## Revenir sur une décision
 

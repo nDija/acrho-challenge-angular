@@ -188,7 +188,9 @@ export class AcrhoApi {
   private readonly http = inject(HttpClient);
   private apiUrl(path: string) { return `${environment.apiBaseUrl}${path}`; }
 
-  clubs() { return this.http.get<ClubDirectory>(this.apiUrl('/api/v1/admin/clubs')); }
+  clubs(year?: number) {
+    return this.http.get<ClubDirectory>(this.apiUrl('/api/v1/admin/clubs'), {params: year ? {year} : {}});
+  }
   previewClubs(request: ClubRequest) {
     return this.http.post<ClubPreview>(this.apiUrl('/api/v1/admin/clubs/preview'), request);
   }

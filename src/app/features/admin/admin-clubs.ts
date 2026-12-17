@@ -113,11 +113,15 @@ export class AdminClubs {
 
   constructor() { this.load(); }
 
-  load() {
+  load(year = this.data()?.year) {
+    if (year !== this.data()?.year) {
+      this.message.set('');
+      this.limit.set(20);
+    }
     this.resetSelection();
     this.busy.set(true);
     this.error.set('');
-    this.api.clubs().pipe(takeUntilDestroyed(this.destroy)).subscribe({
+    this.api.clubs(year).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: data => { this.data.set(data); this.busy.set(false); },
       error: () => { this.data.set(null); this.busy.set(false); this.error.set('Répertoire indisponible. Réessayez.'); },
     });
@@ -157,7 +161,9 @@ export class AdminClubs {
     this.error.set('');
     this.input.set(action === 'RENAME' ? this.names().get(source) ?? '' : '');
     this.preview.set(null);
-    const request = { action, source, target, name };
+    const year = this.data()?.year;
+    if (!year) return;
+    const request = { year, action, source, target, name };
     this.request.set(request);
     if (!this.dialog().nativeElement.open) this.dialog().nativeElement.showModal();
     if ((action === 'MERGE' || action === 'SPLIT') && target) {
@@ -195,7 +201,7 @@ export class AdminClubs {
       next: () => {
         this.busy.set(false);
         this.close();
-        this.message.set('Modification enregistrée.');
+        this.message.set('Modification enregistrée pour la saison ' + request.year + '.');
         this.load();
       },
       error: err => {

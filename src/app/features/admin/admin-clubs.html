@@ -7,6 +7,16 @@
 @if (message()) { <p role="status">{{ message() }}</p> }
 @if (data(); as d) {
   <fieldset [disabled]="busy()">
+    <div class="actions">
+      <label>Saison
+        <select #season aria-label="Saison" (change)="load(+season.value)">
+          @for (year of d.years; track year) {
+            <option [value]="year" [selected]="year === d.year">{{ year }}</option>
+          }
+        </select>
+      </label>
+      <p>Les modifications concernent uniquement la saison <strong>{{ d.year }}</strong>.</p>
+    </div>
     <nav aria-label="Gestion des clubs">
       @for (label of tabs; track label; let i = $index) {
         <button mat-button [attr.aria-pressed]="tab() === i" (click)="tab.set(i); search(''); reason.set(''); resetSelection()">
@@ -31,13 +41,12 @@
     </div>
     @switch (tab()) {
       @case (0) {
-        <p>{{ clubs().length }} clubs · Coureurs distincts sur l’ensemble des courses et saisons</p>
+        <p>{{ clubs().length }} clubs · Coureurs distincts en {{ d.year }}</p>
         @for (c of clubs().slice(0,limit()); track c.id) {
           <article>
             <div>
               <strong>{{ c.name }}</strong> · #{{ c.id }}
               <p>{{ details(c) }}</p>
-              @if (c.years) { <details><summary>Saisons d’affiliation</summary>{{ c.years }}</details> }
             </div>
             <div class="actions">
               <button mat-button (click)="open('RENAME', c.id)">Renommer</button>
@@ -48,7 +57,7 @@
         } @empty { <p>Aucun club correspondant.</p> }
       }
       @case (1) {
-        <p>{{ groups().length }} groupes · Un coureur commun peut aussi avoir changé de club. Vérifiez les saisons avant de fusionner.</p>
+        <p>{{ groups().length }} groupes · Un coureur commun peut aussi avoir changé de club. Vérifiez les affiliations avant de fusionner.</p>
         @for (group of groups().slice(0,limit()); track group.ids[0]) {
           @let index = selectedPairs().get(group.ids[0]) ?? 0;
           @let p = group.pairs[index] ?? group.pairs[0];
@@ -74,7 +83,6 @@
                   <div>
                     <h3>{{ c.name }} · #{{ id }}</h3>
                     <p>{{ details(c) }}</p>
-                    <details><summary>Saisons d’affiliation</summary>{{ c.years || 'Aucune' }}</details>
                   </div>
                   @if (id === p.first || id === p.second) {
                     <button mat-stroked-button (click)="open('MERGE',id === p.first ? p.second : p.first,id)">
@@ -115,7 +123,7 @@
         @for (h of history().slice(0,limit()); track h.id) {
           <article>
             <div><strong>{{ actions[h.action] }}</strong> · {{ h.sourceName }} / {{ h.targetName }}</div>
-            <small>{{ h.createdAt | date:'dd/MM/yyyy HH:mm' }} · Admin {{ h.adminId ?? '—' }}</small>
+            <small>{{ h.year ?? 'Ancienne action globale' }} · {{ h.createdAt | date:'dd/MM/yyyy HH:mm' }} · Admin {{ h.adminId ?? '—' }}</small>
           </article>
         }
       }
@@ -127,7 +135,8 @@
 }
 <dialog #dialog aria-labelledby="club-title" (cancel)="$event.preventDefault(); close()">
   @if (request(); as r) {
-    <h2 id="club-title">{{ actions[r.action] }} · {{ names().get(r.source) }}</h2>
+    <h2 id="club-title">Saison {{ r.year }} · {{ actions[r.action] }} · {{ names().get(r.source) }}</h2>
+    <p>Cette action s’applique uniquement à {{ r.year }}. Les autres saisons resteront inchangées.</p>
     @switch (r.action) {
       @case ('RENAME') {
         <p>L’ancien nom restera reconnu lors des imports.</p>
@@ -173,8 +182,8 @@
       @if (variants().length) {
         <p>Variantes rattachées à {{ names().get(r.source) }} · {{ variants().join(', ') }}</p>
       }
-      <p><strong>{{ totals()?.registrations }} affiliations saisonnières et {{ totals()?.results }} résultats</strong> changeront de club sur {{ impact.seasons.length }} saisons.</p>
-      <h3>Affiliations concernées par saison</h3>
+      <p><strong>{{ totals()?.registrations }} affiliations saisonnières et {{ totals()?.results }} résultats</strong> changeront de club en {{ r.year }}.</p>
+      <h3>Affiliations concernées</h3>
       <div class="scroll">
         <table>
           <thead><tr><th>Saison</th><th>Coureurs</th><th>Affiliations</th><th>Résultats</th><th>Actifs</th><th>Seuils de succès concernés</th></tr></thead>
