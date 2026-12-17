@@ -1,0 +1,30 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { expect, it } from 'vitest';
+import { ResultClubs } from './result-clubs';
+
+it('loads only the selected club and clears the profile on a route change', async () => {
+  TestBed.configureTestingModule({providers: [provideHttpClient(), provideHttpClientTesting()]});
+  const http = TestBed.inject(HttpTestingController);
+  const fixture = TestBed.createComponent(ResultClubs);
+  const el: HTMLElement = fixture.nativeElement;
+  fixture.componentRef.setInput('routeId', 1);
+  fixture.detectChanges();
+  http.expectOne(r => r.url.endsWith('/routes/1/clubs')).flush([{id: 5, name: 'RUSTA'}]);
+  await fixture.whenStable();
+  const select = el.querySelector('select')!;
+  select.selectedIndex = 1;
+  select.dispatchEvent(new Event('change'));
+  fixture.detectChanges();
+  http.expectOne(r => r.url.endsWith('/clubs/5/profile')).flush({published: true, description: 'Présentation'});
+  await fixture.whenStable();
+  expect(el.querySelector('details')?.open).toBe(true);
+  expect(el.textContent).toContain('Présentation');
+  fixture.componentRef.setInput('routeId', 2);
+  fixture.detectChanges();
+  http.expectOne(r => r.url.endsWith('/routes/2/clubs')).flush([]);
+  await fixture.whenStable();
+  expect(el.textContent?.trim()).toBe('');
+  http.verify();
+});

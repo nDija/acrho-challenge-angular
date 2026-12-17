@@ -1,0 +1,20 @@
+@if (profile.value(); as p) {
+  <details [open]="expanded()">
+    <summary>{{ 'Fiche du club' | t }} · {{ name() }}</summary>
+    <div class="identity">
+      @if (p.logoUrl) {
+        <img [src]="p.logoUrl" alt="" width="76" height="76" loading="lazy" referrerpolicy="no-referrer" (error)="logo.hidden = true" #logo>
+      }
+      @if (p.locality) { <strong>{{ p.locality }}</strong> }
+      @if (p.foundedYear) { <span>{{ 'Année de création' | t }} · {{ p.foundedYear }}</span> }
+    </div>
+    @if (p.description) { <p>{{ p.description }}</p> }
+    @if (p.history) { <h3>{{ 'Historique' | t }}</h3><p>{{ p.history }}</p> }
+    <div class="links">
+      @if (p.email) { <a [href]="'mailto:' + p.email">{{ p.email }}</a> }
+      @for (link of links; track link[0]) {
+        @if (p[link[0]]; as url) { <a [href]="url" target="_blank" rel="noopener noreferrer">{{ link[1] | t }}</a> }
+      }
+    </div>
+  </details>
+}

@@ -1,0 +1,9 @@
+:host { display: block; min-width: 0; }
+details { margin-block: 12px; border: 1px solid var(--acrho-border); border-radius: 14px; padding: 16px; background: var(--acrho-surface, #fff); color: var(--acrho-text); overflow-wrap: anywhere; }
+summary { cursor: pointer; font-weight: 700; color: var(--acrho-heading); }
+.identity, .links { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.identity:not(:empty), .links:not(:empty) { margin-top: 14px; }
+img { object-fit: contain; }
+h3 { font-size: 1rem; margin-bottom: 6px; }
+p { white-space: pre-line; line-height: 1.55; margin: 8px 0; }
+a { color: var(--acrho-accent); text-underline-offset: 3px; }

@@ -1,0 +1,29 @@
+<dialog #dialog aria-labelledby="profile-title" (cancel)="saving() ? $event.preventDefault() : done.emit('')">
+  <h2 id="profile-title">{{ club().name }}</h2>
+  <p>Cette fiche est commune à toutes les saisons. Le nom reste propre à chaque saison.</p>
+  @if (profile(); as p) {
+    <form ngNativeValidate (ngSubmit)="save(p)">
+      <fieldset [disabled]="saving()">
+        <label>Localité<input name="locality" maxlength="150" [(ngModel)]="p.locality"></label>
+        <label>Année de création<input type="number" name="year" min="1000" [max]="year" [(ngModel)]="p.foundedYear"></label>
+        <label class="wide">Description<textarea name="description" rows="3" maxlength="5000" [(ngModel)]="p.description"></textarea></label>
+        <label class="wide">Historique<textarea name="history" rows="3" maxlength="5000" [(ngModel)]="p.history"></textarea></label>
+        <label>E-mail de contact<input type="email" name="email" maxlength="254" [(ngModel)]="p.email"></label>
+        @for (link of links; track link[0]) {
+          <label>{{ link[1] }}<input type="url" [name]="link[0]" placeholder="https://…" maxlength="2048"
+            pattern="https://.+" [(ngModel)]="p[link[0]]"></label>
+        }
+        <label class="wide toggle"><input type="checkbox" name="published" [(ngModel)]="p.published"> Fiche publiée</label>
+      </fieldset>
+      <p>Une fois publiée, toute la fiche, y compris l’e-mail, est visible par tous. Décochez et enregistrez pour la retirer.</p>
+      @if (error()) { <p role="alert">{{ error() }}</p> }
+      <footer>
+        <button mat-button type="button" [disabled]="saving()" (click)="done.emit('')">Annuler</button>
+        <button mat-flat-button type="submit" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : 'Enregistrer' }}</button>
+      </footer>
+    </form>
+  } @else {
+    @if (error()) { <p role="alert">{{ error() }}</p> } @else { <p role="status">Chargement…</p> }
+    <button mat-button (click)="done.emit('')">Fermer</button>
+  }
+</dialog>

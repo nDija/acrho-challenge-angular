@@ -145,6 +145,11 @@
         <div class="filter-toolbar"><button class="filter-toggle" type="button" [attr.aria-expanded]="results.showFilters" aria-controls="results-filter-panel" (click)="results.showFilters = !results.showFilters"><mat-icon>tune</mat-icon><span>{{ "Filtres de recherche" | t }}</span><mat-icon class="filter-chevron">{{results.showFilters ? 'expand_less' : 'expand_more'}}</mat-icon></button><button class="clear-filters action-button" type="button" [attr.aria-label]="&quot;Effacer les filtres&quot; | t" [title]="&quot;Effacer les filtres&quot; | t" (click)="results.clearFilters()"><mat-icon>delete</mat-icon></button></div>
         @if (results.showFilters) { <div class="filter-panel" id="results-filter-panel">@defer (on immediate) { <app-result-filters [state]="results" [categories]="categories" /> }</div> }
         @if (results.loading) { <div class="loading"><mat-spinner diameter="34"></mat-spinner></div> }
+        @if (results.routeId && results.race.status === 'PUBLISHED') {
+          @defer (on immediate) {
+            <app-result-clubs [routeId]="results.routeId" />
+          }
+        }
         <app-race-boosts #boosts="raceBoosts" [raceId]="results.race.status === 'PUBLISHED' ? results.race.id : null"
                          [senderId]="me?.runnerId ?? null">
           @if (results.items.length) {
@@ -218,6 +223,11 @@
           </div>
 
           @if (favorites.error) { <div class="error-banner" role="alert">{{favorites.error | t}}<button class="action-button" type="button" (click)="favorites.load()">{{ "Réessayer" | t }}</button></div> }
+          @if (runner.clubId && runner.club) {
+            @defer (on immediate) {
+              <app-club-profile-card [clubId]="runner.clubId" [name]="runner.club" />
+            }
+          }
           @let vdotSeasonId = profile.season?.id;
           <div class="runner-season-summary">
             <article class="stat-card runner-season-card">

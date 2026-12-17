@@ -1,3 +1,17 @@
+export interface ClubProfile {
+  logoUrl?: string | null;
+  description?: string | null;
+  history?: string | null;
+  foundedYear?: number | null;
+  locality?: string | null;
+  email?: string | null;
+  website?: string | null;
+  facebook?: string | null;
+  instagram?: string | null;
+  strava?: string | null;
+  published: boolean;
+}
+
 export interface Club {
   id: number;
   name: string;

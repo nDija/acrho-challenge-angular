@@ -1,10 +1,10 @@
-import type { ClubDirectory, ClubPreview, ClubRequest } from './clubs';
+import type { ClubProfile, ClubDirectory, ClubPreview, ClubRequest } from './clubs';
 import type { AgeBand, AnomalyReview, RuleChange, RuleHistory, RuleImpact, RuleRevision, SeasonAnalysis } from './season-rules';
 import type { EditableRunner, RunnerEdit } from './runner-edit';
 import type { ImportChoice, ImportPreview, ImportPublished } from './result-import';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import { finalize, map, Observable, shareReplay } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 export interface StatisticsCount { label: string | null; count: number; }
@@ -60,7 +60,7 @@ export interface GooglePlacesPhotoPreview {
   authors: { name: string; url: string | null }[];
 }
 export interface RaceDetail extends Race { photo?: RacePhoto | null; organizer?: string; routes: RouteInfo[]; practicalInfo?: RacePracticalInfo | null; }
-export interface Runner { id: number; firstName: string; lastName: string; gender?: string; club?: string; category?: string | null; categoryYear?: number | null; pictureUrl?: string | null; bannerColor?: string; }
+export interface Runner { id: number; firstName: string; lastName: string; gender?: string; clubId?: number | null; club?: string; category?: string | null; categoryYear?: number | null; pictureUrl?: string | null; bannerColor?: string; }
 export interface Me { showPicture?: boolean; id: number; email: string; displayName?: string; role: 'USER' | 'ADMIN'; pictureUrl?: string | null; createdAt?: string | null; runnerId?: number | null; }
 export type RaceStatus = 'PLANNED' | 'RESULTS_RECEIVED' | 'PUBLISHED' | 'CANCELLED';
 
@@ -188,6 +188,27 @@ export class AcrhoApi {
   private readonly http = inject(HttpClient);
   private apiUrl(path: string) { return `${environment.apiBaseUrl}${path}`; }
 
+  routeClubs(id: number) {
+    return this.http.get<{id: number; name: string}[]>(this.apiUrl(`/api/v1/routes/${id}/clubs`));
+  }
+  // A runner's race history can request the same profile many times in one render.
+  private readonly pendingProfiles = new Map<number, Observable<ClubProfile | null>>();
+  clubProfile(id: number) {
+    const pending = this.pendingProfiles.get(id);
+    if (pending) return pending;
+    const request = this.http.get<ClubProfile | null>(this.apiUrl(`/api/v1/clubs/${id}/profile`)).pipe(
+      finalize(() => this.pendingProfiles.delete(id)),
+      shareReplay({bufferSize: 1, refCount: true}),
+    );
+    this.pendingProfiles.set(id, request);
+    return request;
+  }
+  editClubProfile(id: number) {
+    return this.http.get<ClubProfile>(this.apiUrl(`/api/v1/admin/clubs/${id}/profile`));
+  }
+  saveClubProfile(id: number, profile: ClubProfile) {
+    return this.http.put<void>(this.apiUrl(`/api/v1/admin/clubs/${id}/profile`), profile);
+  }
   clubs(year?: number) {
     return this.http.get<ClubDirectory>(this.apiUrl('/api/v1/admin/clubs'), {params: year ? {year} : {}});
   }

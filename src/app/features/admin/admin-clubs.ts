@@ -1,3 +1,4 @@
+import { ClubProfileEditor } from './club-profile-editor';
 import { DatePipe } from '@angular/common';
 import { Component, computed, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -19,7 +20,7 @@ function key(value: string) {
 
 @Component({
   selector: 'app-admin-clubs',
-  imports: [DatePipe, MatButtonModule],
+  imports: [ClubProfileEditor, DatePipe, MatButtonModule],
   templateUrl: './admin-clubs.html',
   styleUrl: './admin-clubs.scss',
 })
@@ -27,6 +28,7 @@ export class AdminClubs {
   private readonly api = inject(AcrhoApi);
   private readonly destroy = inject(DestroyRef);
   readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  readonly editing = signal<Club | null>(null);
   readonly data = signal<ClubDirectory | null>(null);
   readonly busy = signal(false);
   readonly error = signal('');

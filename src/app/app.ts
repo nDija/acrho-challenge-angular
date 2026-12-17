@@ -29,6 +29,8 @@ import { RaceRegistration } from './features/races/race-registration';
 import { RaceWeather } from './features/races/race-weather';
 import { LanguageService } from './core/i18n/language.service';
 import { RunnerRankHistory } from './features/runners/runner-rank-history';
+import { ResultClubs } from './features/results/result-clubs';
+import { ClubProfileCard } from './features/runners/club-profile-card';
 import { RunnerResultDetails } from './features/runners/runner-result-details';
 import { RunnerStandingCard } from './features/runners/runner-standing-card';
 import { RankedRunnerAvatar } from './features/standings/ranked-runner-avatar';
@@ -51,7 +53,7 @@ type AppView = 'calendar' | 'runners' | 'regulation' | 'settings' | 'favorites' 
 
 @Component({
   selector: 'app-root', standalone: true,
-  imports: [PlannedRaceDetails, Administration, Paginator, PageLinks, RacePhotoCredit, RunnerSeason, RunnerSearch, ResultFilters, RaceBoosts, AccountSettings, Regulation, Photos, Sponsors, ProjectCredits, SeasonStats, CalendarActions, RaceTips, RaceRegistration, RaceWeather, RankedRunnerAvatar, RunnerStandingCard, RunnerRankHistory, RunnerResultDetails, RunnerVdotChart, RunnerAchievements, Standings, TranslatePipe, ClubNamePipe, CommonModule, SiteInfo, MatIconModule, MatProgressSpinnerModule],
+  imports: [ResultClubs, ClubProfileCard, PlannedRaceDetails, Administration, Paginator, PageLinks, RacePhotoCredit, RunnerSeason, RunnerSearch, ResultFilters, RaceBoosts, AccountSettings, Regulation, Photos, Sponsors, ProjectCredits, SeasonStats, CalendarActions, RaceTips, RaceRegistration, RaceWeather, RankedRunnerAvatar, RunnerStandingCard, RunnerRankHistory, RunnerResultDetails, RunnerVdotChart, RunnerAchievements, Standings, TranslatePipe, ClubNamePipe, CommonModule, SiteInfo, MatIconModule, MatProgressSpinnerModule],
   templateUrl: './app.html', styleUrl: './app.scss'
 })
 export class App implements OnInit {

@@ -1,3 +1,6 @@
+@if (editing(); as club) {
+  <app-club-profile-editor [club]="club" (done)="editing.set(null); message.set($event)" />
+}
 <header>
   <h2>Gestion des clubs</h2>
   <button mat-stroked-button (click)="load()" [disabled]="busy()">Actualiser</button>
@@ -15,7 +18,7 @@
           }
         </select>
       </label>
-      <p>Les modifications concernent uniquement la saison <strong>{{ d.year }}</strong>.</p>
+      <p>Les fiches sont communes à toutes les saisons. Les autres modifications concernent uniquement la saison <strong>{{ d.year }}</strong>.</p>
     </div>
     <nav aria-label="Gestion des clubs">
       @for (label of tabs; track label; let i = $index) {
@@ -49,6 +52,7 @@
               <p>{{ details(c) }}</p>
             </div>
             <div class="actions">
+              <button mat-button (click)="editing.set(c)">Fiche du club</button>
               <button mat-button (click)="open('RENAME', c.id)">Renommer</button>
               <button mat-button (click)="open('ADD_ALIAS', c.id)">Ajouter un alias</button>
               <button mat-stroked-button (click)="open('MERGE', c.id)">Fusionner avec…</button>

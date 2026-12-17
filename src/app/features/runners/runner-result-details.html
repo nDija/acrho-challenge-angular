@@ -18,3 +18,6 @@
     @if (showBoosts()) { <div><dt>{{ "Boosts" | t }}</dt><dd>{{row.boostsReceived ?? 0}}</dd></div> }
   </dl>
 </section>
+@if (row.result.runner.clubId && row.result.runner.club) {
+  <app-club-profile-card [clubId]="row.result.runner.clubId" [name]="row.result.runner.club" />
+}

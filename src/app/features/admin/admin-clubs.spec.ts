@@ -38,6 +38,25 @@ function setup() {
   return { fixture, el, click };
 }
 
+it('publishes the shared profile without a season parameter', async () => {
+  const {fixture, el, click} = setup();
+  HTMLDialogElement.prototype.showModal ??= function () { this.setAttribute('open', ''); };
+  click('Fiche du club');
+  const path = url + '/1/profile';
+  http.expectOne(r => r.urlWithParams.endsWith(path)).flush({published: false, locality: 'Ath'});
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const form = el.querySelector('form')!;
+  expect(form.querySelector<HTMLInputElement>('[name=locality]')!.value).toBe('Ath');
+  form.querySelector<HTMLInputElement>('[name=published]')!.click();
+  form.dispatchEvent(new Event('submit'));
+  const request = http.expectOne(r => r.method === 'PUT' && r.urlWithParams.endsWith(path));
+  expect(request.request.body).toMatchObject({published: true, locality: 'Ath'});
+  request.flush(null);
+  fixture.detectChanges();
+  expect(el.textContent).toContain('Fiche publiée.');
+});
+
 it('scopes the directory, preview, confirmation and refresh to the chosen season', () => {
   const {fixture, el, click} = setup();
   const season = el.querySelector<HTMLSelectElement>('select[aria-label="Saison"]')!;

@@ -1,6 +1,12 @@
 # Administration des clubs · v1.4.5
 
-Ouvrir **Administration → Clubs** avec un compte administrateur. Sélectionner la saison en haut du répertoire. La saison la plus récente est affichée par défaut. Un même club peut apparaître plusieurs années sous des noms différents. Les actions concernent uniquement la saison choisie, même si elle est clôturée. Les actions globales antérieures restent visibles dans l’historique.
+Ouvrir **Administration → Clubs** avec un compte administrateur. Sélectionner la saison en haut du répertoire. La saison la plus récente est affichée par défaut. Un même club peut apparaître plusieurs années sous des noms différents. À l’exception de la fiche du club, les actions concernent uniquement la saison choisie, même si elle est clôturée. Les actions globales antérieures restent visibles dans l’historique.
+
+## Fiche du club
+
+Dans le répertoire, ouvrir **Fiche du club**. Utiliser des liens HTTPS complets, dont un lien direct vers l’image du logo. Enregistrer avec **Fiche publiée** décochée pour conserver un brouillon ou retirer la fiche. La publication rend toutes les informations publiques, y compris l’e-mail. Utiliser une adresse de contact destinée au public.
+
+La fiche est partagée entre les saisons du même identifiant. Les noms restent saisonniers. La fiche publiée est consultable depuis les résultats du parcours dans **Fiches des clubs** et dans l’espace coureur.
 
 ## Corriger un nom
 
