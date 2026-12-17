@@ -1,0 +1,202 @@
+<header>
+  <h2>Gestion des clubs</h2>
+  <button mat-stroked-button (click)="load()" [disabled]="busy()">Actualiser</button>
+</header>
+@if (busy() && !request()) { <p role="status">Chargement du répertoire…</p> }
+@if (error() && !request()) { <p role="alert">{{ error() }}</p> }
+@if (message()) { <p role="status">{{ message() }}</p> }
+@if (data(); as d) {
+  <fieldset [disabled]="busy()">
+    <nav aria-label="Gestion des clubs">
+      @for (label of tabs; track label; let i = $index) {
+        <button mat-button [attr.aria-pressed]="tab() === i" (click)="tab.set(i); search(''); reason.set(''); resetSelection()">
+          {{ label }} @if (i !== 2) { ({{ i === 0 ? d.clubs.length : groups().length }}) }
+        </button>
+      }
+    </nav>
+    <div class="filters">
+      <label>Rechercher un club ou un alias
+        <input type="search" #searchBox [value]="query()" (input)="search(searchBox.value)" placeholder="Nom du club">
+      </label>
+      @if (tab() === 1) {
+        <label>Motif
+          <select #reasonBox (change)="reason.set(reasonBox.value); resetSelection(); limit.set(20)">
+            <option value="">Tous les motifs</option>
+            <option value="SPELLING">Graphie équivalente</option>
+            <option value="TYPO">Faute possible</option>
+            <option value="PREFIX">Variante de préfixe</option>
+          </select>
+        </label>
+      }
+    </div>
+    @switch (tab()) {
+      @case (0) {
+        <p>{{ clubs().length }} clubs · Coureurs distincts sur l’ensemble des courses et saisons</p>
+        @for (c of clubs().slice(0,limit()); track c.id) {
+          <article>
+            <div>
+              <strong>{{ c.name }}</strong> · #{{ c.id }}
+              <p>{{ details(c) }}</p>
+              @if (c.years) { <details><summary>Saisons d’affiliation</summary>{{ c.years }}</details> }
+            </div>
+            <div class="actions">
+              <button mat-button (click)="open('RENAME', c.id)">Renommer</button>
+              <button mat-button (click)="open('ADD_ALIAS', c.id)">Ajouter un alias</button>
+              <button mat-stroked-button (click)="open('MERGE', c.id)">Fusionner avec…</button>
+            </div>
+          </article>
+        } @empty { <p>Aucun club correspondant.</p> }
+      }
+      @case (1) {
+        <p>{{ groups().length }} groupes · Un coureur commun peut aussi avoir changé de club. Vérifiez les saisons avant de fusionner.</p>
+        @for (group of groups().slice(0,limit()); track group.ids[0]) {
+          @let index = selectedPairs().get(group.ids[0]) ?? 0;
+          @let p = group.pairs[index] ?? group.pairs[0];
+          <section>
+            @if (group.pairs.length > 1) {
+              <label>Paire à comparer
+                <select #choice (change)="selectPair(group.ids[0], choice.selectedIndex)">
+                  @for (pair of group.pairs; track pair.first + ':' + pair.second) {
+                    <option [selected]="pair === p">{{ names().get(pair.first) }} ↔ {{ names().get(pair.second) }}</option>
+                  }
+                </select>
+              </label>
+            }
+            <header><strong>{{ labels[p.reason] }} · {{ p.common }} coureurs communs</strong>
+              <div class="actions">
+                <button mat-stroked-button (click)="openCustomMerge(p.second,p.first)">Fusionner sous…</button>
+                <button mat-button (click)="open('IGNORE',p.first,p.second)">Ignorer</button>
+              </div>
+            </header>
+              @for (id of group.ids; track id) {
+                @if (byId().get(id); as c) {
+                  <article>
+                  <div>
+                    <h3>{{ c.name }} · #{{ id }}</h3>
+                    <p>{{ details(c) }}</p>
+                    <details><summary>Saisons d’affiliation</summary>{{ c.years || 'Aucune' }}</details>
+                  </div>
+                  @if (id === p.first || id === p.second) {
+                    <button mat-stroked-button (click)="open('MERGE',id === p.first ? p.second : p.first,id)">
+                      Conserver {{ c.name }}
+                    </button>
+                  }
+                  </article>
+                }
+              }
+          </section>
+        } @empty { <p>Aucune paire pour ces filtres.</p> }
+        <details>
+          <summary>Paires ignorées ({{ d.ignored.length }})</summary>
+          @for (p of d.ignored; track p.first + ':' + p.second) {
+            <article>{{ names().get(p.first) }} / {{ names().get(p.second) }}
+              @if (byId().has(p.first) && byId().has(p.second)) {
+                <button mat-button (click)="open('RESTORE',p.first,p.second)">Rétablir</button>
+              } @else { Club déjà fusionné }
+            </article>
+          }
+        </details>
+      }
+      @case (2) {
+        <h3>Alias et clubs regroupés ({{ aliases().length }})</h3>
+        @for (a of aliases().slice(0,limit()); track a.name) {
+          <article>
+            <div>{{ a.name }} → <strong>{{ names().get(a.root) }}</strong>
+              @if (a.owner !== a.root) { · via {{ names().get(a.owner) }} }
+            </div>
+            @if (a.mergedId) {
+              <button mat-stroked-button (click)="open('SPLIT',a.mergedId,a.root)">Annuler la fusion</button>
+            } @else {
+              <button mat-button (click)="open('REMOVE_ALIAS',a.owner,undefined,a.name)">Retirer cet alias</button>
+            }
+          </article>
+        } @empty { <p>Aucun alias correspondant.</p> }
+        <h3>Historique ({{ history().length }})</h3>
+        @for (h of history().slice(0,limit()); track h.id) {
+          <article>
+            <div><strong>{{ actions[h.action] }}</strong> · {{ h.sourceName }} / {{ h.targetName }}</div>
+            <small>{{ h.createdAt | date:'dd/MM/yyyy HH:mm' }} · Admin {{ h.adminId ?? '—' }}</small>
+          </article>
+        }
+      }
+    }
+    @if (total() > limit()) {
+      <button mat-button (click)="limit.set(limit()+20)">Afficher la suite</button>
+    }
+  </fieldset>
+}
+<dialog #dialog aria-labelledby="club-title" (cancel)="$event.preventDefault(); close()">
+  @if (request(); as r) {
+    <h2 id="club-title">{{ actions[r.action] }} · {{ names().get(r.source) }}</h2>
+    @switch (r.action) {
+      @case ('RENAME') {
+        <p>L’ancien nom restera reconnu lors des imports.</p>
+        <label>Nom officiel<input maxlength="150" #name [value]="input()" (input)="input.set(name.value)"></label>
+      }
+      @case ('ADD_ALIAS') {
+        <p>Les prochains imports reconnaîtront cette appellation.</p>
+        <label>Nouvel alias<input maxlength="150" #alias [value]="input()" (input)="input.set(alias.value)"></label>
+      }
+      @case ('REMOVE_ALIAS') { <p>« {{ r.name }} » ne sera plus reconnu lors des prochains imports. Les affiliations existantes seront conservées.</p> }
+      @case ('IGNORE') { <p>Masquer la suggestion avec {{ names().get(r.target!) }} ? Elle restera accessible dans les paires ignorées.</p> }
+      @case ('RESTORE') { <p>Autoriser de nouveau le rapprochement avec {{ names().get(r.target!) }} ?</p> }
+      @case ('MERGE') {
+        @if (!r.target) {
+          <label>Rechercher le club à conserver<input type="search" #term [value]="input()" (input)="input.set(term.value)"></label>
+          @for (c of targets(); track c.id) {
+            <button class="target" mat-button (click)="open('MERGE',r.source,c.id)">{{ c.name }} · #{{ c.id }}</button>
+          } @empty { <p>Aucun club correspondant.</p> }
+        } @else {
+          @if (customMerge()) {
+            <p>Fusionner <strong>{{ names().get(r.source) }}</strong> et <strong>{{ names().get(r.target) }}</strong>. Les imports reconnaîtront les deux anciens noms.</p>
+            <label>Fusionner sous…<input required maxlength="150" #official [value]="input()" (input)="input.set(official.value)"></label>
+            @if (nameOwner() === r.source) {
+              <p>Ce nom correspond à {{ names().get(r.source) }}. Actualisez l’aperçu pour conserver ce club avec la graphie saisie.</p>
+            } @else if (nameOwner() != null && nameOwner() !== r.target) {
+              <p role="alert">Ce nom appartient déjà au club #{{ nameOwner() }}. Choisissez une paire qui inclut ce club ou saisissez un autre nom.</p>
+            } @else {
+              <p>Le club #{{ r.target }} portera ce nom, même en cas de séparation ultérieure.</p>
+            }
+            <button mat-button [disabled]="busy()" (click)="customMerge.set(false)">Conserver {{ names().get(r.target) }}</button>
+          } @else {
+          <p>Regrouper <strong>{{ names().get(r.source) }}</strong> et ses variantes sous le nom <strong>{{ names().get(r.target) }}</strong>. Les imports reconnaîtront les deux noms.</p>
+          <button mat-button [disabled]="busy()" (click)="open('MERGE',r.target,r.source)">Inverser le choix</button>
+          <button mat-button [disabled]="busy()" (click)="customMerge.set(true)">Fusionner sous…</button>
+          }
+        }
+      }
+      @case ('SPLIT') {
+        <p>Séparer ce club de {{ names().get(r.target!) }} avec ses variantes et les affiliations qui lui sont encore rattachées, y compris les imports ultérieurs.</p>
+      }
+    }
+    @if ((nameOwner() == null || nameOwner() === r.target) && preview(); as impact) {
+      @if (variants().length) {
+        <p>Variantes rattachées à {{ names().get(r.source) }} · {{ variants().join(', ') }}</p>
+      }
+      <p><strong>{{ totals()?.registrations }} affiliations saisonnières et {{ totals()?.results }} résultats</strong> changeront de club sur {{ impact.seasons.length }} saisons.</p>
+      <h3>Affiliations concernées par saison</h3>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Saison</th><th>Coureurs</th><th>Affiliations</th><th>Résultats</th><th>Actifs</th><th>Seuils de succès concernés</th></tr></thead>
+          <tbody>
+            @for (s of impact.seasons; track s.year) {
+              <tr><td>{{ s.year }}</td><td>{{ s.runners }}</td><td>{{ s.registrations }}</td><td>{{ s.results }}</td>
+                <td>{{ s.activeSource }} + {{ s.activeTarget }}</td><td>{{ thresholds(s.activeSource,s.activeTarget) }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p>La colonne Actifs additionne les membres actifs des deux groupes. Les seuils indiquent les succès que le regroupement peut débloquer. Les succès déjà obtenus restent acquis, même après annulation. Les points et les places restent inchangés.</p>
+    }
+    @if (error()) { <p role="alert">{{ error() }}</p> }
+    @if (busy()) { <p role="status">Traitement en cours…</p> }
+    <footer>
+      <button mat-button [disabled]="busy()" (click)="close()">Fermer</button>
+      @if (nameOwner() === r.source) {
+        <button mat-flat-button [disabled]="busy()" (click)="refreshDirection()">Actualiser l’aperçu</button>
+      } @else if ((r.action !== 'MERGE' && r.action !== 'SPLIT') || (preview() && (nameOwner() == null || nameOwner() === r.target))) {
+        <button mat-flat-button [disabled]="busy() || ((r.action === 'ADD_ALIAS' || r.action === 'RENAME' || customMerge()) && !input().trim())" (click)="save()">Confirmer</button>
+      }
+    </footer>
+  }
+</dialog>

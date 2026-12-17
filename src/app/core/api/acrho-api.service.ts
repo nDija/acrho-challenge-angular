@@ -1,3 +1,4 @@
+import type { ClubDirectory, ClubPreview, ClubRequest } from './clubs';
 import type { AgeBand, AnomalyReview, RuleChange, RuleHistory, RuleImpact, RuleRevision, SeasonAnalysis } from './season-rules';
 import type { EditableRunner, RunnerEdit } from './runner-edit';
 import type { ImportChoice, ImportPreview, ImportPublished } from './result-import';
@@ -186,6 +187,14 @@ export interface RunnerStanding {
 export class AcrhoApi {
   private readonly http = inject(HttpClient);
   private apiUrl(path: string) { return `${environment.apiBaseUrl}${path}`; }
+
+  clubs() { return this.http.get<ClubDirectory>(this.apiUrl('/api/v1/admin/clubs')); }
+  previewClubs(request: ClubRequest) {
+    return this.http.post<ClubPreview>(this.apiUrl('/api/v1/admin/clubs/preview'), request);
+  }
+  changeClub(request: ClubRequest) {
+    return this.http.post<void>(this.apiUrl('/api/v1/admin/clubs'), request);
+  }
   health() { return this.http.get<{ status: string }>(this.apiUrl('/actuator/health')); }
   seasons() { return this.http.get<Season[]>(this.apiUrl('/api/v1/seasons')); }
 

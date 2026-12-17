@@ -1,3 +1,4 @@
+import { AdminClubs } from './admin-clubs';
 import { AdminSeasonRules } from './admin-season-rules';
 import type { SeasonReport } from '../../core/api/acrho-api.service';
 import { Component, inject, output } from '@angular/core';
@@ -14,7 +15,7 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 @Component({
   selector: 'app-administration',
-  imports: [AdminSeasonRules, MatTabsModule, AdminRaceMail, AdminRaceStatuses, AdminSeasonCalendar, ImportAdministration, ResultNotifications, TranslatePipe],
+  imports: [AdminClubs, AdminSeasonRules, MatTabsModule, AdminRaceMail, AdminRaceStatuses, AdminSeasonCalendar, ImportAdministration, ResultNotifications, TranslatePipe],
   template: `
     <p class="deployed-version">
       Version déployée du backend
@@ -49,6 +50,9 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
         <ng-template matTabContent>
           <app-admin-season-rules />
         </ng-template>
+      </mat-tab>
+      <mat-tab label="Clubs">
+        <ng-template matTabContent><app-admin-clubs /></ng-template>
       </mat-tab>
       <mat-tab [label]="'Mails de résultats' | t">
         <ng-template matTabContent>
