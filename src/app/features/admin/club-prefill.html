@@ -1,0 +1,52 @@
+<form ngNativeValidate (ngSubmit)="search()">
+  <fieldset [disabled]="busy()" (input)="clear()">
+    <label>Nom dans les annuaires
+      <input name="name" maxlength="200" [(ngModel)]="name" [required]="!website">
+    </label>
+    <label>Site officiel ou fiche d’annuaire
+      <input name="website" type="url" pattern="https://.+" maxlength="2048" placeholder="https://…" [(ngModel)]="website">
+    </label>
+    <label class="wide toggle">
+      <input type="checkbox" name="ai" [(ngModel)]="ai"> Proposer aussi des textes avec Groq
+    </label>
+  </fieldset>
+  <p>Sans URL, la recherche utilise le nom dans Running Geek, Proximity Sport (Tournai) et l’annuaire de Leuze-en-Hainaut. Une URL permet de cibler directement une fiche ou le site du club.</p>
+  @if (ai) { <p>Le nom et des extraits publics seront envoyés à Groq. Vérifiez les textes proposés avant de les publier.</p> }
+  <button mat-stroked-button type="submit" [disabled]="busy()">Rechercher</button>
+</form>
+@if (busy()) { <p role="status">Recherche des informations et des logos…</p> }
+@if (error()) { <p role="alert">{{ error() }}</p> }
+@if (result(); as r) {
+  @for (warning of r.warnings; track warning) { <p role="status">{{ warning }}</p> }
+  @if (r.suggestions.length) {
+    <p>Vérifiez le club, ses coordonnées et les droits sur le logo. Seules les cases cochées remplaceront les valeurs de la fiche. Enregistrez ensuite pour confirmer.</p>
+    @for (item of r.suggestions; track $index) {
+      <article [class.selected]="selection.get(item.field) === item">
+        <label class="toggle">
+          <input type="checkbox" [checked]="selection.get(item.field) === item"
+            [disabled]="broken.has(item.value) || profile()[item.field]?.toString() === item.value"
+            (change)="choose(item, $any($event.target).checked)">
+          {{ labels[item.field] }} @if (item.ai) { <small>Groq · à vérifier</small> }
+        </label>
+        @if (item.field === 'logoUrl') {
+          @if (!broken.has(item.value)) {
+            <img [src]="item.value" alt="Logo proposé" referrerpolicy="no-referrer"
+              (error)="broken.add(item.value); choose(item, false)">
+          } @else { <p>Image indisponible</p> }
+        }
+        <div>{{ item.value }}</div>
+        @if (profile()[item.field]; as previous) {
+          <p>{{ previous.toString() === item.value ? 'Déjà sur la fiche' : 'Remplacera · ' + previous }}</p>
+        }
+        <a [href]="item.source" target="_blank" rel="noopener noreferrer">Source · {{ item.source }}</a>
+      </article>
+    }
+  } @else if (r.sources.length) {
+    <p>Aucune information exploitable.</p>
+    @for (source of r.sources; track $index) { <a [href]="source" target="_blank" rel="noopener noreferrer">{{ source }}</a> }
+  }
+}
+<footer>
+  <button mat-button (click)="cancelled.emit()">Retour à la fiche</button>
+  <button mat-flat-button [disabled]="!selection.size" (click)="apply()">Appliquer la sélection ({{ selection.size }})</button>
+</footer>

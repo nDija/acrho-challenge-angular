@@ -1,3 +1,15 @@
+export interface ClubSuggestion {
+  field: Exclude<keyof ClubProfile, 'published'>;
+  value: string;
+  source: string;
+  ai: boolean;
+}
+export interface ClubProfilePreview {
+  suggestions: ClubSuggestion[];
+  warnings: string[];
+  sources: string[];
+}
+
 export interface ClubProfile {
   logoUrl?: string | null;
   description?: string | null;

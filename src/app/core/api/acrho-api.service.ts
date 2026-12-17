@@ -1,4 +1,4 @@
-import type { ClubProfile, ClubDirectory, ClubPreview, ClubRequest } from './clubs';
+import type { ClubProfilePreview, ClubProfile, ClubDirectory, ClubPreview, ClubRequest } from './clubs';
 import type { AgeBand, AnomalyReview, RuleChange, RuleHistory, RuleImpact, RuleRevision, SeasonAnalysis } from './season-rules';
 import type { EditableRunner, RunnerEdit } from './runner-edit';
 import type { ImportChoice, ImportPreview, ImportPublished } from './result-import';
@@ -202,6 +202,10 @@ export class AcrhoApi {
     );
     this.pendingProfiles.set(id, request);
     return request;
+  }
+  previewClubProfile(id: number, name: string, website: string, ai: boolean) {
+    return this.http.post<ClubProfilePreview>(this.apiUrl(`/api/v1/admin/clubs/${id}/profile/preview`),
+      {name, website, ai});
   }
   editClubProfile(id: number) {
     return this.http.get<ClubProfile>(this.apiUrl(`/api/v1/admin/clubs/${id}/profile`));

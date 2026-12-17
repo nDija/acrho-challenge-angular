@@ -10,6 +10,7 @@ fieldset { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(240p
 .wide { grid-column: 1 / -1; }
 label { display: grid; gap: 6px; min-width: 0; font-weight: 600; }
 input, textarea { min-width: 0; font: inherit; font-weight: 400; padding: 9px; color: inherit; background: var(--acrho-surface, #fff); border: 1px solid var(--acrho-border); border-radius: 8px; }
+.logo-preview { max-width: 100%; width: 140px; height: 85px; object-fit: contain; }
 textarea { resize: vertical; }
 footer, .toggle { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 footer { justify-content: flex-end; }

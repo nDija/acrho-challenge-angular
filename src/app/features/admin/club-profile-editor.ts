@@ -1,5 +1,6 @@
 import { AfterViewInit, Component, DestroyRef, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ClubPrefill } from './club-prefill';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { AcrhoApi } from '../../core/api/acrho-api.service';
@@ -7,7 +8,7 @@ import type { Club, ClubProfile } from '../../core/api/clubs';
 
 @Component({
   selector: 'app-club-profile-editor',
-  imports: [FormsModule, MatButtonModule],
+  imports: [FormsModule, MatButtonModule, ClubPrefill],
   templateUrl: './club-profile-editor.html',
   styleUrl: './club-profile-editor.scss',
 })
@@ -16,6 +17,7 @@ export class ClubProfileEditor implements AfterViewInit {
   readonly done = output<string>();
   readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   readonly profile = signal<ClubProfile | null>(null);
+  readonly searching = signal(false);
   readonly error = signal('');
   readonly saving = signal(false);
   readonly year = new Date().getFullYear();
@@ -32,6 +34,11 @@ export class ClubProfileEditor implements AfterViewInit {
       next: profile => this.profile.set(profile),
       error: () => this.error.set('Impossible de charger la fiche.'),
     });
+  }
+
+  dismiss() {
+    if (this.searching()) this.searching.set(false);
+    else if (!this.saving()) this.done.emit('');
   }
 
   save(profile: ClubProfile) {

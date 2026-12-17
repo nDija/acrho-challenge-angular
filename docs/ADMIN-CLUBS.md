@@ -8,6 +8,14 @@ Dans le répertoire, ouvrir **Fiche du club**. Utiliser des liens HTTPS complets
 
 La fiche est partagée entre les saisons du même identifiant. Les noms restent saisonniers. La fiche publiée est consultable depuis les résultats du parcours dans **Fiches des clubs** et dans l’espace coureur.
 
+## Préremplir une fiche
+
+1. Dans **Fiche du club**, cliquer sur **Préremplir la fiche**. Le nom de saison et le site éventuel sont repris. Effacer l’URL pour chercher par nom ou essayer un autre nom sans renommer le club.
+2. Pour cibler une source, saisir une URL HTTPS du site officiel ou une fiche Running Geek, Proximity Sport, Leuze-en-Hainaut ou Ville de Tournai. La couverture des annuaires est partielle.
+3. Activer éventuellement **Proposer aussi des textes avec Groq** puis cliquer sur **Rechercher**. Le nom et des extraits de la page publique sont alors envoyés à Groq si le serveur est configuré.
+4. Examiner les sources, les coordonnées et les miniatures. Sélectionner une seule valeur par champ à modifier. Vérifier en particulier que l’adresse est destinée au public et que le logo peut être utilisé. Une image de partage ou un visuel de partenaire peut être proposé.
+5. Cliquer sur **Appliquer la sélection**, relire le formulaire puis **Enregistrer**. La sélection seule ne sauvegarde rien. L’état de publication reste inchangé. Pour une fiche déjà publiée, l’enregistrement rend les changements visibles immédiatement.
+
 ## Corriger un nom
 
 Dans **Répertoire**, rechercher le nom actuel ou un alias. Le nombre de coureurs compte une personne une seule fois par saison, en combinant les affiliations et les résultats des courses.

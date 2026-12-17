@@ -57,6 +57,38 @@ it('publishes the shared profile without a season parameter', async () => {
   expect(el.textContent).toContain('Fiche publiée.');
 });
 
+it('previews a logo without saving, replacing the email or changing publication', async () => {
+  const {fixture, el, click} = setup();
+  HTMLDialogElement.prototype.showModal ??= function () { this.setAttribute('open', ''); };
+  click('Fiche du club');
+  const path = url + '/1/profile';
+  const website = 'https://cocoach.be/';
+  const logo = website + 'images/Logo_cocoach_2023.png';
+  http.expectOne(r => r.url.endsWith(path)).flush({published: false, website, email: 'old@example.org'});
+  fixture.detectChanges();
+  await fixture.whenStable();
+  click('Préremplir la fiche');
+  await fixture.whenStable();
+  click('Rechercher');
+  const preview = http.expectOne(r => r.method === 'POST' && r.url.endsWith(path + '/preview'));
+  expect(preview.request.body).toEqual({name: 'Tri Gt', website, ai: false});
+  preview.flush({sources: [website], warnings: [], suggestions: [
+    {field: 'logoUrl', value: logo, source: website, ai: false},
+    {field: 'email', value: 'info@cocoach.be', source: website, ai: false},
+  ]});
+  fixture.detectChanges();
+  expect(el.querySelector('app-club-prefill img')?.getAttribute('src')).toBe(logo);
+  el.querySelector<HTMLInputElement>('app-club-prefill article input')!.click();
+  fixture.detectChanges();
+  click('Appliquer la sélection');
+  await fixture.whenStable();
+  http.expectNone(r => r.method === 'PUT');
+  click('Enregistrer');
+  const save = http.expectOne(r => r.method === 'PUT' && r.url.endsWith(path));
+  expect(save.request.body).toMatchObject({published: false, logoUrl: logo, email: 'old@example.org'});
+  save.flush(null);
+});
+
 it('scopes the directory, preview, confirmation and refresh to the chosen season', () => {
   const {fixture, el, click} = setup();
   const season = el.querySelector<HTMLSelectElement>('select[aria-label="Saison"]')!;
