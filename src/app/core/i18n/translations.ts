@@ -6,6 +6,8 @@ export const translations: readonly (readonly [string, string, string, string, s
   ['Fiches des clubs', 'Club profiles', 'Clubprofielen', 'Vereinsprofile', 'Fichas de clubes'],
   ['Choisir un club', 'Choose a club', 'Kies een club', 'Verein auswählen', 'Elegir un club'],
   ['Fiche du club', 'Club profile', 'Clubprofiel', 'Vereinsprofil', 'Ficha del club'],
+  ['Localité', 'Town', 'Plaats', 'Ort', 'Localidad'],
+  ['Description', 'Description', 'Beschrijving', 'Beschreibung', 'Descripción'],
   ['Année de création', 'Year founded', 'Oprichtingsjaar', 'Gründungsjahr', 'Año de fundación'],
   ['Site officiel', 'Official website', 'Officiële website', 'Offizielle Website', 'Sitio oficial'],
   ['Club de la saison', 'Season club', 'Seizoensclub', 'Saisonverein', 'Club de la temporada'],
