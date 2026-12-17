@@ -23,11 +23,11 @@
       </label>
       <div class="row">
         <label>Motif
-          <select #type [value]="reason()" (change)="reason.set(type.value); visible.set(20)">
-            <option value="">Tous les motifs</option>
+          <select #type (change)="reason.set(type.value); visible.set(20)">
+            <option value="" [selected]="reason() === ''">Tous les motifs</option>
             @for (item of labels | keyvalue; track item.key) {
               @if (showIncomplete() || item.key !== 'MISSING_YEAR') {
-                <option [value]="item.key">{{ item.value }}</option>
+                <option [value]="item.key" [selected]="reason() === item.key">{{ item.value }}</option>
               }
             }
           </select>
@@ -36,7 +36,9 @@
           <input type="search" #name [value]="search()" (input)="search.set(name.value); visible.set(20)">
         </label>
       </div>
-      @for (f of filtered().slice(0, visible()); track f.fingerprint ?? f.runnerId) {
+      @let shown = filtered().slice(0, visible());
+      <p>{{ shown.length }} sur {{ filtered().length }} fiches affichées avec ces filtres</p>
+      @for (f of shown; track f.fingerprint ?? f.runnerId) {
         <article class="row">
           <div>
             <strong>{{ f.firstName }} {{ f.lastName }}</strong> · #{{ f.runnerId }} · {{ f.gender }} · {{ f.birthYear ?? '—' }}

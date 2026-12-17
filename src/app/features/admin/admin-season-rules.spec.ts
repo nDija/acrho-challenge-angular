@@ -208,6 +208,36 @@ it('validates strictly increasing age and distance thresholds', () => {
   expect(ruleError(draft)).toBeTruthy();
 });
 
+it('keeps the selected reason after reanalysis and restores all reasons on demand', () => {
+  const fixture = setup('VERIFIED');
+  const panel = fixture.nativeElement.querySelector('app-season-anomalies') as HTMLElement;
+  const findings = ['BELOW_MINIMUM', 'CHECK_BIRTHDAY', 'BELOW_MINIMUM'].map((reason, i) => ({
+    runnerId: i + 1, firstName: 'Alex', lastName: String(i), reason, categories: {}, affected: 1, details: [],
+  }));
+  function analyze(rows: typeof findings) {
+    panel.querySelector('button')!.click();
+    fixture.detectChanges();
+    http.expectOne(r => r.url.endsWith('/anomalies')).flush({
+      year: 2026, version: 3, runners: rows.length, results: rows.length, findings: rows,
+    });
+    fixture.detectChanges();
+  }
+  function selectReason(value: string) {
+    const select = panel.querySelector('select')!;
+    select.value = value;
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+  }
+  analyze(findings);
+  selectReason('BELOW_MINIMUM');
+  expect(panel.querySelectorAll('article')).toHaveLength(2);
+  analyze(findings.slice(1));
+  expect(panel.querySelector('select')!.value).toBe('BELOW_MINIMUM');
+  expect(panel.querySelectorAll('article')).toHaveLength(1);
+  selectReason('');
+  expect(panel.querySelectorAll('article')).toHaveLength(2);
+});
+
 it('requires a comment, then hides accepted findings until requested', () => {
   const fixture = setup('VERIFIED');
   const panel = fixture.nativeElement.querySelector('app-season-anomalies') as HTMLElement;
