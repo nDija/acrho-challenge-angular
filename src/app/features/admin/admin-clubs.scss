@@ -6,6 +6,16 @@ header, article, footer, nav, .filters, .actions {
 header, article { justify-content: space-between; }
 article { padding-block: 14px; border-bottom: 1px solid var(--acrho-border); }
 article > div:first-child { flex: 1 1 280px; min-width: 0; }
+.profile-status {
+  display: inline-flex; align-items: center; gap: 6px; margin-inline-start: 6px;
+  padding: 3px 9px; border-radius: 20px; font-size: 12px; font-weight: 600;
+  color: var(--acrho-muted); border: 1px solid var(--acrho-border);
+}
+.profile-status::before { content: ''; width: 8px; height: 8px; border: 1px solid currentColor; border-radius: 50%; }
+.profile-status[data-status=DRAFT] { color: var(--acrho-heading); border-style: dashed; }
+.profile-status[data-status=DRAFT]::before { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+.profile-status[data-status=PUBLISHED] { color: var(--acrho-accent); background: var(--acrho-soft); }
+.profile-status[data-status=PUBLISHED]::before { background: currentColor; }
 nav { margin-block: 12px 20px; }
 [aria-pressed=true] { background: var(--acrho-soft); font-weight: 700; }
 h2, strong, h3 { color: var(--acrho-heading); }

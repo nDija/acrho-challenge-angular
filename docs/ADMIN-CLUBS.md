@@ -8,6 +8,12 @@ Dans le répertoire, ouvrir **Fiche du club**. Utiliser des liens HTTPS complets
 
 La fiche est partagée entre les saisons du même identifiant. Les noms restent saisonniers. La fiche publiée est consultable depuis les résultats du parcours dans **Fiches des clubs** et dans l’espace coureur.
 
+## Statut et fond du logo
+
+Le répertoire indique **Aucune fiche**, **Brouillon** ou **Publiée** à côté de chaque club. Le statut change après enregistrement et vaut pour toutes les saisons.
+
+Dans la fiche, choisir le fond du logo avec le sélecteur ou le bouton **Blanc**. L’aperçu reflète la sélection. **Rétablir le thème** laisse le fond suivre le thème de chaque visiteur. Enregistrer pour appliquer le changement.
+
 ## Préremplir une fiche
 
 1. Dans **Fiche du club**, cliquer sur **Préremplir la fiche**. Le nom de saison et les liens du site et de Facebook sont repris. Effacer les deux liens pour chercher par nom ou essayer un autre nom sans renommer le club.

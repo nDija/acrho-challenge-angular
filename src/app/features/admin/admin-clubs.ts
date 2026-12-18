@@ -28,6 +28,16 @@ export class AdminClubs {
   private readonly api = inject(AcrhoApi);
   private readonly destroy = inject(DestroyRef);
   readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  readonly profileLabels = {MISSING: 'Aucune fiche', DRAFT: 'Brouillon', PUBLISHED: 'Publiée'};
+
+  profileSaved(id: number, published: boolean) {
+    this.data.update(data => data && ({
+      ...data,
+      clubs: data.clubs.map(c => c.id === id
+        ? {...c, profileStatus: published ? 'PUBLISHED' : 'DRAFT'} : c),
+    }));
+  }
+
   readonly editing = signal<Club | null>(null);
   readonly data = signal<ClubDirectory | null>(null);
   readonly busy = signal(false);

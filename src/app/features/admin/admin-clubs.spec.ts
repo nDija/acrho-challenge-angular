@@ -8,6 +8,7 @@ const url = '/api/v1/admin/clubs';
 const data = {
   year: 2026, years: [2026, 2025],
   clubs: ['Tri Gt', 'Trigt', 'Étoile'].map((name, i) => ({
+    profileStatus: ['DRAFT', 'MISSING', 'PUBLISHED'][i],
     id: i + 1, name, normalized: name.toLowerCase(), runners: 25, results: 38, registrations: 27,
   })),
   suggestions: [{ first: 1, second: 2, common: 7, reason: 'SPELLING' }],
@@ -48,13 +49,17 @@ it('publishes the shared profile without a season parameter', async () => {
   await fixture.whenStable();
   const form = el.querySelector('form')!;
   expect(form.querySelector<HTMLInputElement>('[name=locality]')!.value).toBe('Ath');
+  const color = form.querySelector<HTMLInputElement>('[name=logoBackground]')!;
+  color.value = '#012345';
+  color.dispatchEvent(new Event('input'));
   form.querySelector<HTMLInputElement>('[name=published]')!.click();
   form.dispatchEvent(new Event('submit'));
   const request = http.expectOne(r => r.method === 'PUT' && r.urlWithParams.endsWith(path));
-  expect(request.request.body).toMatchObject({published: true, locality: 'Ath'});
+  expect(request.request.body).toMatchObject({published: true, locality: 'Ath', logoBackground: '#012345'});
   request.flush(null);
   fixture.detectChanges();
   expect(el.textContent).toContain('Fiche publiée.');
+  expect(el.querySelector('.profile-status')?.textContent).toBe('Publiée');
 });
 
 it('previews a logo without saving, replacing the email or changing publication', async () => {

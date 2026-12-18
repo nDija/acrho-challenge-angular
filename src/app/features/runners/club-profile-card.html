@@ -2,7 +2,7 @@
   <details [open]="expanded()">
     <summary>{{ 'Fiche du club' | t }} · {{ name() }}</summary>
     @if (p.logoUrl) {
-      <img class="club-logo" [src]="p.logoUrl" [alt]="name()" loading="lazy" referrerpolicy="no-referrer"
+      <img class="club-logo" [style.background-color]="p.logoBackground" [src]="p.logoUrl" [alt]="name()" loading="lazy" referrerpolicy="no-referrer"
            (error)="logo.hidden = true" (load)="logo.hidden = false" #logo>
     }
     <dl>

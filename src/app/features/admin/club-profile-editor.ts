@@ -14,6 +14,7 @@ import type { Club, ClubProfile } from '../../core/api/clubs';
 })
 export class ClubProfileEditor implements AfterViewInit {
   readonly club = input.required<Club>();
+  readonly saved = output<boolean>();
   readonly done = output<string>();
   readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   readonly profile = signal<ClubProfile | null>(null);
@@ -44,14 +45,17 @@ export class ClubProfileEditor implements AfterViewInit {
   save(profile: ClubProfile) {
     if (this.saving()) return;
     if (profile.published && !Object.entries(profile).some(([key, value]) =>
-      key !== 'published' && value != null && String(value).trim())) {
+      key !== 'published' && key !== 'logoBackground' && value != null && String(value).trim())) {
       this.error.set('Renseignez au moins une information avant de publier.');
       return;
     }
     this.error.set('');
     this.saving.set(true);
     this.api.saveClubProfile(this.club().id, profile).pipe(takeUntilDestroyed(this.destroy)).subscribe({
-      next: () => this.done.emit(profile.published ? 'Fiche publiée.' : 'Fiche enregistrée en brouillon.'),
+      next: () => {
+        this.saved.emit(profile.published);
+        this.done.emit(profile.published ? 'Fiche publiée.' : 'Fiche enregistrée en brouillon.');
+      },
       error: e => {
         this.saving.set(false);
         this.error.set(e.status === 400 ? 'Vérifiez les adresses, les liens HTTPS et l’année.' : 'Enregistrement impossible. Réessayez.');

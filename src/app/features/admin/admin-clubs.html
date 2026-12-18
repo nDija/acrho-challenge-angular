@@ -1,5 +1,5 @@
 @if (editing(); as club) {
-  <app-club-profile-editor [club]="club" (done)="editing.set(null); message.set($event)" />
+  <app-club-profile-editor [club]="club" (saved)="profileSaved(club.id, $event)" (done)="editing.set(null); message.set($event)" />
 }
 <header>
   <h2>Gestion des clubs</h2>
@@ -49,6 +49,7 @@
           <article>
             <div>
               <strong>{{ c.name }}</strong> · #{{ c.id }}
+              <span class="profile-status" [attr.data-status]="c.profileStatus">{{ profileLabels[c.profileStatus] }}</span>
               <p>{{ details(c) }}</p>
             </div>
             <div class="actions">

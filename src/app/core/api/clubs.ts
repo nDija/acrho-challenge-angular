@@ -1,5 +1,5 @@
 export interface ClubSuggestion {
-  field: Exclude<keyof ClubProfile, 'published'>;
+  field: Exclude<keyof ClubProfile, 'published' | 'logoBackground'>;
   value: string;
   source: string;
   ai: boolean;
@@ -11,6 +11,7 @@ export interface ClubProfilePreview {
 }
 
 export interface ClubProfile {
+  logoBackground?: string | null;
   logoUrl?: string | null;
   description?: string | null;
   history?: string | null;
@@ -25,6 +26,7 @@ export interface ClubProfile {
 }
 
 export interface Club {
+  profileStatus: 'MISSING' | 'DRAFT' | 'PUBLISHED';
   id: number;
   name: string;
   normalized: string;

@@ -19,8 +19,17 @@
             <label>{{ link[1] }}<input type="url" [name]="link[0]" placeholder="https://…" maxlength="2048"
               pattern="https://.+" [(ngModel)]="p[link[0]]"></label>
           }
+          <div class="wide logo-controls">
+            <label>Fond du logo
+              <input type="color" name="logoBackground" [ngModel]="p.logoBackground ?? '#ffffff'"
+                     (ngModelChange)="p.logoBackground = $event">
+            </label>
+            <span>{{ p.logoBackground || 'Couleur du thème' }}</span>
+            <button type="button" mat-button (click)="p.logoBackground = '#ffffff'">Blanc</button>
+            <button type="button" mat-button [disabled]="!p.logoBackground" (click)="p.logoBackground = null">Rétablir le thème</button>
+          </div>
           @if (p.logoUrl && p.logoUrl.startsWith('https://')) {
-            <div class="wide"><img class="logo-preview" [src]="p.logoUrl" alt="Aperçu du logo" referrerpolicy="no-referrer"></div>
+            <div class="wide"><img class="logo-preview" [style.background-color]="p.logoBackground" [src]="p.logoUrl" alt="Aperçu du logo" referrerpolicy="no-referrer"></div>
           }
           <label class="wide toggle"><input type="checkbox" name="published" [(ngModel)]="p.published"> Fiche publiée</label>
         </fieldset>
