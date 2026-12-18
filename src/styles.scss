@@ -382,7 +382,7 @@ html[data-acrho-theme] .runner-profile-banner .favorite-toggle:not(.is-favorite)
   html[data-acrho-theme] .runner-profile-banner .runner-meta-row { gap:4px; }
 }
 
-html[data-acrho-theme] .page-heading .runner-profile-banner h1 { color:#fff; }
+html[data-acrho-theme] .page-heading .runner-profile-banner :is(h1, .runner-meta-row p) { color:#fff; }
 html[data-acrho-theme] .runner-profile-banner .runner-profile-info { flex:1; }
 @media(max-width:700px) {
   html[data-acrho-theme] .runner-profile-banner { flex-wrap:wrap; }
@@ -424,7 +424,7 @@ html[data-acrho-theme] .account-panel.runner-profile-banner .account-runner-resu
 :is(.runner-profile-banner, .runner-history-card)[data-banner-color='red'] { --runner-banner-start:#991b1b; --runner-banner-end:#b91c1c; }
 :is(.runner-profile-banner, .runner-history-card)[data-banner-color='silver'] { --runner-banner-start:#cbd5e1; --runner-banner-end:#f1f5f9; }
 :is(.runner-profile-banner, .runner-history-card)[data-banner-color='bronze'] { --runner-banner-start:#794625; --runner-banner-end:#8b5733; }
-html[data-acrho-theme] .page-heading .runner-profile-banner:is([data-banner-color='yellow'], [data-banner-color='orange'], [data-banner-color='sky'], [data-banner-color='gold'], [data-banner-color='silver']) h1,
+html[data-acrho-theme] .page-heading .runner-profile-banner:is([data-banner-color='yellow'], [data-banner-color='orange'], [data-banner-color='sky'], [data-banner-color='gold'], [data-banner-color='silver']) :is(h1, .runner-meta-row p),
 html[data-acrho-theme] .runner-profile-banner:is([data-banner-color='yellow'], [data-banner-color='orange'], [data-banner-color='sky'], [data-banner-color='gold'], [data-banner-color='silver']) p,
 html[data-acrho-theme] .account-panel.runner-profile-banner:is([data-banner-color='yellow'], [data-banner-color='orange'], [data-banner-color='sky'], [data-banner-color='gold'], [data-banner-color='silver'])>p strong,
 html[data-acrho-theme] .account-panel.runner-profile-banner:is([data-banner-color='yellow'], [data-banner-color='orange'], [data-banner-color='sky'], [data-banner-color='gold'], [data-banner-color='silver']) h2,
