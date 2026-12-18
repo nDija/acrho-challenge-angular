@@ -22,6 +22,10 @@ Dans la fiche, choisir le fond du logo avec le sélecteur ou le bouton **Blanc**
 4. Examiner les sources, les coordonnées et les miniatures. Sélectionner une seule valeur par champ à modifier. Vérifier en particulier que l’adresse est destinée au public et que le logo peut être utilisé. Une image de partage ou un visuel de partenaire peut être proposé.
 5. Cliquer sur **Appliquer la sélection**, relire le formulaire puis **Enregistrer**. La sélection seule ne sauvegarde rien. L’état de publication reste inchangé. Pour une fiche déjà publiée, l’enregistrement rend les changements visibles immédiatement.
 
+## Vérifier la publication
+
+Sur une course où le club figure dans les résultats, ouvrir sa fiche et tester les liens de contact. Vérifier le contraste du logo en thèmes clair et sombre. Si la fiche manque, contrôler le statut du club retenu pour cette saison après fusion. La fusion ne transfère pas la fiche du club source.
+
 ## Corriger un nom
 
 Dans **Répertoire**, rechercher le nom actuel ou un alias. Le nombre de coureurs compte une personne une seule fois par saison, en combinant les affiliations et les résultats des courses.

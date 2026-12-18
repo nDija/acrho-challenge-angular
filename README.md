@@ -8,6 +8,10 @@ Interface web Angular autonome pour consulter les saisons ACRHO, leur calendrier
 
 Les contributeurs ayant accès au [dépôt privé du backend](https://github.com/nDija/acrho-challenge#illustrated-guide-to-acrhorun) y trouveront le guide fonctionnel et technique en PDF et Word, ainsi que le schéma PostgreSQL. Les pages 2 à 4 présentent le suivi d’une saison, la publication des résultats et le fonctionnement de l’interface Angular.
 
+## Gestion des clubs en v1.4.5
+
+Après la migration V52 du backend, ouvrir **Administration → Clubs**. Le [guide des clubs](docs/ADMIN-CLUBS.md) explique les fusions par saison et la publication des fiches partagées. Voir les [notes de version](docs/RELEASE-v1.4.5.fr.md).
+
 ## Administration des saisons et des coureurs en v1.4.4
 
 Déployer le backend v1.4.4 et vérifier Flyway V48 avant de mettre à jour le front. Le [guide du règlement](docs/ADMIN-REGLEMENT.md) explique la prévisualisation, les contrôles d’âge et l’acceptation des anomalies. Voir aussi la [notice de confidentialité](public/confidentialite.html).
