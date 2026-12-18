@@ -32,11 +32,13 @@ export class ClubPrefill {
   private readonly destroy = inject(DestroyRef);
   name = '';
   website = '';
+  facebook = '';
   ai = false;
 
   ngOnInit() {
     this.name = this.club().name;
     this.website = this.profile().website ?? '';
+    this.facebook = this.profile().facebook ?? '';
   }
 
   clear() {
@@ -50,14 +52,14 @@ export class ClubPrefill {
     if (this.busy()) return;
     this.clear();
     this.busy.set(true);
-    this.api.previewClubProfile(this.club().id, this.name.trim(), this.website.trim(), this.ai)
+    this.api.previewClubProfile(this.club().id, this.name.trim(), this.website.trim(), this.facebook.trim(), this.ai)
       .pipe(takeUntilDestroyed(this.destroy)).subscribe({
         next: result => {
           this.result.set(result);
           this.busy.set(false);
         },
         error: () => {
-          this.error.set('Recherche impossible. Vérifiez le nom et le site puis réessayez.');
+          this.error.set('Recherche impossible. Vérifiez le nom et les liens puis réessayez.');
           this.busy.set(false);
         },
       });

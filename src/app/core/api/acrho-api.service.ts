@@ -203,9 +203,9 @@ export class AcrhoApi {
     this.pendingProfiles.set(id, request);
     return request;
   }
-  previewClubProfile(id: number, name: string, website: string, ai: boolean) {
+  previewClubProfile(id: number, name: string, website: string, facebook: string, ai: boolean) {
     return this.http.post<ClubProfilePreview>(this.apiUrl(`/api/v1/admin/clubs/${id}/profile/preview`),
-      {name, website, ai});
+      {name, website, ai, ...(facebook ? {facebook} : {})});
   }
   editClubProfile(id: number) {
     return this.http.get<ClubProfile>(this.apiUrl(`/api/v1/admin/clubs/${id}/profile`));

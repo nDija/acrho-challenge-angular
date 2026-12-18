@@ -10,8 +10,8 @@ La fiche est partagée entre les saisons du même identifiant. Les noms restent 
 
 ## Préremplir une fiche
 
-1. Dans **Fiche du club**, cliquer sur **Préremplir la fiche**. Le nom de saison et le site éventuel sont repris. Effacer l’URL pour chercher par nom ou essayer un autre nom sans renommer le club.
-2. Pour cibler une source, saisir une URL HTTPS du site officiel ou une fiche Running Geek, Proximity Sport, Leuze-en-Hainaut ou Ville de Tournai. La couverture des annuaires est partielle.
+1. Dans **Fiche du club**, cliquer sur **Préremplir la fiche**. Le nom de saison et les liens du site et de Facebook sont repris. Effacer les deux liens pour chercher par nom ou essayer un autre nom sans renommer le club.
+2. Pour cibler une source, saisir une URL HTTPS du site officiel ou une fiche Running Geek, Proximity Sport, Leuze-en-Hainaut ou Ville de Tournai. La couverture des annuaires est partielle. Pour Facebook, saisir le lien direct de la page publique seule ou avec le site. Sinon, le premier lien Facebook de club détecté sera consulté automatiquement. Vérifier les coordonnées personnelles et les sites partagés. Les images Facebook peuvent expirer.
 3. Activer éventuellement **Proposer aussi des textes avec Groq** puis cliquer sur **Rechercher**. Le nom et des extraits de la page publique sont alors envoyés à Groq si le serveur est configuré.
 4. Examiner les sources, les coordonnées et les miniatures. Sélectionner une seule valeur par champ à modifier. Vérifier en particulier que l’adresse est destinée au public et que le logo peut être utilisé. Une image de partage ou un visuel de partenaire peut être proposé.
 5. Cliquer sur **Appliquer la sélection**, relire le formulaire puis **Enregistrer**. La sélection seule ne sauvegarde rien. L’état de publication reste inchangé. Pour une fiche déjà publiée, l’enregistrement rend les changements visibles immédiatement.

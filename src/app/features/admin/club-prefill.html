@@ -1,16 +1,20 @@
 <form ngNativeValidate (ngSubmit)="search()">
   <fieldset [disabled]="busy()" (input)="clear()">
     <label>Nom dans les annuaires
-      <input name="name" maxlength="200" [(ngModel)]="name" [required]="!website">
+      <input name="name" maxlength="200" [(ngModel)]="name" [required]="!website && !facebook">
     </label>
     <label>Site officiel ou fiche d’annuaire
       <input name="website" type="url" pattern="https://.+" maxlength="2048" placeholder="https://…" [(ngModel)]="website">
+    </label>
+    <label class="wide">Page Facebook publique du club
+      <input name="facebook" type="url" pattern="https://.+" maxlength="2048"
+             placeholder="https://www.facebook.com/…" [(ngModel)]="facebook">
     </label>
     <label class="wide toggle">
       <input type="checkbox" name="ai" [(ngModel)]="ai"> Proposer aussi des textes avec Groq
     </label>
   </fieldset>
-  <p>Sans URL, la recherche utilise le nom dans Running Geek, Proximity Sport (Tournai) et l’annuaire de Leuze-en-Hainaut. Une URL permet de cibler directement une fiche ou le site du club.</p>
+  <p>Sans URL, la recherche utilise le nom dans Running Geek, Proximity Sport (Tournai) et l’annuaire de Leuze-en-Hainaut. Vous pouvez aussi indiquer un site et une page Facebook ensemble. Sans lien Facebook saisi, la première page publique repérée sur le site ou dans l’annuaire sera consultée. Les groupes et liens de partage sont exclus.</p>
   @if (ai) { <p>Le nom et des extraits publics seront envoyés à Groq. Vérifiez les textes proposés avant de les publier.</p> }
   <button mat-stroked-button type="submit" [disabled]="busy()">Rechercher</button>
 </form>
@@ -34,7 +38,7 @@
               (error)="broken.add(item.value); choose(item, false)">
           } @else { <p>Image indisponible</p> }
         }
-        <div>{{ item.value }}</div>
+        @if (item.field !== 'logoUrl') { <div>{{ item.value }}</div> }
         @if (profile()[item.field]; as previous) {
           <p>{{ previous.toString() === item.value ? 'Déjà sur la fiche' : 'Remplacera · ' + previous }}</p>
         }

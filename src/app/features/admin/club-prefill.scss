@@ -1,4 +1,4 @@
-article { margin-block: 12px; padding: 14px; display: grid; gap: 8px; border: 1px solid var(--acrho-border); border-radius: 12px; }
+article { margin-block: 12px; padding: 14px; display: grid; gap: 8px; overflow-wrap: anywhere; border: 1px solid var(--acrho-border); border-radius: 12px; }
 .selected { border-color: var(--acrho-accent); background: var(--acrho-soft); }
 img { max-width: 100%; width: 140px; height: 85px; object-fit: contain; }
 a { color: var(--acrho-accent); font-size: .9rem; }
