@@ -6,6 +6,9 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
+const SW_WAIT_MS = 8000;
+const RETRY_DELAY_MS = 500;
+
 @Component({
   selector: 'app-result-notifications',
   imports: [MatButtonModule, MatIconModule, TranslatePipe],
@@ -61,6 +64,19 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
       height: 18px;
       margin: 0;
     }
+
+    .notification-error {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border: 1px solid #d9534f;
+      border-radius: 10px;
+      background: #fdecea;
+      color: #611a15;
+    }
+
+    .notification-error p {
+      margin: 0 0 10px;
+    }
   `,
   template: `
     @let ready = publicKey() && subscribed() !== null;
@@ -91,6 +107,12 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
             <p>{{ 'Sur iPhone ou iPad (version 16.4 ou ultérieure), ajoute acrho.run à l’écran d’accueil, puis ouvre ACRHO depuis son icône pour activer les notifications.' | t }}</p>
           </div>
         }
+        @if (!adminTest() && loadError()) {
+          <div class="notification-error" role="alert">
+            <p>{{ loadError() | t }}</p>
+            <button mat-stroked-button type="button" class="notification-retry" [disabled]="busy()" (click)="retry()">Réessayer</button>
+          </div>
+        }
         @if (adminTest()) {
           <button mat-stroked-button type="button" [disabled]="busy()" (click)="sendTest()">
             {{ 'Envoyer un test aux appareils abonnés des administrateurs' | t }}
@@ -113,33 +135,87 @@ export class ResultNotifications implements OnInit {
   protected readonly subscribed = signal<boolean | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
+  protected readonly loadError = signal('');
 
-  ngOnInit(): void {
-    if (this.push.isEnabled) {
-      void this.loadSubscription();
-    }
-  }
-
-  private async loadSubscription(): Promise<void> {
-    try {
-      const config = await firstValueFrom(this.http.get<{ publicKey: string }>(this.url));
-      const subscription = await firstValueFrom(this.push.subscription);
-      this.publicKey.set(config.publicKey);
+  async ngOnInit(): Promise<void> {
+    if (!this.push.isEnabled) {
+      if (!('serviceWorker' in navigator) || !navigator.serviceWorker) {
+        this.loadError.set('Les notifications ne sont pas prises en charge par ce navigateur.');
+        return;
+      }
+      // The service worker can still be registering when the page opens: wait for it
+      // instead of leaving the switch disabled with no explanation.
       try {
-        if (subscription) {
-          await firstValueFrom(this.http.put(this.url, subscription.toJSON()));
-        }
-      } finally {
-        this.subscribed.set(subscription !== null);
+        await Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise<void>((resolve) => setTimeout(resolve, SW_WAIT_MS)),
+        ]);
+      } catch {
+        this.loadError.set('Le service worker n’a pas pu être activé. Recharge la page et réessaie.');
+        return;
       }
-    } catch {
-      if (this.subscribed()) {
-        this.error.set('Le serveur n’a pas enregistré la modification des notifications.');
+      if (!this.push.isEnabled) {
+        this.loadError.set('Le service worker n’est pas encore actif. Recharge la page pour activer les notifications.');
+        return;
       }
+    }
+    await this.load();
+  }
+
+  private async load(): Promise<void> {
+    this.loadError.set('');
+    this.subscribed.set(null);
+    try {
+      const config = await this.loadConfig();
+      this.publicKey.set(config.publicKey);
+      const subscription = await firstValueFrom(this.push.subscription);
+      if (subscription) {
+        await firstValueFrom(this.http.put(this.url, subscription.toJSON()));
+      }
+      this.subscribed.set(subscription !== null);
+    } catch (error) {
+      this.loadError.set(this.describeLoadError(error));
     }
   }
 
-  protected async sendTest(): Promise<void> {
+  private async loadConfig(): Promise<{ publicKey: string }> {
+    try {
+      return await firstValueFrom(this.http.get<{ publicKey: string }>(this.url));
+    } catch (error) {
+      if (!this.isTransient(error)) {
+        throw error;
+      }
+      // A proxy or gateway can time out without the backend being down: retry once
+      // before giving up, so a single 504 doesn't leave a greyed switch.
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+      return firstValueFrom(this.http.get<{ publicKey: string }>(this.url));
+    }
+  }
+
+  private isTransient(error: unknown): boolean {
+    return error instanceof HttpErrorResponse && (error.status === 0 || error.status >= 500);
+  }
+
+  private describeLoadError(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      if (error.status === 0 || error.status >= 500) {
+        return 'Le serveur ne répond pas ou est momentanément indisponible. Vérifie ta connexion, puis réessaie.';
+      }
+      if (error.status === 401) {
+        return 'Ta session a expiré. Reconnecte-toi pour activer les notifications.';
+      }
+      if (error.status === 404) {
+        return 'Les notifications push ne sont pas disponibles ici.';
+      }
+    }
+    return 'Le navigateur n’a pas pu modifier l’abonnement aux notifications push.';
+  }
+
+  protected async retry(): Promise<void> {
+    await this.load();
+  }
+
+  private async sendTest(): Promise<void> {
     this.busy.set(true);
     this.error.set('');
     this.testMessage.set('');

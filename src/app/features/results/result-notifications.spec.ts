@@ -102,6 +102,20 @@ describe('ResultNotifications', () => {
     expect(push.unsubscribe).toHaveBeenCalledOnce();
   });
 
+  it('explains a gateway timeout and lets the user retry', async () => {
+    const { page, checkbox } = render();
+        http.expectOne({ method: 'GET', url }).flush(null, { status: 504, statusText: 'Gateway Time-out' });
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        http.expectOne({ method: 'GET', url }).flush(null, { status: 504, statusText: 'Gateway Time-out' });
+        await vi.waitFor(() => expect(page.querySelector('.notification-error')?.textContent)
+          .toContain('serveur ne répond pas'));
+    expect(checkbox.disabled).toBe(true);
+
+    (page.querySelector('.notification-retry') as HTMLButtonElement).click();
+    http.expectOne({ method: 'GET', url }).flush({ publicKey: 'public-key' });
+    await vi.waitFor(() => expect(checkbox.disabled).toBe(false));
+  });
+
   it.each([
     [409, 'Un envoi de test est déjà en cours.'],
     [404, 'Les notifications push ne sont pas disponibles ici.'],
