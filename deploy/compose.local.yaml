@@ -7,19 +7,15 @@ services:
     environment:
       API_ORIGIN: http://host.docker.internal:8080
       MAINTENANCE_FILE: /settings/maintenance.json
-    volumes:
-      - ../dist/local-settings:/settings:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
   proxy:
-    # Keep the assets referenced by the SSR image until both images are rebuilt.
     build:
-      context: ../dist/acrho-challenge-angular/browser
-      dockerfile_inline: |
-        FROM caddy:2-alpine
-        COPY . /site/
+      context: ..
+      dockerfile: deploy/Dockerfile.proxy
     depends_on: [ssr]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:4300:80"
       - "127.0.0.1:4200:4200"
-    volumes:
-      - ./Caddyfile.local:/etc/caddy/Caddyfile:ro
-      - ../dist/local-settings:/settings:ro

@@ -1,0 +1,4 @@
+FROM caddy:2-alpine
+COPY dist/acrho-challenge-angular/browser/ /site/
+COPY dist/local-settings/ /settings/
+COPY deploy/Caddyfile.local /etc/caddy/Caddyfile
