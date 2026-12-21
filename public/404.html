@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <base href="/">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#7a1f1f">
+    <title>Page introuvable — acrho.run</title>
+    <link rel="icon" href="/assets/acrho-logo.png">
+    <link rel="stylesheet" href="/assets/fonts/site-fonts.css">
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100svh;
+        display: grid;
+        place-items: center;
+        background: #fbf0ef;
+        color: #3b1b1b;
+        font: 1rem/1.6 Manrope, system-ui, sans-serif;
+        padding: 1.25rem;
+      }
+      main {
+        position: relative;
+        overflow: hidden;
+        background: #fff;
+        padding: clamp(1.5rem, 6vw, 4rem);
+        width: min(100%, 40rem);
+        border-radius: 1.5rem;
+        box-shadow: 0 1rem 4rem #7a1f1f12;
+      }
+      header { display: flex; align-items: center; gap: .75rem; font-weight: 800; color: #7a1f1f; }
+      h1 { margin: 2rem 0 1rem; font-size: clamp(1.9rem, 6vw, 3.2rem); line-height: 1.1; letter-spacing: -.04em; }
+      p { max-width: 29rem; color: #6b4a48; margin: 0 0 1.75rem; }
+      a { display: inline-block; background: #b42323; color: #fff; text-decoration: none; font-weight: 700; padding: .8rem 1.4rem; border-radius: 2rem; }
+      a:hover { background: #8f1b1b; }
+      a:focus-visible { outline: 3px solid #b42323; outline-offset: 4px; }
+      svg { position: absolute; right: 0; bottom: 0; width: 36%; pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header><img src="/assets/acrho-logo.png" alt="" width="50" height="50"> acrho.run</header>
+      <h1>Page introuvable</h1>
+      <p>Cette page n'existe pas ou a été déplacée. Vérifie l'adresse puis reviens à l'accueil.</p>
+      <a href="/">Revenir à l'accueil</a>
+      <svg viewBox="0 0 240 120" fill="none" stroke="#f0d8d5" stroke-width="8" aria-hidden="true">
+        <path d="M16 130 Q100 128 140 70 T260 12 M44 150 Q128 142 160 84 T260 36 M80 166 Q148 154 182 98 T260 60 M116 182 Q176 168 204 112 T260 84"/>
+      </svg>
+    </main>
+  </body>
+</html>

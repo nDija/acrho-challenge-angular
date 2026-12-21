@@ -147,6 +147,11 @@ test('anonymous SSR, cache, legacy links and maintenance', async t => {
   }
   await html('/resultats/2026/12-la-foulee/123m',404);
   await html('/classements/2026?page=228',404);
+  const notFound = await html('/bad',404);
+  assert.match(notFound, /Page introuvable/);
+  assert.match(notFound, /Revenir à l'accueil/);
+  assert.match(notFound, /<meta name="robots" content="noindex">/);
+  assert.match(await html('/classements/2026/inconnu',404), /Page introuvable/);
   const redirect = await fetch(base + short + '?page=1',{redirect:'manual'});
   assert.equal(redirect.status,301);
   assert.equal(redirect.headers.get('location'),short);

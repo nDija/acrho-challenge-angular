@@ -6,6 +6,7 @@ const origin = 'https://acrho.run';
 const dir = new URL(process.env.SITE_URL ?? '../dist/acrho-challenge-angular/browser/', import.meta.url);
 const template = await readFile(new URL('index.csr.html', dir), 'utf8');
 const maintenancePage = await readFile(new URL('maintenance.html', dir), 'utf8');
+const notFoundPage = await readFile(new URL('404.html', dir), 'utf8');
 const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
 function structuredData({url, title, description, type, items}) {
@@ -185,19 +186,20 @@ export function publicServer({api = 'http://127.0.0.1:8080', maintenance = new U
       }
       if (path === '/' && url.searchParams.has('course')) return res.end(template);
       if (path !== '/' && path !== '/sitemap.xml' && !parsePath(path)) {
-        return res.writeHead(404).end('Page introuvable');
+        return res.writeHead(404).end(notFoundPage);
       }
       let key = path;
       if (url.searchParams.has('page')) {
         const route = parsePath(path + url.search);
-        if (!route) return res.writeHead(404).end('Page introuvable');
+        if (!route) return res.writeHead(404).end(notFoundPage);
         if (!route.page) return res.writeHead(301, {Location:path}).end();
         key = pagePath(path, route.page);
       }
       const result = await cached(key);
       if (result.xml) res.setHeader('Content-Type','application/xml; charset=utf-8');
       if (result.location) res.setHeader('Location', result.location);
-      res.writeHead(result.status ?? 200).end(result.body ?? 'Page indisponible');
+      const body = result.body ?? (result.status === 404 ? notFoundPage : 'Page indisponible');
+      res.writeHead(result.status ?? 200).end(body);
     } catch (error) {
       console.error(error);
       if (!res.headersSent && !req.url.startsWith('/sitemap.xml')) {

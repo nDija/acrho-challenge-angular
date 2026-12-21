@@ -40,6 +40,19 @@
     handle @public {
         reverse_proxy ssr:4000
     }
+    @spa path_regexp ^/account/settings/?$
+    handle @spa {
+        try_files {path} /index.html
+        file_server
+    }
+    @notfound not file {path}
+    handle @notfound {
+        error 404
+    }
+    handle_errors 404 {
+        rewrite * /404.html
+        file_server
+    }
     handle {
         try_files {path} /index.html
         file_server
