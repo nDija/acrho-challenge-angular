@@ -61,9 +61,10 @@ export interface GooglePlacesPhotoPreview {
 }
 export interface RaceDetail extends Race { photo?: RacePhoto | null; organizer?: string; routes: RouteInfo[]; practicalInfo?: RacePracticalInfo | null; }
 export interface Runner { id: number; firstName: string; lastName: string; gender?: string; clubId?: number | null; club?: string; category?: string | null; categoryYear?: number | null; pictureUrl?: string | null; bannerColor?: string; }
-export interface Me { showPicture?: boolean; id: number; email: string; displayName?: string; role: 'USER' | 'ADMIN'; pictureUrl?: string | null; createdAt?: string | null; runnerId?: number | null; }
+export interface Me { showPicture?: boolean; id: number; email: string; displayName?: string; role: 'USER' | 'ADMIN'; pictureUrl?: string | null; createdAt?: string | null; runnerId?: number | null; linkStatus?: 'NONE' | 'PENDING' | 'CONFIRMED'; }
 export type RaceStatus = 'PLANNED' | 'RESULTS_RECEIVED' | 'PUBLISHED' | 'CANCELLED';
 
+export interface AdminLinkRequest { userId: number; email: string; displayName: string | null; runnerId: number; runnerName: string; }
 export interface AdminRace {
   calendarNotes?: string | null;
   id: number;
@@ -300,6 +301,18 @@ export class AcrhoApi {
   }
   adminVersion() {
     return this.http.get<{ version: string | null; commit: string | null }>(this.apiUrl('/api/v1/admin/version'));
+  }
+
+  adminLinkRequests() {
+    return this.http.get<AdminLinkRequest[]>(this.apiUrl('/api/v1/admin/link-requests'));
+  }
+
+  confirmLinkRequest(runnerId: number) {
+    return this.http.post<void>(this.apiUrl(`/api/v1/admin/link-requests/${runnerId}/confirm`), null);
+  }
+
+  rejectLinkRequest(runnerId: number) {
+    return this.http.post<void>(this.apiUrl(`/api/v1/admin/link-requests/${runnerId}/reject`), null);
   }
 
   adminRaces(year: number) {

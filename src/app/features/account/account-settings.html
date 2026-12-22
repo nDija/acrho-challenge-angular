@@ -2,11 +2,11 @@
 <div class="page-heading"><div><h1>{{ "Paramètres" | t }}</h1></div></div>
 @if (account.me; as user) {
   <section class="account-panel account-runner-panel" aria-labelledby="account-runner-heading">
-    <header class="account-runner-heading runner-profile-banner" [attr.data-banner-color]="account.linkedRunner?.bannerColor || 'blue'">
+    <header class="account-runner-heading runner-profile-banner" [attr.data-banner-color]="account.linkedRunner && user.linkStatus === 'CONFIRMED' ? (account.linkedRunner.bannerColor || 'blue') : 'blue'">
       <h2 id="account-runner-heading">{{ "Mon coureur" | t }}</h2>
     </header>
     <div class="account-runner-body">
-    @if (user.runnerId) {
+    @if (user.runnerId && user.linkStatus === 'CONFIRMED') {
       <p><strong>{{account.linkedRunner ? account.linkedRunner.firstName + ' ' + account.linkedRunner.lastName : ("Coureur lié au compte" | t)}}</strong>@if (account.linkedRunner?.club | clubName; as club) { · {{club}} }</p>
       <div class="account-actions">@if (account.linkedRunner; as runner) { <button mat-stroked-button class="account-runner-results" type="button" (click)="runnerSelected.emit(runner)">{{ "Voir mes résultats" | t }}</button> }<button mat-icon-button class="delete-account-button" type="button" [title]="&quot;Retirer la liaison&quot; | t" [attr.aria-label]="&quot;Retirer la liaison avec le coureur&quot; | t" [disabled]="account.runnerLinkSaving || account.deletingAccount" (click)="account.saveRunnerLink()"><mat-icon>delete</mat-icon></button></div>
       <p>{{ "Tu peux aussi cliquer sur ton avatar pour accéder à ta fiche coureur." | t }}</p>
@@ -17,7 +17,15 @@
         <span>{{ "Afficher ma photo de profil dans les résultats et classements publics" | t }}</span>
       </label>
       @if (account.pictureVisibilityError) { <div class="error-banner" role="alert">{{ account.pictureVisibilityError | t }}</div> }
-    } @else { <p>{{ "Choisis ta fiche coureur pour la lier à ton compte." | t }}</p> }
+    } @else if (user.runnerId && user.linkStatus === 'PENDING') {
+      <p><strong>{{account.linkedRunner ? account.linkedRunner.firstName + ' ' + account.linkedRunner.lastName : ("Coureur sélectionné" | t)}}</strong>@if (account.linkedRunner?.club | clubName; as club) { · {{club}} }</p>
+      <div class="account-actions">
+        <button mat-stroked-button type="button" [disabled]="account.runnerLinkSaving || account.deletingAccount" (click)="account.saveRunnerLink()">{{ "Annuler la demande" | t }}</button>
+      </div>
+      <p>{{ "Ta demande de liaison est en attente de validation par l’organisation. Ta bannière et tes résultats ne seront pas publiés avant validation." | t }}</p>
+    } @else {
+      <p>{{ "Choisis ta fiche coureur pour la lier à ton compte." | t }}</p>
+    }
     @if (!user.runnerId) {
     <form (ngSubmit)="account.loadAccountRunners()">
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="runner-search">

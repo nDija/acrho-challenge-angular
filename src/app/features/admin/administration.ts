@@ -9,13 +9,14 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { AdminRaceMail } from './admin-race-mail';
 import { AdminSeasonCalendar } from './admin-season-calendar';
 import { AdminRaceStatuses } from './admin-race-statuses';
+import { AdminLinkRequests } from './admin-link-requests';
 import { ImportAdministration } from './import-administration';
 import { ResultNotifications } from '../results/result-notifications';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 @Component({
   selector: 'app-administration',
-  imports: [AdminClubs, AdminSeasonRules, MatTabsModule, AdminRaceMail, AdminRaceStatuses, AdminSeasonCalendar, ImportAdministration, ResultNotifications, TranslatePipe],
+  imports: [AdminClubs, AdminSeasonRules, MatTabsModule, AdminRaceMail, AdminRaceStatuses, AdminLinkRequests, AdminSeasonCalendar, ImportAdministration, ResultNotifications, TranslatePipe],
   template: `
     <p class="deployed-version">
       Version déployée du backend
@@ -57,6 +58,11 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
       <mat-tab [label]="'Mails de résultats' | t">
         <ng-template matTabContent>
           <app-admin-race-mail />
+        </ng-template>
+      </mat-tab>
+      <mat-tab [label]="'Liaisons de comptes' | t">
+        <ng-template matTabContent>
+          <app-admin-link-requests />
         </ng-template>
       </mat-tab>
       <mat-tab [label]="'Notifications' | t">

@@ -473,7 +473,7 @@ describe('App', () => {
     expect(app.account.linkedRunner).toBeUndefined();
     expect(app.account.accountRunnerQuery).toBe('');
     expect(app.account.suggestedRunners).toEqual([runner]);
-    expect(app.account.runnerLinkMessage).toBe('La liaison a été retirée.');
+    expect(app.account.runnerLinkMessage).toBe('La demande de liaison a été annulée.');
   });
 
   it('preserves the existing runner link on an account-link conflict', () => {
@@ -490,7 +490,7 @@ describe('App', () => {
   it('updates the banner and picture on already loaded copies of the linked runner', () => {
     const photo = 'https://example.test/profile.png';
     const linked = { ...runner, id: 7, pictureUrl: photo };
-    api.me.mockReturnValue(of({ ...member, pictureUrl: photo }));
+    api.me.mockReturnValue(of({ ...member, pictureUrl: photo, linkStatus: 'CONFIRMED' }));
     api.runner.mockReturnValue(of(linked));
     api.changeBanner.mockReturnValue(of(undefined));
     api.changePictureVisibility.mockReturnValue(of(undefined));

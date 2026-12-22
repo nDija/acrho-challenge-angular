@@ -63,7 +63,8 @@ export class AccountState {
 
   changeBanner(color: string) {
     const runnerId = this.linkedRunner?.id;
-    if (runnerId == null || this.me?.runnerId !== runnerId || this.bannerSaving || this.runnerLinkSaving || this.deletingAccount) return;
+    if (runnerId == null || this.me?.runnerId !== runnerId || this.me?.linkStatus !== 'CONFIRMED'
+            || this.bannerSaving || this.runnerLinkSaving || this.deletingAccount) return;
     const userId = this.me.id;
     this.bannerSaving = true;
     this.bannerError = '';
@@ -151,6 +152,7 @@ export class AccountState {
   saveRunnerLink(runner?: Runner) {
     if (!this.me || this.runnerLinkSaving || this.deletingAccount) return;
     const userId = this.me.id;
+    const wasPending = this.me.runnerId != null && this.me.linkStatus === 'PENDING';
     this.runnerLinkSaving = true;
     this.runnerLinkError = '';
     this.runnerLinkMessage = '';
@@ -161,9 +163,11 @@ export class AccountState {
         if (this.me?.id !== userId) return;
         this.runnerLinkRequestId++;
         this.runnerLinkLoading = false;
-        this.me = { ...this.me, runnerId: runner?.id ?? null };
+        this.me = { ...this.me, runnerId: runner?.id ?? null, linkStatus: runner ? 'PENDING' : 'NONE' };
         this.linkedRunner = runner;
-        this.runnerLinkMessage = runner ? 'Ton compte est lié à ce coureur.' : 'La liaison a été retirée.';
+        this.runnerLinkMessage = runner
+            ? 'Demande de liaison envoyée à l’organisation.'
+            : (wasPending ? 'La demande de liaison a été annulée.' : 'La liaison a été retirée.');
         if (!runner) {
           this.accountRunnerQuery = '';
           this.loadAccountRunners();
