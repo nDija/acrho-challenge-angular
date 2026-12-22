@@ -1,5 +1,5 @@
 FROM caddy:2-alpine
 COPY dist/acrho-challenge-angular/browser/ /site/
-# Local preview only; the Pi SSR deployment mounts /config/maintenance.json.
-COPY deploy/local-settings/maintenance.json /settings/maintenance.json
+ARG LOCAL_MAINTENANCE=false
+RUN mkdir -p /settings && printf '{"enabled":%s}\n' "$LOCAL_MAINTENANCE" > /settings/maintenance.json
 COPY deploy/Caddyfile.local /etc/caddy/Caddyfile

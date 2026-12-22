@@ -57,7 +57,7 @@ la route interne `/account/settings` restent disponibles.
 Avec Node 24 ou plus récent (Node 26 testé) et Docker Desktop, choisissez le mode adapté.
 
 - **Développement Angular sur le port 4200** avec rechargement automatique. Le fichier `public/maintenance.json` livré active la maintenance. Pour les étapes ci-dessous, passez temporairement `enabled` à `false` et rétablissez sa valeur avant de committer.
-- **[Aperçu SSR complet sur le port 4300](deploy/SSR.md#aperçu-complet-avec-docker-desktop)** avec Caddy, les fichiers de production et le backend local. Le réglage de maintenance de l’aperçu est indépendant (`deploy/local-settings/maintenance.json`). Inutile de lancer `npm run start:dev` pour cet aperçu. L’aperçu reconstruit le serveur SSR et le proxy Caddy ; le proxy utilise `deploy/Dockerfile.proxy` et `deploy/Caddyfile.local`.
+- **[Aperçu SSR complet sur le port 4300](deploy/SSR.md#aperçu-complet-avec-docker-desktop)** avec Caddy, les fichiers de production et le backend local. Le réglage de maintenance de l’aperçu est indépendant (build-arg `LOCAL_MAINTENANCE`, faux par défaut). Inutile de lancer `npm run start:dev` pour cet aperçu. L’aperçu reconstruit le serveur SSR et le proxy Caddy ; le proxy utilise `deploy/Dockerfile.proxy` et `deploy/Caddyfile.local`.
 
 ### Développement en rendu client
 
@@ -77,7 +77,7 @@ Pour utiliser l’API du Pi sur `http://192.168.0.100:8080`, lancer `npm start`,
 
 ## Mode maintenance
 
-Modifiez `maintenance.json` à la racine du site déployé (`/srv/front/maintenance.json` dans le conteneur Caddy). Pour l’aperçu Docker, utilisez `deploy/local-settings/maintenance.json` ; pour le rendu client, `public/maintenance.json`.
+Modifiez `maintenance.json` à la racine du site déployé (`/srv/front/maintenance.json` dans le conteneur Caddy). Pour l’aperçu Docker, le build-arg `LOCAL_MAINTENANCE` contrôle le réglage (faux par défaut) ; pour le rendu client, `public/maintenance.json`.
 
 - Pour activer la maintenance, enregistrez `{ "enabled": true }`.
 - Pour rétablir le site, enregistrez `{ "enabled": false }`. Sur la page de maintenance, cliquez sur **Réessayer**.
