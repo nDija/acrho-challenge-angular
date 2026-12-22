@@ -58,9 +58,10 @@ Invoke-RestMethod http://localhost:8080/api/v1/seasons
 Invoke-RestMethod http://localhost:8080/api/v1/standings/revision
 npm.cmd ci
 npm.cmd run build
-New-Item -ItemType Directory -Force dist/local-settings | Out-Null; '{"enabled":false}' | Set-Content -Encoding utf8 dist/local-settings/maintenance.json
 docker compose -f deploy/compose.local.yaml up -d --build
 ```
+
+Le réglage de maintenance de l’aperçu est dans `deploy/local-settings/maintenance.json` (désactivé par défaut). Pour le changer, éditez ce fichier puis relancez le build.
 
 Ouvrir [le site local](http://localhost:4300/). Caddy transmet les documents publics au conteneur Node, sert les fichiers Angular et transmet les appels API à Spring Boot via `host.docker.internal:8080`. Aucun accès au PiLab ni serveur Node séparé sur le port 4000 ne sont nécessaires. Pour Google OAuth, conserver le retour enregistré `http://localhost:4200/login/oauth2/code/google` et la configuration Spring du README backend. Caddy reçoit ce retour sur le port 4200, le transmet à Spring puis redirige vers le site sur 4300. Utiliser `localhost` pour partager le cookie de session entre les deux ports. Arrêter `npm run start:dev` avant de lancer cet aperçu. Pour reprendre le développement sur 4200, arrêter l’aperçu avec la commande ci-dessous.
 
@@ -99,11 +100,11 @@ Livrer le backend en premier. Le sitemap utilise `GET /api/v1/seasons/result-rou
 
 Les résultats ne déclarent plus de `SportsEvent`. Les courses à venir restent dans le calendrier sans page individuelle. Après déploiement, vérifier une page de résultats avec le test de l’URL active dans Search Console, puis suivre le rapport Événements après réexploration.
 
-- La maintenance manuelle reste prioritaire. Vérifier `dist/local-settings/maintenance.json` en local ou `front/maintenance.json` sur le PiLab. Le redémarrage du backend ne modifie jamais ce fichier.
+- La maintenance manuelle reste prioritaire. Vérifier `deploy/local-settings/maintenance.json` en local ou `front/maintenance.json` sur le PiLab. Le redémarrage du backend ne modifie jamais ce fichier.
 - Si le rendu HTML échoue et que `/actuator/health` ne confirme pas `UP`, le SSR sert la page de maintenance avec HTTP 503. Angular vérifie le backend toutes les 10 secondes et redirige les onglets ouverts en cas de réponse 502, 503, 504, DOWN ou OUT_OF_SERVICE. Une panne réseau côté navigateur ne suffit pas à déclencher la redirection.
 - La page de maintenance visible vérifie toutes les 5 secondes que `enabled` vaut `false` et que le backend répond `UP`. Elle recharge l’URL SSR initiale ou revient à l’accueil après une redirection Angular. Les saisies non enregistrées peuvent être perdues lors de la redirection.
 - Si une page renvoie HTTP 503 sans page de maintenance, vérifier les journaux et la disponibilité de l’API depuis Docker Desktop. Une saison absente renvoie HTTP 404. Une base sans saison publique ne permet pas de rendre l’accueil.
-- Après une modification Angular, relancer le build puis la commande Compose avec `--build`. Recréer le fichier local si le dossier `dist` a été nettoyé.
+- Après une modification Angular, relancer le build puis la commande Compose avec `--build`. Le réglage local reste dans `deploy/local-settings/maintenance.json`.
 
 Arrêter uniquement l’aperçu avec `docker compose -f deploy/compose.local.yaml down`. Cette commande laisse le backend et sa base en fonctionnement.
 
