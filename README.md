@@ -4,11 +4,13 @@ Interface web Angular autonome pour consulter les saisons ACRHO, leur calendrier
 
 [Notes de version en français et en anglais](docs/RELEASES.md)
 
+Le frontend est en v1.4.6 : le nom et la catégorie d’une fiche coureur prennent la couleur du nom, y compris sur les fonds clairs. Notes : [docs/RELEASE-v1.4.6.fr.md](docs/RELEASE-v1.4.6.fr.md).
+
 ## Guide illustré d’acrho.run
 
 Les contributeurs ayant accès au [dépôt privé du backend](https://github.com/nDija/acrho-challenge#illustrated-guide-to-acrhorun) y trouveront le guide fonctionnel et technique en PDF et Word, ainsi que le schéma PostgreSQL. Les pages 2 à 4 présentent le suivi d’une saison, la publication des résultats et le fonctionnement de l’interface Angular.
 
-## Gestion des clubs en v1.4.5
+## Gestion des clubs (v1.4.5, toujours valide en v1.4.6)
 
 Après la migration V52 du backend, ouvrir **Administration → Clubs**. Le [guide des clubs](docs/ADMIN-CLUBS.md) explique les fusions par saison et la publication des fiches partagées. Voir les [notes de version](docs/RELEASE-v1.4.5.fr.md).
 
@@ -40,16 +42,22 @@ Le serveur produit aussi `/sitemap.xml`. Caddy sert `/robots.txt`, `/BingSiteAut
 Angular hydrate le HTML avec les données de la page demandée. Les liens numérotés affichent jusqu’à 20 lignes par page. La première page conserve son adresse sans paramètre. Les tailles de 50 et 100 lignes, les recherches et les classements provisoires restent des options interactives. Le backend continue à servir les classements depuis son cache.
 
 Le serveur de développement Angular utilise le rendu client. Pour vérifier le HTML sans
-JavaScript avec Node 24, exécuter `npm run build` puis `node --test deploy/ssr.test.mjs`.
-Le [guide SSR](deploy/SSR.md) décrit le test avec le backend local, la configuration
-de Docker Compose et de Caddy et le retour au mode statique.
+JavaScript avec Node 24 ou plus récent (Node 26 testé), exécuter `npm run build` puis
+`node --test deploy/ssr.test.mjs`. Le [guide SSR](deploy/SSR.md) décrit le test avec le
+backend local, la configuration de Docker Compose et de Caddy et le retour au mode statique.
+
+## Liens inconnus et page 404
+
+Toute URL publique inconnue renvoie HTTP 404 avec une page branding (`public/404.html`),
+et non le shell Angular en 200. Les routes publiques valides, les fichiers statiques et
+la route interne `/account/settings` restent disponibles.
 
 ## Démarrage en développement
 
-Avec Node 24 et Docker Desktop, choisissez le mode adapté.
+Avec Node 24 ou plus récent (Node 26 testé) et Docker Desktop, choisissez le mode adapté.
 
 - **Développement Angular sur le port 4200** avec rechargement automatique. Le fichier `public/maintenance.json` livré active la maintenance. Pour les étapes ci-dessous, passez temporairement `enabled` à `false` et rétablissez sa valeur avant de committer.
-- **[Aperçu SSR complet sur le port 4300](deploy/SSR.md#aperçu-complet-avec-docker-desktop)** avec Caddy, les fichiers de production et le backend local. Le réglage de maintenance est indépendant. Inutile de lancer `npm run start:dev` pour cet aperçu.
+- **[Aperçu SSR complet sur le port 4300](deploy/SSR.md#aperçu-complet-avec-docker-desktop)** avec Caddy, les fichiers de production et le backend local. Le réglage de maintenance est indépendant. Inutile de lancer `npm run start:dev` pour cet aperçu. L’aperçu reconstruit le serveur SSR et le proxy Caddy ; le proxy utilise `deploy/Dockerfile.proxy` et `deploy/Caddyfile.local`.
 
 ### Développement en rendu client
 

@@ -1,4 +1,4 @@
-# Administration des clubs · v1.4.5
+# Administration des clubs · v1.4.6
 
 Ouvrir **Administration → Clubs** avec un compte administrateur. Sélectionner la saison en haut du répertoire. La saison la plus récente est affichée par défaut. Un même club peut apparaître plusieurs années sous des noms différents. À l’exception de la fiche du club, les actions concernent uniquement la saison choisie, même si elle est clôturée. Les actions globales antérieures restent visibles dans l’historique.
 

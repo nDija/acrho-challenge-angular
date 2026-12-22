@@ -1,6 +1,6 @@
 # Rendu public Angular
 
-Pour la v1.4.4, déployer d’abord le backend v1.4.4 et vérifier la migration Flyway V48. Après le déploiement du front, vérifier `/confidentialite.html` dans les quatre langues, puis [le règlement par saison](../docs/ADMIN-REGLEMENT.md) avec un compte administrateur. La vérification d’une saison est propre à chaque environnement. Le sitemap et les routes SSR ne changent pas.
+Pour la v1.4.6, déployer d’abord le backend v1.4.6 et vérifier la migration Flyway V52. Après le déploiement du front, vérifier `/confidentialite.html` dans les quatre langues, puis [le règlement par saison](../docs/ADMIN-REGLEMENT.md) avec un compte administrateur. La vérification d’une saison est propre à chaque environnement. Le sitemap et les routes SSR ne changent pas.
 
 Le backend doit exposer `GET /api/v1/standings/page`, `GET /api/v1/standings/revision` et `GET /api/v1/seasons/result-routes`.
 Déployer d’abord le backend qui fournit `totalDistanceM` sur les courses publiées de `GET /api/v1/seasons/year/{year}/races`.
@@ -23,7 +23,7 @@ Pour vérifier le préchargement Wikimedia, recharger les résultats avec le cac
 
 ## Photos des résultats
 
-Démarrer le backend v1.3.0 avec Flyway V42 avant le serveur SSR. Les URL, la source, la licence et l’auteur sont stockés par fichier dans `commons_photo`. Les images restent hébergées par Wikimedia. Les photos importées et les sélections Unsplash conservent leur traitement existant.
+Démarrer le backend v1.4.6 avec les migrations Flyway V52 appliquées avant le serveur SSR. Les URL, la source, la licence et l’auteur sont stockés par fichier dans `commons_photo`. Les images restent hébergées par Wikimedia. Les photos importées et les sélections Unsplash conservent leur traitement existant.
 
 Le traitement démarre deux minutes après le lancement de Java et examine une course publiée par minute, des plus récentes aux plus anciennes. Après un échec, la même course attend 24 h. Les métadonnées sont réexaminées après 30 jours. Pour désactiver le traitement, définir `ACRHO_PHOTOS_BACKFILL_ENABLED=false`. Tant que la photo manque en base, le navigateur peut encore utiliser le point d’accès photo habituel.
 
@@ -31,7 +31,7 @@ Vérifier `GET /api/v1/races/{id}` pour une course publiée avec photo Commons. 
 
 ## Vérifier en local
 
-Avec Node 24, exécuter `npm ci`, `npm run build` puis `node --test deploy/ssr.test.mjs`.
+Avec Node 24 ou plus récent (Node 26 testé), exécuter `npm ci`, `npm run build` puis `node --test deploy/ssr.test.mjs`.
 Le test démarre une API simulée et un serveur HTTP sur des ports éphémères.
 Pour tester les données locales, démarrer le backend sur 8080. Dans PowerShell, depuis le dépôt Angular,
 utiliser un fichier de maintenance indépendant du fichier livré.
@@ -49,7 +49,7 @@ reste en rendu client.
 
 ## Aperçu complet avec Docker Desktop
 
-Utiliser PowerShell 7 et Node 24. Démarrer PostgreSQL et Spring Boot depuis le dépôt backend en suivant [Run locally](https://github.com/nDija/acrho-challenge#run-locally). Utiliser la branche `v1.3.0` des deux projets. Garder Spring Boot ouvert sur le port 8080.
+Utiliser PowerShell 7 et Node 24 ou plus récent (Node 26 testé). Démarrer PostgreSQL et Spring Boot depuis le dépôt backend en suivant [Run locally](https://github.com/nDija/acrho-challenge#run-locally). Utiliser la branche `release/1.4.6` des deux projets. Garder Spring Boot ouvert sur le port 8080.
 
 Dans un autre terminal, à la racine du dépôt Angular, vérifier les saisons disponibles puis construire le site.
 
