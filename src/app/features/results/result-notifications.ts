@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, input, OnInit, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild, inject, input, signal } from '@angular/core';
 import { SwPush } from '@angular/service-worker';
 import { firstValueFrom } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
@@ -86,7 +86,7 @@ const RETRY_DELAY_MS = 500;
             <input #notificationCheckbox type="checkbox"
                    [checked]="subscribed() === true"
                    [disabled]="!ready || busy()"
-                   (change)="notificationCheckbox.checked = subscribed() === true; toggle()">
+                   (change)="toggle()">
             <span>{{ 'Notifications' | t }}</span>
           </label>
           @if (!adminTest()) {
@@ -111,6 +111,9 @@ const RETRY_DELAY_MS = 500;
           <div class="notification-error" role="alert">
             <p>{{ loadError() | t }}</p>
             <button mat-stroked-button type="button" class="notification-retry" [disabled]="busy()" (click)="retry()">Réessayer</button>
+            @if (loadAuthError()) {
+              <button mat-stroked-button type="button" class="notification-retry" [disabled]="busy()" (click)="reconnect()">Se reconnecter</button>
+            }
           </div>
         }
         @if (adminTest()) {
@@ -120,6 +123,9 @@ const RETRY_DELAY_MS = 500;
         }
         @if (testMessage()) { <p role="status">{{ testMessage() | t }}</p> }
         @if (error()) { <p role="alert">{{ error() | t }}</p> }
+        @if (authError()) {
+          <button mat-stroked-button type="button" class="notification-retry" [disabled]="busy()" (click)="reconnect()">Se reconnecter</button>
+        }
       </section>
   `,
 })
@@ -136,6 +142,9 @@ export class ResultNotifications implements OnInit {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly loadError = signal('');
+  protected readonly loadAuthError = signal(false);
+  protected readonly authError = signal(false);
+  @ViewChild('notificationCheckbox') private notificationCheckbox?: ElementRef<HTMLInputElement>;
 
   async ngOnInit(): Promise<void> {
     if (!this.push.isEnabled) {
@@ -164,6 +173,7 @@ export class ResultNotifications implements OnInit {
 
   private async load(): Promise<void> {
     this.loadError.set('');
+    this.loadAuthError.set(false);
     this.subscribed.set(null);
     try {
       const config = await this.loadConfig();
@@ -174,6 +184,7 @@ export class ResultNotifications implements OnInit {
       }
       this.subscribed.set(subscription !== null);
     } catch (error) {
+      this.loadAuthError.set(error instanceof HttpErrorResponse && error.status === 401);
       this.loadError.set(this.describeLoadError(error));
     }
   }
@@ -212,7 +223,25 @@ export class ResultNotifications implements OnInit {
   }
 
   protected async retry(): Promise<void> {
+    this.loadAuthError.set(false);
     await this.load();
+  }
+
+  protected reconnect(): void {
+    window.location.href = '/oauth2/authorization/google';
+  }
+
+  private async requestWithCsrfRetry(method: 'PUT' | 'DELETE', body: unknown): Promise<void> {
+    try {
+      await firstValueFrom(this.http.request(method, this.url, { body }));
+    } catch (error) {
+      if (!(error instanceof HttpErrorResponse) || error.status !== 403) {
+        throw error;
+      }
+      // The CSRF cookie may be missing/stale: reload it, then retry the same mutation once.
+      await firstValueFrom(this.http.get(this.url));
+      await firstValueFrom(this.http.request(method, this.url, { body }));
+    }
   }
 
   private async sendTest(): Promise<void> {
@@ -237,30 +266,47 @@ export class ResultNotifications implements OnInit {
   }
 
   protected async toggle(): Promise<void> {
+    if (this.busy()) {
+      return;
+    }
+    if (!this.publicKey() || this.subscribed() === null) {
+      this.error.set('Les notifications ne sont pas prêtes. Réessaie ou recharge la page.');
+      return;
+    }
     this.testMessage.set('');
     this.busy.set(true);
     this.error.set('');
+    this.authError.set(false);
     try {
       if (this.subscribed()) {
         const subscription = await firstValueFrom(this.push.subscription);
         if (subscription) {
-          await firstValueFrom(this.http.delete(this.url, { body: subscription.toJSON() }));
+          await this.requestWithCsrfRetry('DELETE', subscription.toJSON());
           await this.push.unsubscribe();
         }
         this.subscribed.set(false);
       } else {
         const subscription = await this.push.requestSubscription({ serverPublicKey: this.publicKey() });
         try {
-          await firstValueFrom(this.http.put(this.url, subscription.toJSON()));
+          await this.requestWithCsrfRetry('PUT', subscription.toJSON());
           this.subscribed.set(true);
         } catch (error) {
           await subscription.unsubscribe().catch(() => {});
+          this.subscribed.set(false);
           throw error;
         }
       }
     } catch (error) {
       if (error instanceof HttpErrorResponse) {
-        this.error.set('Le serveur n’a pas enregistré la modification des notifications.');
+        const status = error.status;
+        this.authError.set(status === 401 || status === 403);
+        this.error.set(status === 401
+          ? 'Ta session a expiré. Reconnecte-toi pour activer les notifications.'
+          : status === 403
+            ? 'Le serveur a refusé l’abonnement. Réessaie ; si ça persiste, recharge la page et reconnecte-toi.'
+            : status === 409
+              ? 'Cet abonnement n’a pas pu être relié à ton compte. Réessaie.'
+              : 'Le serveur n’a pas enregistré la modification des notifications.');
       } else if (error instanceof DOMException && error.name === 'NotAllowedError') {
         this.error.set('Autorise les notifications pour ce site dans les paramètres du navigateur.');
       } else {
@@ -268,6 +314,10 @@ export class ResultNotifications implements OnInit {
       }
     } finally {
       this.busy.set(false);
+      const checkbox = this.notificationCheckbox?.nativeElement;
+      if (checkbox) {
+        checkbox.checked = this.subscribed() === true;
+      }
     }
   }
 }

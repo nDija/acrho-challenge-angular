@@ -71,7 +71,7 @@ describe('ResultNotifications', () => {
   });
 
   it('undoes the browser subscription when the server rejects registration', async () => {
-    const { page, checkbox } = render();
+    const { fixture, page, checkbox } = render();
     http.expectOne({ method: 'GET', url }).flush({ publicKey: 'public-key' });
     await vi.waitFor(() => expect(checkbox.disabled).toBe(false));
     checkbox.click();
@@ -82,14 +82,55 @@ describe('ResultNotifications', () => {
     await vi.waitFor(() => expect(page.querySelector('[role="alert"]')?.textContent)
       .toContain('Le serveur n’a pas enregistré'));
     expect(subscription.unsubscribe).toHaveBeenCalledOnce();
+    fixture.detectChanges();
     expect(checkbox.checked).toBe(false);
+  });
+
+  it('asks to reconnect when the push config returns 401', async () => {
+    const { page, checkbox } = render();
+    http.expectOne({ method: 'GET', url }).flush(null, { status: 401, statusText: 'Unauthorized' });
+    await vi.waitFor(() => expect(page.querySelector('.notification-error')?.textContent).toContain('session a expiré'));
+    expect(checkbox.disabled).toBe(true);
+    expect([...page.querySelectorAll('button')].some((button) => button.textContent?.includes('Se reconnecter'))).toBe(true);
+  });
+
+  it('asks to reconnect when registering returns 401', async () => {
+    const { page, checkbox } = render();
+    http.expectOne({ method: 'GET', url }).flush({ publicKey: 'public-key' });
+    await vi.waitFor(() => expect(checkbox.disabled).toBe(false));
+    checkbox.click();
+
+    await vi.waitFor(() => {
+      http.expectOne({ method: 'PUT', url }).flush(null, { status: 401, statusText: 'Unauthorized' });
+    });
+    await vi.waitFor(() => expect(page.querySelector('[role="alert"]')?.textContent).toContain('session a expiré'));
+    expect([...page.querySelectorAll('button')].some((button) => button.textContent?.includes('Se reconnecter'))).toBe(true);
+  });
+
+  it('retries a 403 mutation after refreshing the CSRF token', async () => {
+    const { fixture, page, checkbox } = render();
+    http.expectOne({ method: 'GET', url }).flush({ publicKey: 'public-key' });
+    await vi.waitFor(() => expect(checkbox.disabled).toBe(false));
+    checkbox.click();
+
+    await vi.waitFor(() => {
+      http.expectOne({ method: 'PUT', url }).flush(null, { status: 403, statusText: 'Forbidden' });
+    });
+    http.expectOne({ method: 'GET', url }).flush({ publicKey: 'public-key' });
+    await vi.waitFor(() => {
+      http.expectOne({ method: 'PUT', url }).flush(null, { status: 204, statusText: 'No Content' });
+    });
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(checkbox.checked).toBe(true));
+    expect(page.querySelector('[role="alert"]')).toBeNull();
   });
 
   it('synchronizes and disables an existing subscription on opt-out', async () => {
     subscriptions.next(subscription);
-    const { checkbox } = render();
+    const { fixture, checkbox } = render();
     http.expectOne({ method: 'GET', url }).flush({ publicKey: 'public-key' });
     await vi.waitFor(() => http.expectOne({ method: 'PUT', url }).flush(null));
+    fixture.detectChanges();
     await vi.waitFor(() => expect(checkbox.checked).toBe(true));
 
     checkbox.click();
@@ -98,21 +139,24 @@ describe('ResultNotifications', () => {
       expect(request.request.body).toEqual(subscriptionBody);
       request.flush(null);
     });
+    fixture.detectChanges();
     await vi.waitFor(() => expect(checkbox.checked).toBe(false));
     expect(push.unsubscribe).toHaveBeenCalledOnce();
   });
 
   it('explains a gateway timeout and lets the user retry', async () => {
-    const { page, checkbox } = render();
-        http.expectOne({ method: 'GET', url }).flush(null, { status: 504, statusText: 'Gateway Time-out' });
-        await new Promise((resolve) => setTimeout(resolve, 700));
-        http.expectOne({ method: 'GET', url }).flush(null, { status: 504, statusText: 'Gateway Time-out' });
-        await vi.waitFor(() => expect(page.querySelector('.notification-error')?.textContent)
-          .toContain('serveur ne répond pas'));
+    const { fixture, page, checkbox } = render();
+    http.expectOne({ method: 'GET', url }).flush(null, { status: 504, statusText: 'Gateway Time-out' });
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    http.expectOne({ method: 'GET', url }).flush(null, { status: 504, statusText: 'Gateway Time-out' });
+    await vi.waitFor(() => expect(page.querySelector('.notification-error')?.textContent)
+      .toContain('serveur ne répond pas'));
+    fixture.detectChanges();
     expect(checkbox.disabled).toBe(true);
 
     (page.querySelector('.notification-retry') as HTMLButtonElement).click();
     http.expectOne({ method: 'GET', url }).flush({ publicKey: 'public-key' });
+    fixture.detectChanges();
     await vi.waitFor(() => expect(checkbox.disabled).toBe(false));
   });
 
