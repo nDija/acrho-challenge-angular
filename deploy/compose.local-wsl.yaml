@@ -1,0 +1,43 @@
+name: acrho-local-preview-wsl
+
+networks:
+  acrho-shared:
+    external: true
+
+services:
+  backend:
+    image: acrho-backend:truststore
+    env_file:
+      - /home/dijax/projects/acrho/acrho-challenge/deploy/backend.local.env
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://172.24.0.4:5432/acrho
+      SPRING_DATASOURCE_USERNAME: acrho
+      SPRING_DATASOURCE_PASSWORD: acrho
+    networks:
+      - acrho-shared
+
+  ssr:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args:
+        LOCAL_MAINTENANCE: ${LOCAL_MAINTENANCE:-false}
+    environment:
+      API_ORIGIN: http://backend:8080
+      MAINTENANCE_FILE: /settings/maintenance.json
+    networks:
+      - acrho-shared
+    restart: unless-stopped
+
+  nginx:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.proxy
+      args:
+        LOCAL_MAINTENANCE: ${LOCAL_MAINTENANCE:-false}
+    depends_on: [ssr]
+    networks:
+      - acrho-shared
+    ports:
+      - "4300:80"
+      - "4200:4200"

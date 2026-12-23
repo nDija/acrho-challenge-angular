@@ -1,6 +1,7 @@
 import { AdminClubs } from './admin-clubs';
 import { AdminRunners } from './admin-runners';
 import { AdminSeasonRules } from './admin-season-rules';
+import { CalendarImportPage } from './calendar-import/calendar-import.page';
 import type { SeasonReport } from '../../core/api/acrho-api.service';
 import { Component, inject, output } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -17,7 +18,7 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 @Component({
   selector: 'app-administration',
-  imports: [AdminClubs, AdminRunners, AdminSeasonRules, MatTabsModule, AdminRaceMail, AdminRaceStatuses, AdminLinkRequests, AdminSeasonCalendar, ImportAdministration, ResultNotifications, TranslatePipe],
+  imports: [AdminClubs, AdminRunners, AdminSeasonRules, MatTabsModule, AdminRaceMail, AdminRaceStatuses, AdminLinkRequests, AdminSeasonCalendar, ImportAdministration, ResultNotifications, TranslatePipe, CalendarImportPage],
   template: `
     <p class="deployed-version">
       Version déployée du backend
@@ -67,6 +68,11 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
       <mat-tab [label]="'Liaisons de comptes' | t">
         <ng-template matTabContent>
           <app-admin-link-requests />
+        </ng-template>
+      </mat-tab>
+      <mat-tab [label]="'Import calendrier' | t">
+        <ng-template matTabContent>
+          <app-calendar-import />
         </ng-template>
       </mat-tab>
       <mat-tab [label]="'Notifications' | t">

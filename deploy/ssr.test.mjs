@@ -78,9 +78,11 @@ test('anonymous SSR, cache, legacy links and maintenance', async t => {
     const response = await fetch(base + path,{headers:{cookie:'private=secret'}});
     assert.equal(response.status,status,path);
     return response.text();
-  }
+  };
   const home = await html('/');
-  assert.match(home, /href="\/resultats\/2026\/12-la-foulee"/);
+  assert.match(home, /<title>Challenge ACRHO : calendrier, résultats et classements \| acrho\.run<\/title>/);
+  assert.match(home, /<meta property="og:title" content="Challenge ACRHO : calendrier, résultats et classements \| acrho\.run"/);
+  assert.match(home, /<meta property="og:description" content="Challenge ACRHO, courses sur route en Wallonie picarde : calendrier des joggings, résultats et classements par catégorie\."/);
   const list = metadata(home, '/', 'CollectionPage');
   assert.equal(list['@type'], 'ItemList');
   assert.deepEqual(list.itemListElement, [
