@@ -62,6 +62,8 @@ export interface GooglePlacesPhotoPreview {
 export interface RaceDetail extends Race { photo?: RacePhoto | null; organizer?: string; routes: RouteInfo[]; practicalInfo?: RacePracticalInfo | null; }
 export interface Runner { id: number; firstName: string; lastName: string; gender?: string; clubId?: number | null; club?: string; category?: string | null; categoryYear?: number | null; pictureUrl?: string | null; bannerColor?: string; }
 export interface Me { showPicture?: boolean; id: number; email: string; displayName?: string; role: 'USER' | 'ADMIN'; pictureUrl?: string | null; createdAt?: string | null; runnerId?: number | null; linkStatus?: 'NONE' | 'PENDING' | 'CONFIRMED'; }
+export interface AdminRunner { id: number; firstName: string; lastName: string; club: string | null; bib: number | null; anonymized: boolean; }
+export interface AdminRunnerPage { content: AdminRunner[]; page: number; size: number; totalElements: number; totalPages: number; }
 export type RaceStatus = 'PLANNED' | 'RESULTS_RECEIVED' | 'PUBLISHED' | 'CANCELLED';
 
 export interface AdminLinkRequest { userId: number; email: string; displayName: string | null; runnerId: number; runnerName: string; }
@@ -454,6 +456,15 @@ export class AcrhoApi {
   }
   updateRunner(id: number, edit: RunnerEdit) {
     return this.http.put<void>(this.apiUrl(`/api/v1/admin/runners/${id}`), edit);
+  }
+  adminRunners(page: number, size: number, q: string, anonymized: boolean | null) {
+    let params = new HttpParams().set('page', page).set('size', size);
+    if (q) params = params.set('q', q);
+    if (anonymized != null) params = params.set('anonymized', anonymized);
+    return this.http.get<AdminRunnerPage>(this.apiUrl('/api/v1/admin/runners'), { params });
+  }
+  setRunnerAnonymization(id: number, anonymized: boolean) {
+    return this.http.patch<void>(this.apiUrl(`/api/v1/admin/runners/${id}/anonymization`), { anonymized });
   }
   runner(id: number) { return this.http.get<Runner>(this.apiUrl(`/api/v1/runners/${id}`)); }
   runnerStanding(id: number, year?: number) {

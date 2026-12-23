@@ -1,4 +1,5 @@
 import { AdminClubs } from './admin-clubs';
+import { AdminRunners } from './admin-runners';
 import { AdminSeasonRules } from './admin-season-rules';
 import type { SeasonReport } from '../../core/api/acrho-api.service';
 import { Component, inject, output } from '@angular/core';
@@ -16,7 +17,7 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 @Component({
   selector: 'app-administration',
-  imports: [AdminClubs, AdminSeasonRules, MatTabsModule, AdminRaceMail, AdminRaceStatuses, AdminLinkRequests, AdminSeasonCalendar, ImportAdministration, ResultNotifications, TranslatePipe],
+  imports: [AdminClubs, AdminRunners, AdminSeasonRules, MatTabsModule, AdminRaceMail, AdminRaceStatuses, AdminLinkRequests, AdminSeasonCalendar, ImportAdministration, ResultNotifications, TranslatePipe],
   template: `
     <p class="deployed-version">
       Version déployée du backend
@@ -55,6 +56,9 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
       <mat-tab label="Clubs">
         <ng-template matTabContent><app-admin-clubs /></ng-template>
       </mat-tab>
+      <mat-tab label="Coureurs">
+        <ng-template matTabContent><app-admin-runners /></ng-template>
+      </mat-tab>
       <mat-tab [label]="'Mails de résultats' | t">
         <ng-template matTabContent>
           <app-admin-race-mail />
@@ -78,6 +82,7 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
     app-import-administration, app-admin-race-statuses, app-result-notifications { display: block; padding-top: 20px; }
     app-import-administration, app-admin-race-statuses, app-admin-race-mail { padding-inline: 4px; }
     app-admin-season-calendar { display: block; padding: 20px 4px 0; }
+    app-admin-runners { display: block; padding-top: 20px; }
   `],
 })
 export class Administration {

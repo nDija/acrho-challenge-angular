@@ -1,0 +1,69 @@
+<section class="admin-runners" aria-labelledby="runners-title">
+  <h1 id="runners-title">Coureurs</h1>
+
+  <div class="filters">
+    <input #searchInput type="search" [value]="query()" (input)="search(searchInput.value)"
+           placeholder="Rechercher un coureur" aria-label="Rechercher un coureur">
+    <select #filterSelect (change)="filter(filterSelect.value)" aria-label="Filtrer les coureurs">
+      <option value="all">Tous</option>
+      <option value="anonymized">Anonymisés</option>
+      <option value="visible">Non anonymisés</option>
+    </select>
+    <label>
+      <span>Par page</span>
+      <input #sizeInput type="number" min="1" max="100" [value]="size()"
+             (change)="sizeChange(sizeInput.value)" aria-label="Taille de page">
+    </label>
+    <button mat-button type="button" (click)="load()" [disabled]="loading()">Actualiser</button>
+  </div>
+
+  @if (loading()) {
+    <p class="state">Chargement…</p>
+  } @else if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  } @else if (!data() || data()!.content.length === 0) {
+    <p class="state">Aucun coureur.</p>
+  } @else {
+    <table class="runners">
+      <thead>
+        <tr><th>Coureur</th><th>Club</th><th>Dossard</th><th>Statut</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        @for (runner of data()!.content; track runner.id) {
+          <tr>
+            <td>{{ runner.firstName }} {{ runner.lastName }}</td>
+            <td>{{ runner.club || '—' }}</td>
+            <td>{{ runner.bib ?? '—' }}</td>
+            <td>@if (runner.anonymized) { <span class="badge">Anonymisé</span> } @else { Visible }</td>
+            <td class="actions">
+              @if (confirming() === runner.id) {
+                <button mat-button type="button" (click)="toggleAnonymize(runner)">
+                  Confirmer {{ runner.anonymized ? 'réactiver' : 'anonymiser' }}
+                </button>
+                <button mat-button type="button" (click)="cancelConfirm()">Annuler</button>
+              } @else {
+                @if (!runner.anonymized) {
+                  <button mat-button type="button" (click)="edit(runner)">Modifier</button>
+                  <button mat-button type="button" (click)="toggleAnonymize(runner)">Anonymiser</button>
+                } @else {
+                  <button mat-button type="button" (click)="toggleAnonymize(runner)">Réactiver</button>
+                }
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <div class="pagination">
+      <button mat-button type="button" (click)="previous()" [disabled]="page() === 0 || loading()">Précédent</button>
+      <span>Page {{ page() + 1 }} / {{ data()!.totalPages || 1 }} — {{ data()!.totalElements }} coureur(s)</span>
+      <button mat-button type="button" (click)="next()"
+              [disabled]="page() >= (data()!.totalPages - 1) || loading()">Suivant</button>
+    </div>
+  }
+
+  @if (notice()) {
+    <p class="notice">{{ notice() }}</p>
+  }
+</section>
