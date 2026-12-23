@@ -140,6 +140,10 @@ export function publicServer({api = 'http://127.0.0.1:8080', maintenance = new U
       title += ' · Page ' + (pageIndex + 1);
       description += ' Page ' + (pageIndex + 1) + '.';
     }
+    if (path === '/') {
+      title = 'Challenge ACRHO : calendrier, résultats et classements';
+      description = 'Challenge ACRHO, courses sur route en Wallonie picarde : calendrier des joggings, résultats et classements par catégorie.';
+    }
     title += ' | acrho.run';
     const schema = structuredData({url, title, description, type, items});
     const tags = hints + '<title>' + escape(title) + '</title><link rel="canonical" href="' + url + '">' +
