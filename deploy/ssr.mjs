@@ -94,10 +94,18 @@ export function publicServer({api = 'http://127.0.0.1:8080', maintenance = new U
       return value;
     }
     let hints = '';
-    let title = 'Calendrier ACRHO ' + year;
-    let description = 'Dates, lieux et résultats des courses du challenge ACRHO ' + year + '.';
+    let title;
+    let description;
     let type = 'CollectionPage';
     let items = [];
+    // Home page title
+    if (path === '/') {
+      title = 'Challenge ACRHO : calendrier, résultats et classements';
+      description = 'Challenge ACRHO, courses sur route en Wallonie picarde : calendrier des joggings, résultats et classements par catégorie.';
+    } else {
+      title = 'Calendrier ACRHO ' + year;
+      description = 'Dates, lieux et résultats des courses du challenge ACRHO ' + year + '.';
+    }
     if (route?.view === 'classements') {
       const category = categories.find(c => slug(c.code) === route.category);
       if (route.category && !category) return {status: 404};
