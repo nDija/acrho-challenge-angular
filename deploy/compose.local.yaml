@@ -1,4 +1,9 @@
 name: acrho-local-preview
+
+networks:
+  acrho-shared:
+    external: true
+
 services:
   ssr:
     build:
@@ -7,10 +12,13 @@ services:
       args:
         LOCAL_MAINTENANCE: ${LOCAL_MAINTENANCE:-false}
     environment:
-      API_ORIGIN: http://host.docker.internal:8080
+      API_ORIGIN: http://proxy:80
       MAINTENANCE_FILE: /settings/maintenance.json
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    networks:
+      - default
+      - acrho-shared
   proxy:
     build:
       context: ..
@@ -20,6 +28,9 @@ services:
     depends_on: [ssr]
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    networks:
+      - default
+      - acrho-shared
     ports:
       - "127.0.0.1:4300:80"
       - "127.0.0.1:4200:4200"
