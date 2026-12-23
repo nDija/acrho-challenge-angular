@@ -45,10 +45,15 @@ import { CalendarImportService, CalendarImportResult, CalendarImportIssue, Calen
             </div>
 
             <div class="form-actions">
-              <button mat-raised-button color="primary" type="submit" 
-                      [disabled]="loading">
+              <button mat-raised-button color="primary" type="button" 
+                      (click)="doImport()" [disabled]="loading">
                 <mat-icon *ngIf="loading" class="spinner">autorenew</mat-icon>
                 <span *ngIf="!loading">Importer</span>
+              </button>
+              <button mat-stroked-button type="button"
+                      (click)="import()" [disabled]="loading">
+                <mat-icon *ngIf="loading" class="spinner">autorenew</mat-icon>
+                <span *ngIf="!loading">Aperçu</span>
               </button>
             </div>
           </form>
@@ -246,6 +251,7 @@ export class CalendarImportPage implements OnInit {
 
     this.loading = true;
     this.result = null;
+    this.sampleEvents = [];
 
     // D'abord, récupérer un aperçu
     this.calendarImportService.sample(this.year, this.calendarUrl).subscribe({
@@ -256,6 +262,30 @@ export class CalendarImportPage implements OnInit {
       error: (err) => {
         console.error('Erreur lors de la récupération de l\'aperçu', err);
         this.snackBar.open('Impossible de récupérer le calendrier. Vérifiez l\'URL.', 'OK');
+        this.loading = false;
+      }
+    });
+  }
+
+  doImport(): void {
+    if (!this.year || !this.calendarUrl) {
+      this.snackBar.open('Veuillez renseigner l\'année et l\'URL du calendrier', 'OK');
+      return;
+    }
+
+    this.loading = true;
+    this.result = null;
+    this.sampleEvents = [];
+
+    this.calendarImportService.import(this.year, this.calendarUrl).subscribe({
+      next: (result) => {
+        this.result = result;
+        this.snackBar.open(`${result.imported} course(s) importée(s)`, 'OK');
+        this.loading = false;
+      },
+      error: (err) => {
+        console.error('Erreur pendant l\'import', err);
+        this.snackBar.open('Erreur lors de l\'import. Vérifiez les logs.', 'OK');
         this.loading = false;
       }
     });
