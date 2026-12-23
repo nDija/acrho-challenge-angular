@@ -28,7 +28,6 @@ import { RaceTips } from './features/races/race-tips';
 import { RaceRegistration } from './features/races/race-registration';
 import { RaceWeather } from './features/races/race-weather';
 import { LanguageService } from './core/i18n/language.service';
-import { SeoService } from './seo.service';
 import { RunnerRankHistory } from './features/runners/runner-rank-history';
 import { ResultClubs } from './features/results/result-clubs';
 import { ClubProfileCard } from './features/runners/club-profile-card';
@@ -59,7 +58,6 @@ type AppView = 'calendar' | 'runners' | 'regulation' | 'settings' | 'favorites' 
 })
 export class App implements OnInit {
   readonly i18n = inject(LanguageService);
-  private readonly seo = inject(SeoService);
   private readonly api = inject(AcrhoApi);
   private readonly cdr = inject(ChangeDetectorRef);
   apiOnline = false;
@@ -140,16 +138,6 @@ export class App implements OnInit {
   }
 
   ngOnInit() {
-    // Initialize SEO meta tags based on the current route
-    if (this.browser) {
-      if (this.route) {
-        const view = this.route.view === 'classements' ? 'standings' : this.route.view;
-        this.seo.updateMeta(this.i18n.language(), view, this.route.year);
-      } else {
-        this.seo.updateMeta(this.i18n.language(), 'home');
-      }
-    }
-
     if (this.route) {
       this.selectedYear = this.route.year;
       if (this.route.view === 'classements') this.activeView = 'standings';
@@ -279,15 +267,6 @@ export class App implements OnInit {
     this.regulationMarkdown = '';
     this.regulationError = '';
     this.regulationLoading = false;
-    // Update SEO meta tags when language changes
-    if (this.browser) {
-      if (this.route) {
-        const view = this.route.view === 'classements' ? 'standings' : this.route.view;
-        this.seo.updateMeta(this.i18n.language(), view, this.route.year);
-      } else {
-        this.seo.updateMeta(this.i18n.language(), 'home');
-      }
-    }
     if (this.activeView === 'regulation') this.loadRegulation();
   }
   private loadRegulation() {

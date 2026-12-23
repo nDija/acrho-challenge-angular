@@ -1,8 +1,3 @@
-# Redirect www.acrho.run to https://acrho.run (permanent, preserving the path)
-https://www.acrho.run {
-    redir https://acrho.run{uri} 301
-}
-
 # Keep the registered callback on localhost:4200. Only Spring handles the code.
 :4200 {
     handle /login/oauth2/code/google {
