@@ -35,6 +35,7 @@ export class McpApiKeys {
   error = '';
   copied = false;
   revokeConfirmId: number | null = null;
+  confirmReplace = false;
   label = '';
 
   constructor() { this.load(); }
@@ -59,6 +60,13 @@ export class McpApiKeys {
 
   generate() {
     if (this.saving) return;
+    // One active key per account: generating a new one replaces the current active key.
+    if (this.keys.length > 0 && !this.confirmReplace) {
+      this.confirmReplace = true;
+      this.cdr.markForCheck();
+      return;
+    }
+    this.confirmReplace = false;
     this.saving = true;
     this.error = '';
     this.copied = false;

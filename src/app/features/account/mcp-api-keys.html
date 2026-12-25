@@ -31,6 +31,14 @@
     </button>
   </form>
 
+  @if (confirmReplace && keys.length > 0) {
+    <div class="rotate-confirm" role="alert">
+      <p>{{ "Générer une clé révoque ta clé active et en crée une nouvelle. Ta clé actuelle cesse de fonctionner." | t }}</p>
+      <button mat-button type="button" (click)="confirmReplace = false">{{ "Annuler" | t }}</button>
+      <button mat-flat-button type="button" class="danger" (click)="generate()">{{ "Confirmer la rotation" | t }}</button>
+    </div>
+  }
+
   <h3 class="keys-heading">{{ "Mes clés API" | t }}</h3>
   @if (loading && !keys.length) { <div class="loading"><mat-spinner diameter="20"></mat-spinner></div> }
   @if (keys.length === 0 && !loading) {

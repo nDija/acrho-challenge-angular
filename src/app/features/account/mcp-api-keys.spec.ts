@@ -84,6 +84,28 @@ describe('McpApiKeys', () => {
     expect(pageEl.textContent).not.toContain('acrho_live_secret');
   });
 
+  it('exige une confirmation avant de remplacer une clé active', () => {
+    const fixture = render();
+    http.expectOne({ method: 'GET', url: KEYS }).flush([key(1, 'Ancienne')]);
+    let pageEl = page(fixture);
+
+    // Générer sans confirmer : pas d'appel POST, la confirmation s'affiche.
+    buttonText(pageEl, 'Générer une clé API').click();
+    fixture.detectChanges();
+    expect(page(fixture).textContent).toContain('révoque ta clé active');
+    http.expectNone({ method: 'POST', url: KEYS });
+
+    // Confirmer la rotation : POST, puis la liste ne contient plus que la nouvelle clé active.
+    buttonText(page(fixture), 'Confirmer la rotation').click();
+    const post = http.expectOne({ method: 'POST', url: KEYS });
+    post.flush({ id: 2, label: 'Nouvelle', apiKey: 'acrho_live_new', createdAt: '2026-03-01T00:00:00Z', expiresAt: null });
+    fixture.detectChanges();
+    http.expectOne({ method: 'GET', url: KEYS }).flush([key(2, 'Nouvelle')]);
+    fixture.detectChanges();
+    expect(page(fixture).textContent).toContain('acrho_live_new');
+    expect(page(fixture).textContent).not.toContain('Ancienne');
+  });
+
   it('révoque après confirmation et retire la clé de la liste', () => {
     const fixture = render();
     http.expectOne({ method: 'GET', url: KEYS }).flush([key(7, 'À révoquer')]);
