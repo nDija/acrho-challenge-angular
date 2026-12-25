@@ -35,6 +35,18 @@
 .account-actions { display:flex; flex-wrap:wrap; gap:12px; }
 .account-panel .delete-account-button { color:#b42318; --mdc-filled-button-container-color:#fee4e2; --mdc-filled-button-label-text-color:#b42318; }
 
+.mcp-warning {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid #f0b429;
+  border-left: 4px solid #f0b429;
+  border-radius: 8px;
+  background: #fff8e6;
+  color: #7a4b00;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
 .account-runner-option { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:14px 0; border-bottom:1px solid var(--acrho-border); }
 .account-runner-option p { margin:4px 0; }
 .api-status { display:flex; align-items:center; gap:8px; }
