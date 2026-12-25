@@ -1,0 +1,65 @@
+<div class="mcp-card">
+  <p class="mcp-intro">{{ "Ton assistant IA peut lire tes données ACRHO en lecture seule via le serveur MCP. Colle l’URL ci-dessous dans l’assistant, puis une clé API." | t }}</p>
+
+  @if (error) { <div class="error-banner" role="alert">{{ error | t }}</div> }
+
+  @if (created; as key) {
+    <div class="key-created" role="alert">
+      <p class="key-created-warning">{{ "Cette clé n’est affichée qu’une fois. Enregistre-la maintenant ; tu ne pourras plus la revoir." | t }}</p>
+      <div class="key-value"><code>{{ key.apiKey }}</code><button mat-stroked-button type="button" (click)="copy(key.apiKey)">{{ copied ? "Copié" : "Copier" | t }}</button></div>
+      <button mat-button type="button" (click)="dismissCreated()">{{ "J’ai enregistré ma clé" | t }}</button>
+    </div>
+  }
+
+  <div class="mcp-url">
+    <label for="mcp-url">{{ "URL MCP" | t }}</label>
+    <div class="url-row">
+      <input id="mcp-url" type="text" readonly [value]="mcpUrl()" (click)="copy(mcpUrl())" />
+      <button mat-stroked-button type="button" (click)="copy(mcpUrl())">{{ copied ? "Copié" : "Copier" | t }}</button>
+    </div>
+  </div>
+
+  <form (ngSubmit)="generate()" class="mcp-generate">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="key-label">
+      <input matInput name="keyLabel" [(ngModel)]="label" [disabled]="saving"
+             [placeholder]="'Nom de la clé (facultatif)' | t"
+             [attr.aria-label]="'Nom de la clé (facultatif)' | t" />
+    </mat-form-field>
+    <button mat-flat-button type="submit" [disabled]="saving">
+      @if (saving) { <mat-spinner diameter="18"></mat-spinner> }
+      {{ saving ? "Génération…" : "Générer une clé API" | t }}
+    </button>
+  </form>
+
+  <h3 class="keys-heading">{{ "Mes clés API" | t }}</h3>
+  @if (loading && !keys.length) { <div class="loading"><mat-spinner diameter="20"></mat-spinner></div> }
+  @if (keys.length === 0 && !loading) {
+    <p class="keys-empty">{{ "Aucune clé API pour l’instant." | t }}</p>
+  }
+  @for (key of keys; track key.id) {
+    <div class="key-row">
+      <div class="key-meta">
+        <strong>{{ key.label || ("Clé sans nom" | t) }}</strong>
+        @if (key.revokedAt) { <span class="badge revoked">{{ "Révoquée" | t }}</span> }
+        <p>
+          {{ "Créée le" | t }} {{ key.createdAt | date:'dd/MM/yyyy' }}
+          @if (key.lastUsedAt) { · {{ "Dernière utilisation" | t }} {{ key.lastUsedAt | date:'dd/MM/yyyy HH:mm' }} }
+          @if (key.expiresAt) {
+            · {{ "Expire le" | t }} {{ key.expiresAt | date:'dd/MM/yyyy' }}
+          } @else {
+            · {{ "Sans expiration" | t }}
+          }
+        </p>
+      </div>
+      <div class="key-actions">
+        @if (key.revokedAt) { }
+        @else if (revokeConfirmId === key.id) {
+          <button mat-flat-button class="danger" type="button" (click)="revoke(key.id)">{{ "Confirmer la révocation" | t }}</button>
+          <button mat-button type="button" (click)="revokeConfirmId = null">{{ "Annuler" | t }}</button>
+        } @else {
+          <button mat-stroked-button type="button" (click)="revokeConfirmId = key.id">{{ "Révoquer" | t }}</button>
+        }
+      </div>
+    </div>
+  }
+</div>

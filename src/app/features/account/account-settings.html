@@ -66,6 +66,17 @@
     }
     </div>
   </section>
+  @if (user.linkStatus === 'CONFIRMED' && user.runnerId) {
+    <section class="account-panel" aria-labelledby="mcp-heading">
+      <h2 id="mcp-heading">{{ "Assistant MCP" | t }}</h2>
+      <app-mcp-api-keys></app-mcp-api-keys>
+    </section>
+  } @else {
+    <section class="account-panel" aria-labelledby="mcp-heading">
+      <h2 id="mcp-heading">{{ "Assistant MCP" | t }}</h2>
+      <p>{{ "Lier ton compte à un coureur pour activer l’accès MCP." | t }}</p>
+    </section>
+  }
   <app-result-notifications />
 }
 <details class="account-panel app-install-panel">

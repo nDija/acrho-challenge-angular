@@ -11,13 +11,14 @@ import type { Category, Runner } from '../../core/api/acrho-api.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { ClubNamePipe } from '../../shared/club-name.pipe';
 import { ResultNotifications } from '../results/result-notifications';
+import { McpApiKeys } from './mcp-api-keys';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 @Component({
   selector: 'app-account-settings',
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [DatePipe, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule,
-    MatProgressSpinnerModule, ClubNamePipe, TranslatePipe, ResultNotifications],
+    MatProgressSpinnerModule, ClubNamePipe, TranslatePipe, ResultNotifications, McpApiKeys],
   templateUrl: './account-settings.html',
   styleUrl: './account-settings.scss',
 })

@@ -1,0 +1,31 @@
+.mcp-card { display: flex; flex-direction: column; gap: 16px; }
+.mcp-intro, .keys-empty, .key-meta p { color: var(--acrho-text); font-size: 14px; line-height: 1.6; margin: 0; }
+.mcp-intro { }
+.mcp-url label { display: block; font-size: 12px; font-weight: 700; color: var(--acrho-muted); margin-bottom: 6px; }
+.url-row { display: flex; gap: 8px; }
+.url-row input {
+  flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 8px 12px;
+  border: 1px solid var(--acrho-border); border-radius: 8px; background: #fff;
+  color: var(--acrho-heading); font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.url-row input:focus-visible { outline: 2px solid var(--acrho-accent); outline-offset: 1px; }
+.mcp-generate { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.key-label { width: min(100%, 320px); }
+.key-created { border: 1px solid #f0c36d; background: #fff8e6; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.key-created-warning { margin: 0; color: #7a4b00; font-size: 14px; line-height: 1.5; }
+.key-value { display: flex; gap: 8px; align-items: center; }
+.key-value code {
+  flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; padding: 10px 12px;
+  background: #fff; border: 1px solid var(--acrho-border); border-radius: 8px;
+  font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--acrho-heading);
+}
+.keys-heading { margin: 8px 0 0; color: var(--acrho-heading); font-size: 15px; }
+.key-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 0; border-top: 1px solid var(--acrho-border); }
+.key-meta { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.key-meta strong { color: var(--acrho-heading); }
+.key-meta p { margin: 0; }
+.key-actions { display: flex; gap: 8px; }
+.badge.revoked { align-self: flex-start; font-size: 11px; font-weight: 700; color: #b42318; background: #fee4e2; border-radius: 999px; padding: 2px 8px; }
+.error-banner { color: #b42318; background: #fee4e2; border-radius: 8px; padding: 10px 12px; font-size: 14px; }
+.loading { display: flex; align-items: center; gap: 8px; color: var(--acrho-muted); }
+.danger { --mdc-filled-button-container-color: #b42318; --mdc-filled-button-label-text-color: #fff; }
