@@ -8,6 +8,8 @@ import { finalize, map, Observable, shareReplay } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 export interface StatisticsCount { label: string | null; count: number; }
+export interface ApiKeyCreated { id: number; label: string | null; apiKey: string; createdAt: string; expiresAt: string | null; }
+export interface ApiKeyDto { id: number; label: string | null; createdAt: string; lastUsedAt: string | null; expiresAt: string | null; revokedAt: string | null; }
 export type RunnerSearchMode = 'name' | 'club' | 'bib';
 export interface SeasonStatistics {
   bySeason: StatisticsCount[];
@@ -421,6 +423,9 @@ export class AcrhoApi {
   linkRunner(runnerId: number) { return this.http.put<void>(this.apiUrl('/api/v1/me/runner'), { runnerId }); }
   unlinkRunner() { return this.http.delete<void>(this.apiUrl('/api/v1/me/runner')); }
   deleteAccount() { return this.http.delete<void>(this.apiUrl('/api/v1/me')); }
+  apiKeys() { return this.http.get<ApiKeyDto[]>(this.apiUrl('/api/v1/me/api-keys')); }
+  createApiKey(label?: string) { return this.http.post<ApiKeyCreated>(this.apiUrl('/api/v1/me/api-keys'), label ? { label } : {}); }
+  revokeApiKey(id: number) { return this.http.delete<void>(this.apiUrl(`/api/v1/me/api-keys/${id}`)); }
   logout() { return this.http.post(this.apiUrl('/logout'), null); }
   regulation(language = 'fr') { return this.http.get(`assets/reglement${language === 'fr' ? '' : '.' + language}.md`, { responseType: 'text' }); }
   seasonStatistics(year: number) {
