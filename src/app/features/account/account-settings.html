@@ -66,13 +66,18 @@
     }
     </div>
   </section>
-  <section class="account-panel" aria-labelledby="mcp-heading">
-    <h2 id="mcp-heading">{{ "Assistant MCP" | t }}</h2>
+  <details class="account-panel mcp-assistant-panel">
+    <summary id="mcp-heading">{{ "Assistant MCP" | t }}</summary>
     @if (!(user.linkStatus === 'CONFIRMED' && user.runnerId)) {
       <p class="mcp-warning" data-test="mcp-warning" role="status">{{ "Certains outils MCP personnels (my_runner, my_results, my_standings, my_vdot, my_achievements, my_favorites) nécessitent un compte lié et confirmé à un coureur. Liens ton compte pour les déverrouiller." | t }}</p>
     }
+    <p class="mcp-plugins-label">{{ "Plugins" | t }}</p>
+    <ul class="mcp-plugins">
+      <li><a href="https://openai.com/codex/" target="_blank" rel="noopener noreferrer" translate="no">Codex</a></li>
+      <li><a href="https://claude.ai/" target="_blank" rel="noopener noreferrer" translate="no">Claude</a></li>
+    </ul>
     <app-mcp-api-keys></app-mcp-api-keys>
-  </section>
+  </details>
   <app-result-notifications />
 }
 <details class="account-panel app-install-panel">
