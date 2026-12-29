@@ -27,11 +27,20 @@ acrho.run {
         reverse_proxy app:8080
     }
 
+    # Routes publiques SEO/SSR : / , /calendrier/* , /classements/* , /resultats/* , /sitemap.xml
+    # Le SSR (ssr:4000) renvoie 200 pour une route valide et 404 pour une saison/catégorie/page/race inexistante.
+    @public path / /calendrier/* /classements/* /resultats/* /sitemap.xml
+    handle @public {
+        reverse_proxy ssr:4000
+    }
+
     @spa path_regexp ^/account/settings/?$
     handle @spa {
         try_files {path} /index.html
         file_server
     }
+    # Tout ce qui n'est ni une route parsePath (voir src/app/public-path.ts), ni un fichier, ni l'API -> 404.
+    # Cela évite les soft 404 : /nimporte-quoi, /tips, /runners, /inscription, /reglement, /admin, /account, etc.
     @notfound not file {path}
     handle @notfound {
         error 404
@@ -41,7 +50,9 @@ acrho.run {
         file_server
     }
 
-    # Le front Angular (tout le reste), avec repli sur index.html pour les routes du front
+    # Le front : uniquement les fichiers statiques réels (assets hashés, index.html, 404.html, maintenance…).
+    # Le repli sur index.html pour les chemins non-fichiers est neutralisé par @notfound (ci-dessus),
+    # donc aucune URL inconnue ne renvoie 200.
     handle {
         # Seuls les fichiers dont le nom contient l'empreinte Angular (main-ABCD1234.js...) sont immuables
         @hashed path_regexp hashed ^/[\w.-]+-[A-Z0-9]{8}\.(js|css)$
