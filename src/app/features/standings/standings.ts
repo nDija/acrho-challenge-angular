@@ -201,6 +201,7 @@ import { RankedRunnerAvatar } from './ranked-runner-avatar';
 })
 export class Standings {
   readonly runnerSelected = output<{ runner: Runner; year: number }>();
+  readonly seasonSelected = output<number>();
 
   protected openRunner(entry: StandingEntry, year: number) {
     const { runnerId, firstName, lastName, category, pictureUrl } = entry;
@@ -255,6 +256,7 @@ export class Standings {
 
   protected selectSeason(year: number) {
     this.year.set(year);
+    this.seasonSelected.emit(year);
     this.pageIndex = 0;
     this.updateUrl();
     this.reload.next();

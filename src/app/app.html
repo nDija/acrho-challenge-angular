@@ -328,7 +328,8 @@
       }
       @if (activeView === 'standings') {
         @defer (on immediate; hydrate on immediate) {
-          <app-standings (runnerSelected)="openRunner($event.runner, $event.year)" />
+          <app-standings (runnerSelected)="openRunner($event.runner, $event.year)"
+                (seasonSelected)="selectedYear = $event" />
         }
       }
       @if (activeView === 'photos') {
