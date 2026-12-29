@@ -1,4 +1,4 @@
-**Registration** takes place at the venue on race day, until 15 minutes before the start. The fee is EUR 5.00 per race. An additional EUR 1.00 is charged at the first registration of the season for runners who were not ranked in the previous season.
+**Registration** takes place at the venue on race day, until 15 minutes before the start. The fee is EUR 6.00 per race. An additional EUR 1.00 is charged at the first registration of the season for runners who were not ranked in the previous season.
 
 **Wearing your bib** is mandatory throughout the race. Pin it to your chest and keep the sponsor’s name visible.
 
