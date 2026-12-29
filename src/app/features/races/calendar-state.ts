@@ -38,11 +38,11 @@ export class CalendarState {
     this.loading = false;
   }
 
-  load(year: number) {
+  load(year: number, defaultFilter: 'published' | 'planned' | 'cancelled' = 'published') {
     this.invalidate();
     this.requests = new Subscription();
     this.loadedYear = year;
-    this.filter = 'published';
+    this.filter = defaultFilter;
     this.races = [];
     this.plannedRaces = [];
     this.cancelledRaces = [];
