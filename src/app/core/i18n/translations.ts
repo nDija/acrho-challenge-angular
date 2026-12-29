@@ -570,6 +570,7 @@ export const translations: readonly (readonly [string, string, string, string, s
   ["Assistant MCP", "MCP Assistant", "MCP-assistent", "MCP-Assistent", "Asistente MCP"],
   ["Ton assistant IA peut lire tes données ACRHO en lecture seule via le serveur MCP. Colle l’URL ci-dessous dans l’assistant, puis une clé API.", "Your AI assistant can read your ACRHO data read-only through the MCP server. Paste the URL below into the assistant, then an API key.", "Je AI-assistent kan je ACRHO-gegevens lezen in leesmodus via de MCP-server. Plak de URL hieronder in de assistent en dan een API-sleutel.", "Dein KI-Assistent kann deine ACRHO-Daten über den MCP-Server in Lesemodus lesen. Füge die URL unten im Assistenten ein, dann einen API-Schlüssel.", "Tu asistente IA puede leer tus datos de ACRHO en solo lectura mediante el servidor MCP. Pega la URL de abajo en el asistente y luego una clave API."],
   
+  ["Plugins", "Plugins", "Plug-ins", "Plugins", "Complementos"],
   ["URL MCP", "MCP URL", "MCP-URL", "MCP-URL", "URL MCP"],
   ["Copier", "Copy", "Kopiëren", "Kopieren", "Copiar"],
   ["Copié", "Copied", "Gekopieerd", "Kopiert", "Copiado"],
