@@ -9,6 +9,7 @@ describe('Standings', () => {
   const initialUrl = location.href;
   afterEach(() => history.replaceState(null, '', initialUrl));
   const standingsPage = vi.fn();
+  const seasons = vi.fn();
   const source = {
     year: 2025,
     minimumParticipations: 3,
@@ -33,9 +34,14 @@ describe('Standings', () => {
   beforeEach(() => {
     standingsPage.mockReset();
     standingsPage.mockReturnValue(of(standings));
+    seasons.mockReset();
+    seasons.mockReturnValue(of([
+      { id: 2, year: 2026, status: 'OPEN' },
+      { id: 1, year: 2025, status: 'CLOSED' },
+    ]));
     TestBed.configureTestingModule({
       providers: [
-        { provide: AcrhoApi, useValue: { standingsPage } },
+        { provide: AcrhoApi, useValue: { standingsPage, seasons } },
         { provide: LanguageService, useValue: { t: (value: string) => value, locale: () => 'en-US' } },
       ],
     });
@@ -57,6 +63,20 @@ describe('Standings', () => {
     expect(fixture.nativeElement.textContent).toContain('Morgan');
     fixture.componentInstance['selectCategory']('SE');
     expect(standingsPage).toHaveBeenLastCalledWith(undefined, 'se', false, 0, 20);
+  });
+
+  it('keeps the category and resets the page when the season changes', () => {
+    history.replaceState(null, '', '/classements/2025/se');
+    const fixture = TestBed.createComponent(Standings);
+    fixture.detectChanges();
+    expect(standingsPage).toHaveBeenCalledWith(2025, 'se', false, 0, 20);
+
+    standingsPage.mockReturnValueOnce(of({ ...standings, year: 2026 }));
+    fixture.componentInstance['selectSeason'](2026);
+    fixture.detectChanges();
+
+    expect(standingsPage).toHaveBeenLastCalledWith(2026, 'se', false, 0, 20);
+    expect(location.pathname).toBe('/classements/2026/se');
   });
 
   it('shares ranks for tied totals and leaves provisional runners unranked', () => {

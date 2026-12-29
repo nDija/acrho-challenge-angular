@@ -8,8 +8,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import type { PageEvent } from '@angular/material/paginator';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
-import { Subject, catchError, of, startWith, switchMap } from 'rxjs';
-import { AcrhoApi, Runner, StandingEntry } from '../../core/api/acrho-api.service';
+import { Subject, catchError, map, of, startWith, switchMap } from 'rxjs';
+import { AcrhoApi, Runner, Season, StandingEntry } from '../../core/api/acrho-api.service';
 import { Paginator } from '../../shared/paginator';
 import { LanguageService } from '../../core/i18n/language.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -21,6 +21,14 @@ import { RankedRunnerAvatar } from './ranked-runner-avatar';
   template: `
     <h1 id="standings-title">{{ 'Classement de la saison' | t }} @if (standings(); as data) { {{ data.year }} }</h1>
     @if (standings(); as data) {
+      <mat-form-field appearance="outline">
+        <mat-label>{{ 'Saison' | t }}</mat-label>
+        <mat-select [value]="year()" (selectionChange)="selectSeason($event.value)">
+          @for (season of seasons(); track season.year) {
+            <mat-option [value]="season.year">{{ season.year }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
       <mat-form-field appearance="outline">
         <mat-label>{{ 'Catégorie' | t }}</mat-label>
         <mat-select [value]="category()" (selectionChange)="selectCategory($event.value)">
@@ -201,6 +209,7 @@ export class Standings {
   protected readonly i18n = inject(LanguageService);
   protected readonly failedPictures = new Set<string>();
   private readonly route = parsePath(inject(PUBLIC_PATH));
+  protected readonly year = signal<number | undefined>(this.route?.year);
   private readonly selected = signal(this.route?.category ?? '');
   protected readonly category = computed(() =>
     this.standings()?.categories.find(c => slug(c.code) === this.selected())?.code ?? '');
@@ -209,9 +218,14 @@ export class Standings {
   private pageSize = 20;
   protected readonly reload = new Subject<void>();
   private readonly api = inject(AcrhoApi);
+  protected readonly seasons = toSignal(
+    this.api.seasons().pipe(map(xs => [...xs].sort((a, b) => b.year - a.year)),
+      catchError(() => of([] as Season[]))),
+    { initialValue: [] as Season[] },
+  );
   protected readonly standings = toSignal(this.reload.pipe(
     startWith(undefined),
-    switchMap(() => this.api.standingsPage(this.route?.year, this.selected(),
+    switchMap(() => this.api.standingsPage(this.year(), this.selected(),
       this.includeProvisional(), this.pageIndex, this.pageSize).pipe(catchError(() => of(null)))),
   ));
 
@@ -220,7 +234,7 @@ export class Standings {
   }
 
   private updateUrl() {
-    const year = this.standings()?.year;
+    const year = this.year() ?? this.standings()?.year;
     if (year) history.replaceState(history.state, '', pagePath(this.base(year),
       this.includeProvisional() || this.pageSize !== 20 ? 0 : this.pageIndex));
   }
@@ -234,6 +248,13 @@ export class Standings {
 
   protected selectCategory(category: string) {
     this.selected.set(category ? slug(category) : '');
+    this.pageIndex = 0;
+    this.updateUrl();
+    this.reload.next();
+  }
+
+  protected selectSeason(year: number) {
+    this.year.set(year);
     this.pageIndex = 0;
     this.updateUrl();
     this.reload.next();
