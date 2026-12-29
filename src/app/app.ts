@@ -148,7 +148,14 @@ export class App implements OnInit {
     this.api.seasons().subscribe({
       next: (xs) => {
         this.seasons = xs;
-        if (xs.length && !xs.some((s) => s.year === this.selectedYear)) this.selectedYear = xs[0].year;
+        if (this.route?.year == null && !course) {
+          // Accueil : on ouvre sur la saison ouverte (sinon année courante, sinon la 1re).
+          const open = xs.find((s) => (s.status ?? '').toUpperCase() === 'OPEN');
+          this.selectedYear = open ? open.year
+            : (xs.length ? (xs.some((s) => s.year === this.selectedYear) ? this.selectedYear : xs[0].year) : this.selectedYear);
+        } else if (xs.length && !xs.some((s) => s.year === this.selectedYear)) {
+          this.selectedYear = xs[0].year;
+        }
         if (this.activeView === 'calendar') {
           if (Number.isSafeInteger(raceId) && raceId > 0) this.results.open(raceId, this.route?.course, this.route?.page);
           else this.loadRaces();
@@ -180,7 +187,8 @@ export class App implements OnInit {
 
   private loadRaces() {
     this.error = '';
-    this.calendar.load(this.selectedYear);
+    const status = (this.seasons.find((s) => s.year === this.selectedYear)?.status ?? '').toUpperCase();
+    this.calendar.load(this.selectedYear, status === 'OPEN' ? 'planned' : 'published');
   }
 
   openRace(r: Race) { this.results.open(r.id); }
