@@ -55,4 +55,18 @@ describe('Regulation', () => {
     expect(page.querySelector('.regulation-sheet h2')?.textContent).toBe('Eligibility');
     expect(page.querySelector('.regulation-sheet p')?.textContent).toBe('###');
   });
+
+  it('renders the Conditions and Formula headings when the markdown uses straight apostrophes', () => {
+    const page = render([
+      "**Conditions d'âge:**",
+      "Il faut 10 ans minimum.",
+      "",
+      "Formule de l'attribution des points:",
+      "Points = (D x D)/4",
+    ].join('\n\n'));
+    const headings = Array.from(page.querySelectorAll('.regulation-sheet h2'), h => h.textContent ?? '');
+    expect(headings.some(h => h.startsWith('Conditions d'))).toBe(true);
+    expect(headings.some(h => h.startsWith('Formule de l'))).toBe(true);
+    expect(page.querySelector('.regulation-formula code')?.textContent).toBe('Points = (D x D)/4');
+  });
 });

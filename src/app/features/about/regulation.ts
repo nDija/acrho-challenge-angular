@@ -16,6 +16,10 @@ export class Regulation {
 
   protected readonly html = computed(() => this.renderRegulationMarkdown(this.markdown()));
 
+  private ruleHeading(line: string): string {
+    return line.replace(/\s+$/, '').replace(/^\*+/, '').replace(/\*+$/, '').replace(/[\u2018\u2019]/g, "'");
+  }
+
   private renderRegulationMarkdown(markdown: string): string {
     const categoryLine = /^(ED|DA|A[1-4]|EH|SE|V[1-5])\s/;
     return markdown.replaceAll('\r', '').trim().split(/\n\s*\n/).map(block => {
@@ -33,10 +37,11 @@ export class Regulation {
       });
       return `<ul class="regulation-categories">${categories.join('')}</ul>`;
       }
-      if (lines[0].startsWith('**Conditions d’âge:**') || lines[0].startsWith("**Conditions d'âge:**")) {
+      const head = this.ruleHeading(lines[0]);
+      if (head === "Conditions d'âge:" || head.startsWith("Conditions d'âge:")) {
         return `<h2>Conditions d’âge</h2><p>${lines.slice(1).map(line => this.regulationInline(line)).join('<br>')}</p>`;
       }
-      if (lines.length === 1 && lines[0].startsWith('Formule de l’attribution des points:')) {
+      if (lines.length === 1 && head.startsWith("Formule de l'attribution des points:")) {
         return `<h2>${this.regulationInline(lines[0])}</h2>`;
       }
       if (lines.length === 1 && lines[0].startsWith('Points =')) {
