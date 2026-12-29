@@ -26,9 +26,9 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
       <section aria-labelledby="registration-tip">
         <h2 id="registration-tip">Formulaire d’inscription</h2>
         <p>Pour gagner du temps lors de votre première participation aux courses de l’ACRHO, vous pouvez imprimer le formulaire et le remplir chez vous.</p>
-        <a href="assets/acrho-inscription-2026-fr.pdf" download>
+        <a href="assets/acrho-inscription-2027-fr.pdf" download>
           <mat-icon aria-hidden="true">download</mat-icon>
-          Télécharger le formulaire 2026 (PDF)
+          Télécharger le formulaire 2027 (PDF)
         </a>
       </section>
     </div>
