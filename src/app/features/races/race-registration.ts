@@ -7,18 +7,18 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
   imports: [MatIconModule, TranslatePipe],
   template: `
     <article>
-      <h1>{{ 'Inscription' | t }} ACRHO 2026</h1>
+      <h1>{{ 'Inscription' | t }} ACRHO 2027</h1>
       <p class="screen-only">{{ 'Remplissez la fiche dans votre navigateur, puis imprimez-la et signez-la pour la remettre sur place. Les données saisies ne sont pas envoyées au serveur.' | t }}</p>
-      <p class="screen-only"><a href="assets/acrho-inscription-2026-fr.pdf" download>{{ 'Télécharger le formulaire officiel (PDF)' | t }}</a></p>
+      <p class="screen-only"><a href="assets/acrho-inscription-2027-fr.pdf" download>{{ 'Télécharger le formulaire officiel (PDF)' | t }}</a></p>
 
       <section aria-labelledby="registration-rules">
         <h2 id="registration-rules">{{ 'À lire avant de remplir la fiche' | t }}</h2>
         <ul>
           <li>{{ 'Une inscription par an suffit. Le numéro de dossard et le club renseigné restent valables pour toute la saison.' | t }}</li>
-          <li>{{ 'En 2026, la première inscription coûte 6 € pour les nouveaux inscrits. Les courses suivantes coûtent 5 €, comme chaque course pour les coureurs classés en 2025. Le remplacement d’un dossard endommagé coûte 6 €.' | t }}</li>
+          <li>{{ 'Pour les coureurs classés l’année passée, l'inscription à chaque course est fixée à 6,00 €. Pour les nouveaux inscrits, un montant supplémentaire de 1,00 € sera exigé lors de la première inscription. Ensuite, la participation aux courses suivantes sera identique à celle des coureurs classés. En cas de détérioration du dossard, un nouveau numéro sera attribué au prix d’une nouvelle inscription.' | t }}</li>
           <li>{{ 'Portez le dossard sur la poitrine, partez derrière la ligne pour être détecté et restituez le dossard après chaque course, même en cas d’abandon. Le classement utilise le temps net. Les réclamations se font via le site dans les 15 jours.' | t }}</li>
           <li>{{ 'Âge minimum de 10 ans pour 8 km, 12 ans pour 12 km et 16 ans à partir de 15 km. Les chiens et les poussettes sont interdits sur le parcours.' | t }}</li>
-          <li>{{ 'L’organisateur peut annuler l’épreuve en cas de force majeure ou si la sécurité est compromise.' | t }} <a href="https://www.acrho.org/web/reglement/1011306065/list1187970089/f1.html">{{ 'Consulter le règlement de l’ACRHO.' | t }}</a></li>
+          <li>{{ 'L’organisateur peut annuler l’épreuve en cas de force majeure ou si la sécurité est compromise.' | t }} <a href="https://www.acrho.org/web/reglement_2027/1011306039/list1187970089/f1.html">{{ 'Consulter le règlement de l’ACRHO.' | t }}</a></li>
         </ul>
       </section>
 
