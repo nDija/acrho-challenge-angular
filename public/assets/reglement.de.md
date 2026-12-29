@@ -1,4 +1,4 @@
-Die **Anmeldung** erfolgt vor Ort am Wettkampftag bis 15 Minuten vor dem Start. Die Teilnahme kostet 5,00 EUR pro Lauf. Bei der ersten Anmeldung der Saison zahlen Läufer, die in der vorherigen Saison nicht gewertet wurden, zusätzlich 1,00 EUR.
+Die **Anmeldung** erfolgt vor Ort am Wettkampftag bis 15 Minuten vor dem Start. Die Teilnahme kostet 6,00 EUR pro Lauf. Bei der ersten Anmeldung der Saison zahlen Läufer, die in der vorherigen Saison nicht gewertet wurden, zusätzlich 1,00 EUR.
 
 Das **Tragen der Startnummer** ist während des gesamten Laufs Pflicht. Sie muss an der Brust befestigt sein, und der Name des Sponsors muss sichtbar bleiben.
 

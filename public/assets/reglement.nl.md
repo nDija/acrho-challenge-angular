@@ -1,4 +1,4 @@
-**Inschrijven** gebeurt ter plaatse op de wedstrijddag, tot 15 minuten voor de start. De deelnameprijs is EUR 5,00 per wedstrijd. Bij de eerste inschrijving van het seizoen wordt EUR 1,00 extra gevraagd aan lopers die het vorige seizoen niet geklasseerd waren.
+**Inschrijven** gebeurt ter plaatse op de wedstrijddag, tot 15 minuten voor de start. De deelnameprijs is EUR 6,00 per wedstrijd. Bij de eerste inschrijving van het seizoen wordt EUR 1,00 extra gevraagd aan lopers die het vorige seizoen niet geklasseerd waren.
 
 Het **dragen van het startnummer** is tijdens de hele wedstrijd verplicht. Speld het op de borst en zorg dat de naam van de sponsor zichtbaar blijft.
 

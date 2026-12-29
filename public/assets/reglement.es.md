@@ -1,4 +1,4 @@
-**La inscripción** se realiza en el lugar de la carrera el mismo día, hasta 15 minutos antes de la salida. La tarifa es de 5,00 € por carrera. Quienes no se hayan clasificado en la temporada anterior pagan 1,00 € adicional en su primera inscripción de la temporada.
+**La inscripción** se realiza en el lugar de la carrera el mismo día, hasta 15 minutos antes de la salida. La tarifa es de 6,00 € por carrera. Quienes no se hayan clasificado en la temporada anterior pagan 1,00 € adicional en su primera inscripción de la temporada.
 
 **Llevar el dorsal** es obligatorio durante toda la carrera. Sujétalo en el pecho y deja visible el nombre del patrocinador.
 
