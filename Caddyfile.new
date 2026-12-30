@@ -22,7 +22,7 @@ acrho.run {
 	}
 
 	# L'API et la connexion Google
-	@backend path /api/* /mcp /.well-known/* /login/* /logout /actuator/health
+	@backend path /api/* /mcp /.well-known/* /oauth2/* /login/* /logout /actuator/health
 	handle @backend {
 		reverse_proxy app:8080
 	}
